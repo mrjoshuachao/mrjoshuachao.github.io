@@ -18139,7 +18139,7 @@ zz4032
 <script>
 // ─── Renderer ─────────────────────────────────────────────────────────────────
 let _pieceLettersVisible=true; // must be before placePiece calls
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, stencil: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping        = THREE.ACESFilmicToneMapping;
@@ -18264,6 +18264,14 @@ function cornerPos3D(latB,lonB,r=R*1.019){
 // ─── Piece Materials ──────────────────────────────────────────────────────────
 const matLight=new THREE.MeshStandardMaterial({color:0x444444,roughness:0.45,metalness:0.0,envMap:cubeRT.texture,envMapIntensity:1.2});
 const matDark=new THREE.MeshStandardMaterial({color:0x000000,roughness:0.45,metalness:0.0,envMap:cubeRT.texture,envMapIntensity:1.2});
+
+// Preserve the visible piece silhouettes for the polar labels.
+const PIECE_MASK=0x80;
+for(const mat of [matLight,matDark]){
+  mat.stencilWrite=true;
+  mat.stencilRef=PIECE_MASK;
+  mat.stencilZPass=THREE.ReplaceStencilOp;
+}
 
 // ─── Letter Texture ───────────────────────────────────────────────────────────
 function makeLetterTex(letter,isBlack){
@@ -18487,19 +18495,32 @@ const _versionSprites=[];
   ctx.fillText(VER,cv.width/2,cv.height/2);
   const tex=new THREE.CanvasTexture(cv);
   const sz=R*0.32;
-  // North pole
-  const spN=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:true,depthWrite:false,sizeAttenuation:true}));
-  spN.raycast=()=>{};
-  spN.position.set(0,R*1.02,0);
-  spN.scale.set(sz,sz/2,1);
-  globe.add(spN); _versionSprites.push(spN);
-  // South pole
-  const spS=new THREE.Sprite(new THREE.SpriteMaterial({map:tex.clone(),transparent:true,depthTest:true,depthWrite:false,sizeAttenuation:true}));
-  spS.raycast=()=>{};
-  spS.position.set(0,-R*1.02,0);
-  spS.scale.set(sz,sz/2,1);
-  globe.add(spS); _versionSprites.push(spS);
+  const material=new THREE.SpriteMaterial({
+    map:tex,transparent:true,depthTest:false,depthWrite:false,
+    stencilWrite:true,stencilFunc:THREE.EqualStencilFunc,
+    stencilRef:0,stencilFuncMask:PIECE_MASK
+  });
+  for(const sign of [1,-1]){
+    const label=new THREE.Sprite(material);
+    label.position.set(0,sign*R,0);
+    label.scale.set(sz,sz/2,1);
+    label.renderOrder=4; // Read coverage before the ghost paths reuse the stencil.
+    label.raycast=()=>{};
+    globe.add(label);
+    _versionSprites.push(label);
+  }
 })();
+
+// The horizon hides a pole as a whole. Only a foreground piece clips its text.
+const northNormal=new THREE.Vector3();
+function updatePoleLabels(){
+  northNormal.set(0,1,0).applyQuaternion(globe.quaternion);
+  const towardCamera=northNormal.dot(camera.position);
+  const radius=R*globe.scale.x;
+  _versionSprites[0].visible=_pieceLettersVisible && towardCamera>radius;
+  _versionSprites[1].visible=_pieceLettersVisible && -towardCamera>radius;
+}
+scene.onBeforeRender=updatePoleLabels;
 
 // ─── Check Ring Visual ────────────────────────────────────────────────────────
 let checkRingObjs=[];
@@ -18553,35 +18574,13 @@ function showCheckThreats(color){
   const redMat=()=>new THREE.MeshBasicMaterial({color:0x880000,depthTest:true,depthWrite:false,
     polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-12});
 
-  // Draw dashed red path along pts — used for knight L-shape
-  function redDash(pts){
-    const H=R*1.005;
-    const sp=pts.map(p=>p.clone().normalize().multiplyScalar(H));
-    const cum=[0];
-    for(let i=1;i<sp.length;i++)cum.push(cum[i-1]+sp[i].distanceTo(sp[i-1]));
-    const tot=cum[cum.length-1];
-    function ptAt(s){
-      s=Math.max(0,Math.min(s,tot));
-      for(let i=1;i<cum.length;i++){
-        if(cum[i]>=s){const tt=(s-cum[i-1])/(cum[i]-cum[i-1]);
-          return sp[i-1].clone().lerp(sp[i],tt).normalize().multiplyScalar(H);}
-      }
-      return sp[sp.length-1].clone();
-    }
-    const dLen=0.035,gLen=0.04;let d=0;
-    while(d<tot){
-      const dEnd=Math.min(d+dLen,tot);const n=Math.max(2,Math.round((dEnd-d)/0.01));
-      const seg=[];for(let i=0;i<=n;i++)seg.push(ptAt(d+(dEnd-d)*i/n));
-      const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seg,false,'centripetal'),n,0.010,5,false);
-      geo.computeBoundingSphere();
-      const m=new THREE.Mesh(geo,redMat());m.renderOrder=2;m.frustumCulled=false;
-      globe.add(m);checkRingObjs.push(m);
-      // Ghost
-      const gm=new THREE.Mesh(geo,_ghostMat(0x880000,-3,-12,3));
-      gm.renderOrder=5;gm.frustumCulled=false;
-      globe.add(gm);checkRingObjs.push(gm);
-      d+=dLen+gLen;
-    }
+  function addCheckStroke(geo){
+    const m=new THREE.Mesh(geo,redMat());m.renderOrder=2;m.frustumCulled=false;
+    globe.add(m);checkRingObjs.push(m);
+    // Ghost
+    const gm=new THREE.Mesh(geo,_ghostMat(0x880000,-3,-12,3));
+    gm.renderOrder=5;gm.frustumCulled=false;
+    globe.add(gm);checkRingObjs.push(gm);
   }
 
   for(let la=0;la<8;la++) for(let lo=0;lo<8;lo++){
@@ -18601,7 +18600,9 @@ function showCheckThreats(color){
       const mv=allMvs[0];
       if(!mv.isKnight)continue;
       const [seg1,seg2]=knightLegs(la,lo,mv,r);
-      redDash([...seg1,...seg2.slice(1)]);
+      knightStrokes(seg1,seg2,mv.longLat,{
+        halfWidth:0.010,startR:BAND_THETA*R*0.13,endR:_checkOuterR
+      },addCheckStroke);
     } else {
       // Non-knight: solid red tube along each valid attack path to the king.
       // Using all matching moves covers the polar edge case where a queen can
@@ -18626,12 +18627,7 @@ function showCheckThreats(color){
         if(trimmed.length<2)continue;
         const tGeo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trimmed,false,'centripetal'),Math.max(trimmed.length*4,40),0.010,6,false);
         tGeo.computeBoundingSphere();
-        const tube=new THREE.Mesh(tGeo,redMat());tube.renderOrder=2;tube.frustumCulled=false;
-        globe.add(tube);checkRingObjs.push(tube);
-        // Ghost
-        const gTube=new THREE.Mesh(tGeo,_ghostMat(0x880000,-3,-12,3));
-        gTube.renderOrder=5;gTube.frustumCulled=false;
-        globe.add(gTube);checkRingObjs.push(gTube);
+        addCheckStroke(tGeo);
       }
     }
     // Red dot at attacker's position
@@ -18762,6 +18758,76 @@ function knightLegs(lat,lon,move,r){
   const second=move.longLat?latRingArc(ref.l,ref.n,move.lon,12,r)
     :geodesicPts(elbow,cellPos(move.lat,move.lon,r),12);
   return [first,second];
+}
+
+// Lay the corner flat in the tangent plane at the elbow. The local meridian
+// and parallel are perpendicular even at the ends of a pole crossing.
+function knightCorner(first,second,longLat,arm,halfWidth,shared){
+  const center=second[0];
+  const east=new THREE.Vector3(-center.z,0,center.x).normalize();
+  const north=new THREE.Vector3().crossVectors(east,center).normalize();
+  const u=longLat?north:east,v=longLat?east:north;
+  if(u.dot(first[first.length-2])<0)u.negate();
+  if(v.dot(second[1])<0)v.negate();
+  const point=(x,y)=>center.clone().addScaledVector(u,x).addScaledVector(v,y);
+  const h=halfWidth;
+  const pts=[point(-h,-h),point(arm,-h),point(arm,h),
+             point(h,h),point(h,arm),point(-h,arm)];
+  const indices=[0,1,3, 1,2,3, 0,3,5, 3,4,5];
+  if(shared){
+    // Two legal turns share the incoming arm. Draw the opposite exit once.
+    pts.push(point(-h,-arm),point(h,-arm),point(h,-h));
+    indices.push(0,6,7, 0,7,8);
+  }
+  if(new THREE.Vector3().crossVectors(u,v).dot(center)<0)indices.reverse();
+  const geo=new THREE.BufferGeometry().setFromPoints(pts);
+  geo.setIndex(indices);
+  geo.userData.knightCorner=true;
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+// Fit full dashes between the markers and the solid corner. Leave a gap
+// at both ends of each leg, independent of its length and dash phase.
+function knightStrokes(first,second,longLat,options,emit){
+  const {halfWidth,startR,endR,shared,skipFirst,skipSecond}=options;
+  const arm=0.040*R, dash=0.035*R, gap=0.040*R;
+  const r=second[0].length();
+  function lengths(pts){
+    const cum=[0];
+    for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+pts[i-1].distanceTo(pts[i]));
+    return cum;
+  }
+  const tail=lengths(second);
+  const remaining=tail[tail.length-1]-endR;
+  function leg(pts,cum,start,end,after){
+    const total=cum[cum.length-1],free=total-start-end;
+    if(free<=0)return;
+    const count=Math.max(1,Math.round((free-gap)/(dash+gap)));
+    const scale=free/(count*dash+(count+1)*gap);
+    let i=1;
+    function sample(s){
+      while(i<cum.length-1&&cum[i]<s)i++;
+      const t=(s-cum[i-1])/(cum[i]-cum[i-1]);
+      return pts[i-1].clone().lerp(pts[i],t).normalize().multiplyScalar(r);
+    }
+    for(let k=0;k<count;k++){
+      const a=start+(gap+k*(dash+gap))*scale,b=a+dash*scale;
+      const n=Math.max(2,Math.round((b-a)/0.008));
+      const ptsDash=[];
+      for(let j=0;j<=n;j++)ptsDash.push(sample(a+(b-a)*j/n));
+      const curve=new THREE.CatmullRomCurve3(ptsDash,false,'centripetal');
+      const geo=new THREE.TubeGeometry(curve,n,halfWidth,8,false);
+      geo.computeBoundingSphere();
+      // Distances to the target marker drive the capture colour gradient.
+      emit(geo,total-a+after,total-b+after);
+    }
+  }
+  if(!skipFirst){
+    leg(first,lengths(first),startR,arm,remaining);
+    emit(knightCorner(first,second,longLat,arm,halfWidth,shared),remaining,remaining);
+  }
+  if(!skipSecond)leg(second,tail,arm,endR,-endR);
 }
 
 // ─── Visualization Materials ──────────────────────────────────────────────────
@@ -18921,121 +18987,6 @@ function showMoves(lat,lon,autoOnlyLat=null,autoOnlyLon=null){
     gCircle.renderOrder=8; gCircle.frustumCulled=false;
     globe.add(gCircle); visObjects.push(gCircle);
   }
-  function addDash(pts, isCapture, tgtLat, tgtLon, elbowIdx, gapOnly, gapSize, startAfterElbow, skipZone2){
-    const H=R*1.006;
-    const surfPts=pts.map(p=>p.clone().normalize().multiplyScalar(H));
-    const cum=[0];
-    for(let i=1;i<surfPts.length;i++) cum.push(cum[i-1]+surfPts[i].distanceTo(surfPts[i-1]));
-    const total=cum[cum.length-1];
-    if(total<0.001)return;
-    // Start: exactly at origin ring edge (ring interior stays empty)
-    let startD=0;
-    for(let i=0;i<surfPts.length;i++){
-      if(surfPts[i].distanceTo(fromCenter)>=ringR){
-        if(i>0){
-          const d0=surfPts[i-1].distanceTo(fromCenter), d1=surfPts[i].distanceTo(fromCenter);
-          const t=(d1-d0)>0.0001?(ringR-d0)/(d1-d0):0;
-          startD=cum[i-1]+(cum[i]-cum[i-1])*t;
-        }
-        break;
-      }
-    }
-    // End: for captures stop at capture ring edge; for normal stops at dot edge
-    let endD=total;
-    if(isCapture&&tgtLat!=null){
-      const tgtCenter=cellPos(tgtLat,tgtLon,H);
-      for(let i=surfPts.length-1;i>0;i--){
-        if(surfPts[i].distanceTo(tgtCenter)>=ringR){
-          if(i<surfPts.length-1){
-            const d0=surfPts[i].distanceTo(tgtCenter), d1=surfPts[i+1].distanceTo(tgtCenter);
-            const t2=(d0-d1)>0.0001?(d0-ringR)/(d0-d1):0;
-            endD=cum[i]+(cum[i+1]-cum[i])*t2;
-          }
-          break;
-        }
-      }
-    } else if(tgtLat!=null){
-      // Non-capture: stop at destination dot edge (dot radius = ringR)
-      const dotCenter=cellPos(tgtLat,tgtLon,H);
-      for(let i=surfPts.length-1;i>0;i--){
-        if(surfPts[i].distanceTo(dotCenter)>=ringR){
-          if(i<surfPts.length-1){
-            const d0=surfPts[i].distanceTo(dotCenter), d1=surfPts[i+1].distanceTo(dotCenter);
-            const t2=(d0-d1)>0.0001?(d0-ringR)/(d0-d1):0;
-            endD=cum[i]+(cum[i+1]-cum[i])*t2;
-          }
-          break;
-        }
-      }
-    }
-    if(endD<=startD)return;
-    // Corner arm length: equal on both sides of elbow
-    const cornerArm=0.025; // each arm of the ∟ shape
-    // Gradient for captures
-    const gradStartLen=isCapture?Math.max(0,endD-BAND_THETA*R):endD;
-    const cFrom=new THREE.Color(0xff6600), cTo=new THREE.Color(0x880000);
-    function ptAt(s){
-      s=Math.max(0,Math.min(s,total));
-      for(let i=1;i<cum.length;i++){
-        if(cum[i]>=s){
-          const tt=(s-cum[i-1])/(cum[i]-cum[i-1]);
-          return surfPts[i-1].clone().lerp(surfPts[i],tt).normalize().multiplyScalar(H);
-        }
-      }
-      return surfPts[surfPts.length-1].clone();
-    }
-    function dashColor(arcPos){
-      if(!isCapture||arcPos<=gradStartLen)return 0xff6600;
-      const frac=Math.min(1,(arcPos-gradStartLen)/(endD-gradStartLen+0.001));
-      return cFrom.clone().lerp(cTo,frac);
-    }
-    function drawSeg(sA,sB,col){
-      if(sB-sA<0.001)return;
-      const n=Math.max(2,Math.round((sB-sA)/0.008));
-      const seg=[];
-      for(let i=0;i<=n;i++) seg.push(ptAt(sA+(sB-sA)*i/n));
-      const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seg,false,'centripetal'),n,0.008,5,false);
-      geo.computeBoundingSphere();
-      const matF=new THREE.MeshBasicMaterial({color:col,depthTest:true,depthWrite:false,
-        polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-16});
-      const front=new THREE.Mesh(geo,matF); front.renderOrder=7; front.frustumCulled=false;
-      globe.add(front); visObjects.push(front);
-      const ghost=new THREE.Mesh(geo,_ghostMat(col));
-      ghost.renderOrder=6; ghost.frustumCulled=false;
-      globe.add(ghost); visObjects.push(ghost);
-    }
-    function fillZone(zA,zB){
-      const len=zB-zA;
-      if(len<0.005)return;
-      const dashLen2=0.035, gapLen2=0.04, step2=dashLen2+gapLen2;
-      const nDash=Math.max(1,Math.round(len/step2));
-      const actualStep=len/nDash;
-      const aDash=actualStep*(dashLen2/step2);
-      for(let i=0;i<nDash;i++){
-        const dS=zA+i*actualStep;
-        const dE=Math.min(dS+aDash,zB);
-        if(dE-dS<0.002)continue;
-        drawSeg(dS,dE,dashColor((dS+dE)/2));
-      }
-    }
-    // Draw corner at elbow (solid ∟ with equal arms) — or just leave gap if gapOnly
-    let cornerStart=null, cornerEnd=null;
-    const _gapR=gapSize||cornerArm; // gap radius from elbow center
-    if(elbowIdx!=null){
-      const elbowArc=(elbowIdx<cum.length)?cum[elbowIdx]:null;
-      if(elbowArc!=null&&elbowArc>startD&&elbowArc<endD){
-        cornerStart=Math.max(startD,elbowArc-_gapR);
-        cornerEnd=Math.min(endD,elbowArc+_gapR);
-        if(!gapOnly) drawSeg(cornerStart,cornerEnd,dashColor(elbowArc));
-      }
-    }
-    // Zone 1: startD → cornerStart (or endD) — skip if startAfterElbow
-    const z1End=cornerStart!=null?cornerStart:endD;
-    if(!startAfterElbow&&z1End>startD) fillZone(startD,z1End);
-    // Zone 2: cornerEnd → endD — skip if skipZone2
-    if(!skipZone2&&cornerEnd!=null&&endD>cornerEnd) fillZone(cornerEnd,endD);
-  }
-
   function addRing(lat,lon){
     const center=cellPos(lat,lon,R*1.006);
     const radial=center.clone().normalize();
@@ -19091,52 +19042,24 @@ function showMoves(lat,lon,autoOnlyLat=null,autoOnlyLon=null){
       _drawnSeg2.add(seg2Key);
       return{m,seg1,seg2,isCap,seg2Dup};
     });
-    const seg1=paths[0].seg1;
-    if(group.length===1){
-      const p=paths[0];
-      const _elbowIdx=seg1.length-1;
-      addDash([...seg1,...p.seg2.slice(1)],p.isCap,p.m.lat,p.m.lon,_elbowIdx,
-        false,undefined,false,p.seg2Dup);
-    } else {
-      const _elbowIdx=seg1.length-1;
-      const tCornerArm=0.025;
-      const tGap=tCornerArm*2;
-      paths.forEach((p,pi)=>{
-        const fullPts=[...seg1,...p.seg2.slice(1)];
-        addDash(fullPts,p.isCap,p.m.lat,p.m.lon,_elbowIdx,true,tGap,pi>0,p.seg2Dup);
-      });
-      // Draw T-corner arms
-      const H=R*1.006;
-      const elbowPt=seg1[seg1.length-1].clone().normalize().multiplyScalar(H);
-      const drawArm=(fromPt,toPt,len,col)=>{
-        const dir=toPt.clone().sub(fromPt).normalize();
-        const armN=8;
-        const armPts=[];
-        for(let i=0;i<=armN;i++){
-          const p=fromPt.clone().addScaledVector(dir,len*i/armN);
-          armPts.push(p.normalize().multiplyScalar(H));
+    const shared=paths.length>1;
+    paths.forEach(({m,seg1,seg2,isCap,seg2Dup},index)=>{
+      knightStrokes(seg1,seg2,m.longLat,{
+        halfWidth:0.008,startR:ringR,endR:ringR,shared,
+        skipFirst:index>0,skipSecond:seg2Dup
+      },(geo,fromEnd,toEnd)=>{
+        const color=new THREE.Color(0xff6600);
+        if(isCap&&toEnd<BAND_THETA*R&&!(shared&&geo.userData.knightCorner)){
+          const fade=Math.max(0,1-(fromEnd+toEnd)/(2*BAND_THETA*R));
+          color.lerp(new THREE.Color(0x880000),fade);
         }
-        if(armPts.length<2)return;
-        const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(armPts,false,'centripetal'),armN,0.008,5,false);
-        geo.computeBoundingSphere();
-        const matF=new THREE.MeshBasicMaterial({color:col,depthTest:true,depthWrite:false,
-          polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-16});
-        const front=new THREE.Mesh(geo,matF);front.renderOrder=7;front.frustumCulled=false;
-        globe.add(front);visObjects.push(front);
-        const ghost=new THREE.Mesh(geo,_ghostMat(col));
-        ghost.renderOrder=6;ghost.frustumCulled=false;
-        globe.add(ghost);visObjects.push(ghost);
-      };
-      // Stem: 2×cornerArm toward origin (matches total horizontal bar width)
-      const stemRef=seg1.length>=2?seg1[seg1.length-2].clone().normalize().multiplyScalar(H):elbowPt;
-      drawArm(elbowPt,stemRef,tCornerArm*2,0xff6600);
-      // Each horizontal arm: cornerArm toward each target
-      paths.forEach(p=>{
-        const seg2Ref=p.seg2.length>=2?p.seg2[1].clone().normalize().multiplyScalar(H)
-          :p.seg2[0].clone().normalize().multiplyScalar(H);
-        drawArm(elbowPt,seg2Ref,tCornerArm,0xff6600);
+        const mat=TUBE_F.clone();mat.color.copy(color);
+        const front=new THREE.Mesh(geo,mat),ghost=new THREE.Mesh(geo,_ghostMat(color));
+        front.renderOrder=7;ghost.renderOrder=6;
+        front.frustumCulled=ghost.frustumCulled=false;
+        globe.add(front,ghost);visObjects.push(front,ghost);
       });
-    }
+    });
   });
 
   const CAPTURE_F=new THREE.MeshBasicMaterial({color:0x880000,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-16});
@@ -19417,6 +19340,8 @@ function execMove(fromLat,fromLon,toLat,toLon){
   if(!piece||selectedCell?.lat!==fromLat||selectedCell?.lon!==fromLon)return;
   const move=currentTargets.find(m=>m.lat===toLat&&m.lon===toLon);
   if(!move)return;
+  // Only a committed move retires the old check. Leave move guides visible in flight.
+  if(checkRingObjs.length)clearCheckRing();
   const _origType=piece.type; // save before promotion changes it
   const _wasCapture=!!(board[toLat][toLon])||!!(move?.isEnPassant);
   // Store captured piece — remove blob, defer sprite removal until fade
@@ -20026,7 +19951,7 @@ function togglePieceLetters(){
     grp.traverse(c=>{if(c.isSprite)c.visible=_pieceLettersVisible;});
   });
   // Toggle version labels on poles
-  _versionSprites.forEach(sp=>sp.visible=_pieceLettersVisible);
+  updatePoleLabels();
 }
 
 // ─── Animate ──────────────────────────────────────────────────────────────────
@@ -21302,7 +21227,7 @@ function copyReport(){_copyRecord();}
     }
     return _unwrapTPs(pts.map(_v3ToTP));
   }
-  function _drawSvgPath(svg, pts, attrs){
+  function _drawSvgPath(svg, pts, attrs, check=false){
     if(pts.length<2) return;
     const p=document.createElementNS(SVG_NS,'path');
     let d='';
@@ -21310,7 +21235,7 @@ function copyReport(){_copyRecord();}
     p.setAttribute('d',d);
     p.setAttribute('fill','none');
     for(const k in attrs) p.setAttribute(k,attrs[k]);
-    svg._moveLayer.appendChild(p);
+    (check?svg._checkLayer:svg._moveLayer).appendChild(p);
     return p;
   }
   // ── Polyline trim helpers ───────────────────────────────────────────────
@@ -21372,7 +21297,7 @@ function copyReport(){_copyRecord();}
   // orange portion (and another single <path> for any dashed knight stroke),
   // not one tiny <path> per sample. Splitting per sample would reset the
   // dash pattern on every fragment, hiding the knight dashes entirely.
-  function _drawPathColored(tps, isCapture, dashed, startTrim, endTrim){
+  function _drawPathColored(tps, isCapture, dashed, startTrim, endTrim, check=false){
     let segs=_splitEqProj(tps);
     if(!segs.length) return;
     segs=_trimSegments(segs, startTrim, endTrim);
@@ -21405,7 +21330,7 @@ function copyReport(){_copyRecord();}
     if(dashed){
       for(const seg of segs){
         if(seg.pts.length<2) continue;
-        _drawSvgPath(seg.isN?diskN:diskS, seg.pts, _dashedAttrs(_CLR_ORANGE));
+        _drawSvgPath(seg.isN?diskN:diskS, seg.pts, _dashedAttrs(check?_CLR_DEEPRED:_CLR_ORANGE),check);
       }
       return;
     }
@@ -21474,6 +21399,40 @@ function copyReport(){_copyRecord();}
       }
     }
   }
+  // Both legs stop short of the elbow. Its local axes are the radius
+  // and tangent of the disk, so the solid corner stays square on every ring.
+  function _diskKnight(lat,lon,m,startTrim,endTrim,capture,shared=null){
+    const check=!shared, arm=4, gap=3;
+    const [first,second]=knightLegs(lat,lon,m,R);
+    const project=pts=>_unwrapTPs(pts.map(_v3ToTP));
+    const a=project(first.reverse()), b=project(second);
+    const e=_proj(a[0].theta,a[0].phi);
+    const clip={center:e,radius:arm+gap};
+    const key=m.elbowLat+','+m.elbowLon;
+    if(!shared?.has(key)){
+      _drawPathColored(a,false,true,clip,startTrim,check);
+      shared?.add(key);
+    }
+    // On the first/last rank the two short steps through a pole can
+    // traverse the same diameter in reverse. Leave room for both elbows.
+    const reverse=shared&&m.lat===lat&&!m.longLat&&currentTargets.some(other=>
+      other.elbowLon===m.lon&&other.lon===m.elbowLon&&other.lat===lat);
+    if(!reverse||m.elbowLon<m.lon){
+      if(reverse)endTrim={center:endTrim.center,radius:arm+gap};
+      _drawPathColored(b,capture,true,clip,endTrim,check);
+    }
+    const d=Math.hypot(e.x,e.y);
+    const u=m.longLat?e.x/d:-e.y/d, v=m.longLat?e.y/d:e.x/d;
+    const p=_proj(a[1].theta,a[1].phi), q=_proj(b[1].theta,b[1].phi);
+    const s=Math.sign((p.x-e.x)*u+(p.y-e.y)*v);
+    const t=Math.sign((q.y-e.y)*u-(q.x-e.x)*v);
+    _drawSvgPath(e.isN?diskN:diskS,[{x:arm*s,y:0},{x:0,y:0},{x:0,y:arm*t}],{
+      transform:`matrix(${u} ${v} ${-v} ${u} ${e.x} ${e.y})`,
+      stroke:check?_CLR_DEEPRED:_CLR_ORANGE,'stroke-width':1.56,
+      'stroke-linecap':'butt','stroke-linejoin':'miter'
+    },check);
+  }
+
   function _diskMarker(lat,lon,kind){
     const c=_diskCellXY(lat,lon);
     const svg=c.isN?diskN:diskS;
@@ -21531,13 +21490,14 @@ function copyReport(){_copyRecord();}
     const DOT_TRIM=3.75+0.3;
     const CAPTURE_TRIM=4.5+0.3;
     const originPos=_diskCellXY(originLat, originLon);
+    const stems=new Set();
     for(const m of guideRoutes(moves)){
-      const tps=_movePathTPs(originLat, originLon, m);
       const cap=isCap(m.lat,m.lon)||m.isEnPassant;
       const targetPos=_diskCellXY(m.lat, m.lon);
-      _drawPathColored(tps, cap, !!m.isKnight,
-        { center:originPos, radius:ORIGIN_TRIM },
-        { center:targetPos, radius: cap ? CAPTURE_TRIM : DOT_TRIM });
+      const start={center:originPos,radius:ORIGIN_TRIM};
+      const end={center:targetPos,radius:cap?CAPTURE_TRIM:DOT_TRIM};
+      if(m.isKnight)_diskKnight(originLat,originLon,m,start,end,cap,stems);
+      else _drawPathColored(_movePathTPs(originLat,originLon,m),cap,false,start,end);
     }
     // Multiple paths can share a destination.
     const marked=new Set();
@@ -21972,6 +21932,11 @@ function copyReport(){_copyRecord();}
       const ATTACKER_TRIM=4.5+0.3;
       const KING_TRIM=5.4+0.3;
       for(const mv of allMvs){
+        if(mv.isKnight){
+          _diskKnight(la,lo,mv,{center:attackerPos,radius:ATTACKER_TRIM},
+            {center:kingPos,radius:KING_TRIM},false);
+          continue;
+        }
         let tps;
         try { tps=_movePathTPs(la, lo, mv); } catch(_){ continue; }
         if(!tps || tps.length<2) continue;
@@ -21991,9 +21956,8 @@ function copyReport(){_copyRecord();}
           path.setAttribute('fill','none');
           path.setAttribute('stroke',_CLR_DEEPRED);
           path.setAttribute('stroke-width',1.56);
-          path.setAttribute('stroke-linecap', mv.isKnight?'butt':'round');
+          path.setAttribute('stroke-linecap','round');
           path.setAttribute('stroke-linejoin','round');
-          if(mv.isKnight) path.setAttribute('stroke-dasharray','4 3');
           svg._checkLayer.appendChild(path);
         }
       }
