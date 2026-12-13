@@ -18600,23 +18600,7 @@ function showCheckThreats(color){
       // Knights: draw the L-shaped dashed path (only one knight move can reach a given square)
       const mv=allMvs[0];
       if(!mv.isKnight)continue;
-      const from3d=cellPos(la,lo,r);
-      let seg1,seg2;
-      if(mv.longLat){
-        if(mv.elbowLat>=0&&mv.elbowLat<=7){
-          seg1=geodesicPts(from3d,cellPos(mv.elbowLat,mv.elbowLon,r),24);
-          seg2=latRingArc(mv.elbowLat,mv.elbowLon,kLon,12,r);
-        } else {
-          const isNorth=mv.elbowLat<0;
-          const polePt=new THREE.Vector3(0,(isNorth?1:-1)*r,0);
-          const ref=poleRef(mv.elbowLat,mv.elbowLon);
-          seg1=[...geodesicPts(from3d,polePt,12),...geodesicPts(polePt,cellPos(ref.l,ref.n,r),12).slice(1)];
-          seg2=latRingArc(ref.l,ref.n,kLon,12,r);
-        }
-      } else {
-        seg1=latRingArc(la,lo,mv.elbowLon,24,r);
-        seg2=geodesicPts(cellPos(mv.elbowLat,mv.elbowLon,r),cellPos(kLat,kLon,r),12);
-      }
+      const [seg1,seg2]=knightLegs(la,lo,mv,r);
       redDash([...seg1,...seg2.slice(1)]);
     } else {
       // Non-knight: solid red tube along each valid attack path to the king.
@@ -18697,6 +18681,89 @@ function latRingArc(latIdx,lonA,lonB,segs=40,r=R*1.019,dn_sign=0){
   return pts;
 }
 
+// A legal destination can be reached through squares where stopping would
+// leave the king in check. Use the destination's full route, never the list
+// of selectable squares, to draw each ray.
+function guideRoutes(moves){
+  const rays=new Map(), singles=[];
+  for(const move of moves){
+    const key=move.diagKey||move.straightKey;
+    if(!key){singles.push(move);continue;}
+    const prev=rays.get(key);
+    if(!prev||move.step>prev.step)rays.set(key,move);
+  }
+  return [...rays.values(),...singles];
+}
+
+// Sample the same route for the globe, the flat maps and the moving piece.
+// The board may already have changed when the animation starts.
+function surfacePath(lat,lon,move,r,samples=16){
+  const arc=2*Math.PI/NUM_LON;
+  const theta=CAP_THETA+(lat+.5)*BAND_THETA;
+  const phi=(lon+.5)*arc;
+  const endTheta=CAP_THETA+(move.lat+.5)*BAND_THETA;
+  const endPhi=(move.lon+.5)*arc;
+  const pts=[];
+  function segment(th0,ph0,th1,ph1,n){
+    for(let i=pts.length?1:0;i<=n;i++){
+      const t=i/n, th=th0+(th1-th0)*t, ph=ph0+(ph1-ph0)*t;
+      const radius=r*Math.sin(th);
+      pts.push(new THREE.Vector3(radius*Math.cos(ph),r*Math.cos(th),radius*Math.sin(ph)));
+    }
+  }
+  if(move.diagKey){
+    let th=theta, ph=phi, dn=Number(move.diagKey.split(',')[1]);
+    for(const wp of move.diagWP){
+      const nextTh=Math.acos(Math.max(-1,Math.min(1,wp.y/wp.length())));
+      const nextPh=Math.atan2(wp.z,wp.x);
+      const delta=Math.atan2(Math.sin(nextPh-ph),Math.cos(nextPh-ph));
+      // Adjacent diagonal waypoints differ by one file, or by half a
+      // revolution when crossing a pole. Reverse the spiral on exit.
+      if(Math.abs(delta)>Math.PI/2){
+        const pole=th<Math.PI/2?0:Math.PI;
+        segment(th,ph,pole,ph+dn*arc,samples*4);
+        segment(pole,nextPh+dn*arc,nextTh,nextPh,samples*4);
+        dn=-dn;
+      }else{
+        segment(th,ph,nextTh,ph+delta,samples);
+      }
+      th=nextTh;ph=nextPh;
+    }
+  }else if(move.straightDl===0||move.isCastle){
+    // Follow the selected direction even when the other way is shorter.
+    return latRingArc(lat,lon,move.lon,(move.step||2)*samples,r,move.straightDn);
+  }else if(move.pole){
+    const pole=move.pole==='N'?0:Math.PI;
+    const stepsToPole=l=>move.pole==='N'?l+1:NUM_LAT-l;
+    segment(theta,phi,pole,phi,stepsToPole(lat)*samples);
+    segment(pole,endPhi,endTheta,endPhi,stepsToPole(move.lat)*samples);
+  }else{
+    // File moves and pawn captures, including en passant across the seam.
+    const delta=Math.atan2(Math.sin(endPhi-phi),Math.cos(endPhi-phi));
+    segment(theta,phi,endTheta,phi+delta,Math.abs(move.lat-lat)*samples);
+  }
+  return pts;
+}
+
+// Knights show a dashed L on both boards but jump above the globe in flight.
+function knightLegs(lat,lon,move,r){
+  const from=cellPos(lat,lon,r);
+  const ref=poleRef(move.elbowLat,move.elbowLon);
+  const elbow=cellPos(ref.l,ref.n,r);
+  let first;
+  if(ref.pole){
+    const pole=new THREE.Vector3(0,ref.pole==='N'?r:-r,0);
+    first=[...geodesicPts(from,pole,12),...geodesicPts(pole,elbow,12).slice(1)];
+  }else if(move.longLat){
+    first=geodesicPts(from,elbow,24);
+  }else{
+    first=latRingArc(lat,lon,ref.n,24,r);
+  }
+  const second=move.longLat?latRingArc(ref.l,ref.n,move.lon,12,r)
+    :geodesicPts(elbow,cellPos(move.lat,move.lon,r),12);
+  return [first,second];
+}
+
 // ─── Visualization Materials ──────────────────────────────────────────────────
 const TUBE_F=new THREE.MeshBasicMaterial({color:0xff6600,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-16});
 const DOT_GEO=new THREE.SphereGeometry(0.048,32,32);
@@ -18724,14 +18791,19 @@ function showMoves(lat,lon,autoOnlyLat=null,autoOnlyLon=null){
   // autoOnlyLat/Lon: when set (auto-battle), only draw path for that specific destination
   clearVis();
   // In test mode, skip check-filtering so all raw moves are shown
-  const moves=testModeActive?getValidMoves(lat,lon):getLegalMoves(lat,lon);
+  let moves=testModeActive?getValidMoves(lat,lon):getLegalMoves(lat,lon);
+  if(autoOnlyLat!==null){
+    // Match execMove's first route when multiple rays reach the same cell.
+    const selected=moves.find(m=>m.lat===autoOnlyLat&&m.lon===autoOnlyLon);
+    if(!selected)return;
+    moves=[selected];
+  }
   if(!moves.length)return;
   selectedCell={lat,lon};
   currentTargets=moves;
   const sel=board[lat][lon];
   if(sel&&sel.sprite) startBounce(sel.sprite,lat,lon);
   if(typeof updateDeleteBtn==='function')updateDeleteBtn();
-  const from=cellPos(lat,lon,R*1.019);
 
   const ringR=BAND_THETA*R*0.14;
   const fromCenter=cellPos(lat,lon,R*1.006);
@@ -18989,163 +19061,12 @@ function showMoves(lat,lon,autoOnlyLat=null,autoOnlyLon=null){
 
   addRing(lat,lon);
 
-  const tubeDests=new Set(); // track destinations with tubes drawn — prevent duplicates
-
-  // Diagonal spiral paths
-  const diagGroups={};
-  moves.forEach(m=>{
-    if(!m.diagKey)return;
-    if(!diagGroups[m.diagKey])diagGroups[m.diagKey]=[];
-    diagGroups[m.diagKey].push(m);
-  });
-  Object.values(diagGroups).forEach(dmoves=>{
-    dmoves.sort((a,b)=>a.diagWP.length-b.diagWP.length);
-    // Auto-battle: only draw the direction containing the target, keeping all intermediates
-    if(autoOnlyLat!==null){
-      const _ti=dmoves.findIndex(m=>m.lat===autoOnlyLat&&m.lon===autoOnlyLon);
-      if(_ti===-1)return;
-      dmoves=dmoves.slice(0,_ti+1);
-    }
-    const cells=[{lat,lon},...dmoves.map(m=>({lat:m.lat,lon:m.lon}))];
-    const SEGS=14, r=R*1.006;
-    const dn=parseInt(dmoves[0].diagKey.split(',')[1]); // initial dn from diagKey
-    let poleCrossCount=0; // tracks how many pole crossings so far (dn flips each time)
-    const pts=[];
-    for(let i=0;i<cells.length-1;i++){
-      const c0=cells[i],c1=cells[i+1];
-      const th0=CAP_THETA+(c0.lat+0.5)*BAND_THETA;
-      const th1=CAP_THETA+(c1.lat+0.5)*BAND_THETA;
-      const ph0=(c0.lon+0.5)/NUM_LON*Math.PI*2;
-      const ph1r=(c1.lon+0.5)/NUM_LON*Math.PI*2;
-      let dph=((ph1r-ph0+3*Math.PI)%(2*Math.PI))-Math.PI;
-      const lDiff=Math.min(((c1.lon-c0.lon+8)%8),((c0.lon-c1.lon+8)%8));
-      const isPole=c0.lat===c1.lat&&lDiff===4;
-      const skip=(i===0)?0:1;
-      if(isPole){
-        // Loxodrome continuation: diagonal keeps its dθ/dφ ratio through the pole,
-        // exits with fully reversed direction — creates smooth ∞/figure-8 shape.
-        const dn_cur=dn*(poleCrossCount%2===0?1:-1); // effective dn at this crossing
-        const dph_step=(2*Math.PI/NUM_LON)*dn_cur;   // φ change per "step unit"
-        const isNorth=c0.lat<4;
-        const poleTheta=isNorth?0:Math.PI;
-        const dl_sign=isNorth?-1:1;                  // θ direction toward pole
-        // Distance (in θ) from cell center to pole
-        const distToPole=isNorth?th0:(Math.PI-th0);
-        const t_half=distToPole/BAND_THETA;           // = 1.0 for this board geometry
-        const phi_pole=ph0+dph_step*t_half;
-        const N=SEGS*8;
-        for(let s=skip;s<=N;s++){
-          const t=(s/N)*2*t_half;
-          let theta,phi;
-          if(t<=t_half){
-            // Spiralling toward pole
-            theta=th0+dl_sign*BAND_THETA*t;
-            phi=ph0+dph_step*t;
-          } else {
-            // Spiralling away from pole in mirrored direction
-            const dt=t-t_half;
-            theta=poleTheta-dl_sign*BAND_THETA*dt;
-            phi=phi_pole+Math.PI-dph_step*dt;
-          }
-          theta=Math.max(0,Math.min(Math.PI,theta));
-          pts.push(new THREE.Vector3(r*Math.sin(theta)*Math.cos(phi),r*Math.cos(theta),r*Math.sin(theta)*Math.sin(phi)));
-        }
-        poleCrossCount++;
-      } else {
-        for(let s=skip;s<=SEGS;s++){
-          const t=s/SEGS;
-          const theta=th0+(th1-th0)*t;
-          const phi=ph0+dph*t;
-          pts.push(new THREE.Vector3(r*Math.sin(theta)*Math.cos(phi),r*Math.cos(theta),r*Math.sin(theta)*Math.sin(phi)));
-        }
-      }
-    }
-    const lastCell=cells[cells.length-1];
-    const isDiagCapture=!!(board[lastCell.lat]?.[lastCell.lon]&&board[lastCell.lat][lastCell.lon].color!==board[lat][lon]?.color);
-    // Use diagKey in dedup key so mirror diagonals (different dn) are BOTH drawn
-    const dk=`diag:${dmoves[0].diagKey}`;
-    if(!tubeDests.has(dk)){
-      tubeDests.add(dk);
-      if(addTube(pts,isDiagCapture,cellPos(lastCell.lat,lastCell.lon,R*1.006)))
-        tubeDests.add(`${lastCell.lat},${lastCell.lon}`);
-    }
-  });
-
-  // Straight paths — group ALL moves per direction, build path through every intermediate
-  // cell so each visible dot has a tube segment passing through it.
-  // (Old approach: one long tube from piece to farthest → tube goes around back hemisphere
-  //  and intermediate dots appear "disconnected".)
-  const straightGroups={};
-  moves.forEach(m=>{
-    if(!m.straightKey)return;
-    if(!straightGroups[m.straightKey])straightGroups[m.straightKey]=[];
-    straightGroups[m.straightKey].push(m);
-  });
-  Object.entries(straightGroups).forEach(([,grpMoves])=>{
-    grpMoves.sort((a,b)=>a.step-b.step);
-    // Auto-battle: only draw the direction containing the target, keeping all intermediates
-    if(autoOnlyLat!==null){
-      const _ti=grpMoves.findIndex(m=>m.lat===autoOnlyLat&&m.lon===autoOnlyLon);
-      if(_ti===-1)return;
-      grpMoves=grpMoves.slice(0,_ti+1);
-    }
-    const farthest=grpMoves[grpMoves.length-1];
-    // Dedup by direction (straightKey), NOT by cell coordinates.
-    // Two different directions can share the same farthest cell (e.g. a vertical pole-crossing
-    // path and a horizontal path both ending at the same cell). Each direction must draw its
-    // own tube independently — cell-based dedup would skip one entirely, leaving dots with no lines.
-    const sk=grpMoves[0].straightKey;
-    if(tubeDests.has(sk))return;
-    tubeDests.add(sk);
-    let pts;
-    if(farthest.straightDl===0){
-      // Horizontal ring arc: single arc, as before
-      pts=latRingArc(lat,lon,farthest.lon,48,R*1.019,farthest.straightDn);
-    } else {
-      // Vertical: separate pre-pole and post-pole segments.
-      // A single CatmullRomCurve3 through the whole path (including the U-turn at the
-      // pole) overshoots inside the sphere at the pole junction → the post-pole tube
-      // segment is hidden by depth testing. Drawing two separate tubes avoids this.
-      const poleVec=grpMoves.find(m=>m.pole);
-      const isStraightCapture=!!(board[farthest.lat]?.[farthest.lon]&&board[farthest.lat][farthest.lon].color!==board[lat][lon]?.color);
-      if(!poleVec){
-        // No pole crossing: single smooth tube through all cells
-        pts=[from];
-        grpMoves.forEach(m=>pts.push(cellPos(m.lat,m.lon,R*1.019)));
-        const ptsFlat=[];
-        for(let i=0;i<pts.length-1;i++){
-          const seg=geodesicPts(pts[i],pts[i+1],8);if(i>0)seg.shift();ptsFlat.push(...seg);
-        }
-        addTube(ptsFlat,isStraightCapture,cellPos(farthest.lat,farthest.lon,R*1.006));
-      } else {
-        // Pole crossing: tube 1 = piece→pole, tube 2 = pole→farthest (no U-turn in either)
-        const polePt=new THREE.Vector3(0,(poleVec.pole==='N'?1:-1)*R*1.001,0);
-        const preWP=[from,...grpMoves.filter(m=>!m.pole).map(m=>cellPos(m.lat,m.lon,R*1.019)),polePt];
-        const postWP=[polePt,...grpMoves.filter(m=>!!m.pole).map(m=>cellPos(m.lat,m.lon,R*1.019))];
-        // Draw pre-pole tube (piece → pole)
-        const prePts=[];
-        for(let i=0;i<preWP.length-1;i++){
-          const seg=geodesicPts(preWP[i],preWP[i+1],8);if(i>0)seg.shift();prePts.push(...seg);
-        }
-        addTube(prePts,false,null); // don't trim at pole — continuous with post-pole tube
-        // Draw post-pole tube (pole → farthest)
-        if(postWP.length>=2){
-          const postPts=[];
-          for(let i=0;i<postWP.length-1;i++){
-            const seg=geodesicPts(postWP[i],postWP[i+1],8);if(i>0)seg.shift();postPts.push(...seg);
-          }
-          addTube(postPts,isStraightCapture,cellPos(farthest.lat,farthest.lon,R*1.006));
-        }
-      }
-      pts=null; // already handled above
-    }
-    if(pts!==null){
-      const isStraightCapture=!!(board[farthest.lat]?.[farthest.lon]&&board[farthest.lat][farthest.lon].color!==board[lat][lon]?.color);
-      addTube(pts,isStraightCapture,cellPos(farthest.lat,farthest.lon,R*1.006));
-    }
-    // Track cell coords so fallback doesn't draw a duplicate geodesic
-    tubeDests.add(`${farthest.lat},${farthest.lon}`);
-  });
+  for(const move of guideRoutes(moves)){
+    if(move.isKnight)continue;
+    const target=board[move.lat][move.lon];
+    const capture=move.isEnPassant||(target&&target.color!==sel.color);
+    addTube(surfacePath(lat,lon,move,R*1.006),capture,cellPos(move.lat,move.lon,R*1.006));
+  }
 
   // Knight L-shape dashed paths
   // Group by elbow to handle T-junctions (shared elbow = ⊥ shape with equal arms)
@@ -19153,41 +19074,13 @@ function showMoves(lat,lon,autoOnlyLat=null,autoOnlyLon=null){
   const _drawnSeg2=new Set(); // track seg2 geodesics by sorted endpoint keys to prevent reverse-duplicate drawing
   moves.forEach((m)=>{
     if(!m.isKnight)return;
-    if(autoOnlyLat!==null&&!(m.lat===autoOnlyLat&&m.lon===autoOnlyLon))return;
     const ek=`${m.elbowLat},${m.elbowLon},${m.longLat?1:0}`;
     if(!_knightByElbow[ek])_knightByElbow[ek]=[];
     _knightByElbow[ek].push(m);
   });
   Object.values(_knightByElbow).forEach(group=>{
-    const m0=group[0];
-    const r=R*1.006;
-    // Build shared seg1 (origin → elbow)
-    let seg1;
-    if(m0.longLat){
-      if(m0.elbowLat>=0&&m0.elbowLat<=7){
-        seg1=geodesicPts(from,cellPos(m0.elbowLat,m0.elbowLon,r),24);
-      } else {
-        const isNorth=m0.elbowLat<0;
-        const polePt=new THREE.Vector3(0,(isNorth?1:-1)*R*1.001,0);
-        const ref=poleRef(m0.elbowLat,m0.elbowLon);
-        seg1=[...geodesicPts(from,polePt,12),...geodesicPts(polePt,cellPos(ref.l,ref.n,r),12).slice(1)];
-      }
-    } else {
-      seg1=latRingArc(lat,lon,m0.elbowLon,24,r);
-    }
-    // Build seg2 for each target — check for reverse-duplicate geodesics
     const paths=group.map(m=>{
-      let seg2;
-      if(m.longLat){
-        if(m.elbowLat>=0&&m.elbowLat<=7){
-          seg2=latRingArc(m.elbowLat,m.elbowLon,m.lon,12,r);
-        } else {
-          const ref=poleRef(m.elbowLat,m.elbowLon);
-          seg2=latRingArc(ref.l,ref.n,m.lon,12,r);
-        }
-      } else {
-        seg2=geodesicPts(cellPos(m.elbowLat,m.elbowLon,r),cellPos(m.lat,m.lon,r),12);
-      }
+      const [seg1,seg2]=knightLegs(lat,lon,m,R*1.006);
       const isCap=!!(board[m.lat]?.[m.lon]&&board[m.lat][m.lon].color!==board[lat][lon]?.color);
       // Check if this seg2 geodesic (or its reverse) was already drawn
       const s2Start=seg2[0], s2End=seg2[seg2.length-1];
@@ -19196,8 +19089,9 @@ function showMoves(lat,lon,autoOnlyLat=null,autoOnlyLon=null){
       const seg2Key=[kA,kB].sort().join('|');
       const seg2Dup=_drawnSeg2.has(seg2Key);
       _drawnSeg2.add(seg2Key);
-      return{m,seg2,isCap,seg2Dup};
+      return{m,seg1,seg2,isCap,seg2Dup};
     });
+    const seg1=paths[0].seg1;
     if(group.length===1){
       const p=paths[0];
       const _elbowIdx=seg1.length-1;
@@ -19243,59 +19137,6 @@ function showMoves(lat,lon,autoOnlyLat=null,autoOnlyLon=null){
         drawArm(elbowPt,seg2Ref,tCornerArm,0xff6600);
       });
     }
-    group.forEach(m=>tubeDests.add(`${m.lat},${m.lon}`));
-  });
-
-  // Pawn / King / fallback — also catches failed diagonal/straight tubes during auto-battle
-  const drawnDests=new Set();
-  moves.forEach(m=>{if(m.diagKey||m.straightKey||m.isKnight)drawnDests.add(`${m.lat},${m.lon}`);});
-  moves.forEach(({lat:tl,lon:tn,diagKey,straightKey,isKnight})=>{
-    if(autoOnlyLat===null){
-      // Normal mode: skip moves handled by specialized sections
-      if(diagKey||straightKey||isKnight)return;
-      if(drawnDests.has(`${tl},${tn}`))return;
-    } else {
-      // Auto-battle: only draw the target, skip if already drawn by specialized section
-      if(!(tl===autoOnlyLat&&tn===autoOnlyLon))return;
-    }
-    const fk=`${tl},${tn}`;
-    if(tubeDests.has(fk))return;
-    tubeDests.add(fk);
-    const r2=R*1.006;
-    const fromPt=from.clone().normalize().multiplyScalar(r2);
-    const to3d=cellPos(tl,tn,r2);
-    // Detect pole-crossing (both near same pole, phi differs ~π)
-    const th0=CAP_THETA+(lat+0.5)*BAND_THETA;
-    const th1=CAP_THETA+(tl+0.5)*BAND_THETA;
-    const ph0=(lon+0.5)/NUM_LON*Math.PI*2;
-    const ph1r=(tl===lat)?Math.atan2(to3d.z,to3d.x):((tn+0.5)/NUM_LON*Math.PI*2);
-    let dphF=((ph1r-ph0+3*Math.PI)%(2*Math.PI))-Math.PI;
-    const nearN=th0<CAP_THETA+BAND_THETA*1.5&&th1<CAP_THETA+BAND_THETA*1.5;
-    const nearS=th0>Math.PI-CAP_THETA-BAND_THETA*1.5&&th1>Math.PI-CAP_THETA-BAND_THETA*1.5;
-    const isPoleF=(nearN||nearS)&&Math.abs(Math.abs(dphF)-Math.PI)<0.6;
-    let pts;
-    // Pawn diagonal capture: use loxodromic (constant dθ/dφ) path instead of great circle
-    // Great circles deviate visibly from the true diagonal on a sphere
-    const _pType=board[lat]?.[lon]?.type;
-    if(_pType==='P'&&tl!==lat&&tn!==lon){
-      const _SEGS=20;
-      const _th0=CAP_THETA+(lat+0.5)*BAND_THETA;
-      const _th1=CAP_THETA+(tl+0.5)*BAND_THETA;
-      const _ph0=((lon+0.5)/NUM_LON)*Math.PI*2;
-      const _ph1=((tn+0.5)/NUM_LON)*Math.PI*2;
-      let _dp=((_ph1-_ph0+3*Math.PI)%(2*Math.PI))-Math.PI;
-      pts=[];
-      for(let s=0;s<=_SEGS;s++){
-        const t=s/_SEGS;
-        const theta=_th0+(_th1-_th0)*t;
-        const phi=_ph0+_dp*t;
-        pts.push(new THREE.Vector3(r2*Math.sin(theta)*Math.cos(phi),r2*Math.cos(theta),r2*Math.sin(theta)*Math.sin(phi)));
-      }
-    } else {
-      pts=geodesicPts(fromPt,to3d,60);
-    }
-    const isPawnCapture=!!(board[tl]?.[tn]&&board[tl][tn].color!==board[lat][lon]?.color);
-    addTube(pts,isPawnCapture,cellPos(tl,tn,r2));
   });
 
   const CAPTURE_F=new THREE.MeshBasicMaterial({color:0x880000,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-16});
@@ -19327,7 +19168,6 @@ function showMoves(lat,lon,autoOnlyLat=null,autoOnlyLon=null){
   const marked=new Set();
   moves.forEach(m=>{
     const{lat:tl,lon:tn}=m;
-    if(autoOnlyLat!==null&&!(tl===autoOnlyLat&&tn===autoOnlyLon))return;
     const key=tl*NUM_LON+tn;
     if(marked.has(key))return;
     marked.add(key);
@@ -19443,91 +19283,22 @@ function setMoveAnimPiece(type,isWhite){
 
 function computeAnimPath(move,fromLat,fromLon,toLat,toLon,fromPos){
   const r=R*1.01;
-  const snap=pts=>pts.map(p=>p.clone().normalize().multiplyScalar(r));
-  const from3d=fromPos.clone().normalize().multiplyScalar(r);
-  const to3d=cellPos(toLat,toLon,r);
-
-  if(move&&move.diagKey&&move.diagWP&&move.diagWP.length){
-    function toAngles(pt){const l=pt.length()||r;return{theta:Math.acos(Math.max(-1,Math.min(1,pt.y/l))),phi:Math.atan2(pt.z,pt.x)};}
-    const wp=snap(move.diagWP);
-    const rawWP=[from3d,...wp];
-    const allPts=[];
-    const SEGS=30;
-    const dn_init=parseInt(move.diagKey.split(',')[1]);
-    let diagPoleCount=0;
-    for(let i=0;i<rawWP.length-1;i++){
-      const{theta:th0,phi:ph0}=toAngles(rawWP[i]);
-      const{theta:th1,phi:ph1r}=toAngles(rawWP[i+1]);
-      let dph=((ph1r-ph0+3*Math.PI)%(2*Math.PI))-Math.PI;
-      const nearN=th0<CAP_THETA+BAND_THETA*1.5&&th1<CAP_THETA+BAND_THETA*1.5;
-      const nearS=th0>Math.PI-CAP_THETA-BAND_THETA*1.5&&th1>Math.PI-CAP_THETA-BAND_THETA*1.5;
-      const isPole=(nearN||nearS)&&Math.abs(Math.abs(dph)-Math.PI)<0.5;
-      const skip=i===0?0:1;
-      if(isPole){
-        // Loxodrome continuation — same formula as visualization
-        const dn_cur=dn_init*(diagPoleCount%2===0?1:-1);
-        const dph_step=(2*Math.PI/NUM_LON)*dn_cur;
-        const isNorth=nearN;
-        const poleTheta=isNorth?0:Math.PI;
-        const dl_sign=isNorth?-1:1;
-        const distToPole=isNorth?th0:(Math.PI-th0);
-        const t_half=distToPole/BAND_THETA;
-        const phi_pole=ph0+dph_step*t_half;
-        const N=SEGS*8;
-        for(let s=skip;s<=N;s++){
-          const t=(s/N)*2*t_half;
-          let theta,phi;
-          if(t<=t_half){
-            theta=th0+dl_sign*BAND_THETA*t;
-            phi=ph0+dph_step*t;
-          } else {
-            const dt=t-t_half;
-            theta=poleTheta-dl_sign*BAND_THETA*dt;
-            phi=phi_pole+Math.PI-dph_step*dt;
-          }
-          theta=Math.max(0,Math.min(Math.PI,theta));
-          allPts.push(new THREE.Vector3(r*Math.sin(theta)*Math.cos(phi),r*Math.cos(theta),r*Math.sin(theta)*Math.sin(phi)));
-        }
-        diagPoleCount++;
-      } else {
-        for(let s=skip;s<=SEGS;s++){
-          const t=s/SEGS;
-          const theta=th0+(th1-th0)*t;
-          const phi=ph0+dph*t;
-          allPts.push(new THREE.Vector3(r*Math.sin(theta)*Math.cos(phi),r*Math.cos(theta),r*Math.sin(theta)*Math.sin(phi)));
-        }
-      }
-    }
-    return allPts;
+  if(!move.isKnight)return surfacePath(fromLat,fromLon,move,r,30);
+  const SEGS=120;
+  const s=fromPos.clone().normalize();
+  const e=cellPos(toLat,toLon,1).normalize();
+  const ang=s.angleTo(e);
+  const maxLift=Math.max(0.40,Math.sin(ang)*0.84)*R;
+  const pts=[];
+  for(let i=0;i<=SEGS;i++){
+    const t=i/SEGS;
+    let dir;
+    if(ang<0.001){dir=s.clone();}
+    else{const sinA=Math.sin(ang);dir=new THREE.Vector3().addScaledVector(s,Math.sin((1-t)*ang)/sinA).addScaledVector(e,Math.sin(t*ang)/sinA);}
+    const lift=Math.sin(Math.PI*t)*maxLift;
+    pts.push(dir.normalize().multiplyScalar(r+lift));
   }
-
-  if(move&&move.isKnight){
-    const SEGS=120;
-    const s=from3d.clone().normalize();
-    const e=to3d.clone().normalize();
-    const ang=s.angleTo(e);
-    const maxLift=Math.max(0.40,Math.sin(ang)*0.84)*R;
-    const pts=[];
-    for(let i=0;i<=SEGS;i++){
-      const t=i/SEGS;
-      let dir;
-      if(ang<0.001){dir=s.clone();}
-      else{const sinA=Math.sin(ang);dir=new THREE.Vector3().addScaledVector(s,Math.sin((1-t)*ang)/sinA).addScaledVector(e,Math.sin(t*ang)/sinA);}
-      const lift=Math.sin(Math.PI*t)*maxLift;
-      pts.push(dir.normalize().multiplyScalar(r+lift));
-    }
-    return pts;
-  }
-
-  if(move&&move.straightKey){
-    if(move.straightDl===0) return snap(latRingArc(fromLat,fromLon,toLon,120,r,move.straightDn));
-    else if(move.pole){
-      const polePt=new THREE.Vector3(0,(move.pole==='N'?1:-1)*r,0);
-      return snap([...geodesicPts(from3d,polePt,60),...geodesicPts(polePt,to3d,60)]);
-    } else return snap(geodesicPts(from3d,to3d,120));
-  }
-  // Fallback (king, pawn, etc.) — pole-crossing: geodesicPts naturally passes through pole for antipodal polar points
-  return snap(geodesicPts(from3d,to3d,120));
+  return pts;
 }
 
 function easeInOut(t){return t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;}
@@ -20070,7 +19841,7 @@ function doAiMove(){
       if(typeof window._alignDisksForMove==='function')
         window._alignDisksForMove(m.fLat,m.fLon,m.tLat,m.tLon,650);
       rotateGlobeToFace(localDir,650,()=>{
-        showMoves(m.fLat,m.fLon);
+        showMoves(m.fLat,m.fLon,m.tLat,m.tLon);
         aiTimer=setTimeout(()=>{aiThinking=false;execMove(m.fLat,m.fLon,m.tLat,m.tLon);},480);
       });
     }
@@ -21520,125 +21291,16 @@ function copyReport(){_copyRecord();}
     if(cur && cur.pts.length>=1) out.push(cur);
     return out.filter(s=>s.pts.length>=2);
   }
-  // Build a sequence of (theta, phi) samples for the path that corresponds
-  // to a single move object. Uses the same primitives (geodesicPts,
-  // latRingArc, cellPos, poleRef) the globe-side path renderer uses, so the
-  // disk path follows the same geometric intent as the tube on the sphere.
-  function _movePathTPs(originLat, originLon, m){
-    const r=R;
-    const orig3d=cellPos(originLat,originLon,r);
-    let pts3d;
+  // Project the same samples as the globe, including occluded waypoints.
+  function _movePathTPs(originLat,originLon,m){
+    let pts;
     if(m.isKnight){
-      let eL=m.elbowLat, eN=m.elbowLon;
-      let polePt=null;
-      if(eL<0){polePt=new THREE.Vector3(0,r,0); const ref=poleRef(eL,eN); eL=ref.l; eN=ref.n;}
-      else if(eL>7){polePt=new THREE.Vector3(0,-r,0); const ref=poleRef(eL,eN); eL=ref.l; eN=ref.n;}
-      let seg1;
-      if(polePt){
-        seg1=[...geodesicPts(orig3d,polePt,16), ...geodesicPts(polePt,cellPos(eL,eN,r),16).slice(1)];
-      } else if(m.longLat){
-        seg1=geodesicPts(orig3d, cellPos(eL,eN,r), 24);
-      } else {
-        seg1=latRingArc(originLat, originLon, eN, 32, r);
-      }
-      let seg2;
-      if(m.longLat){
-        seg2=latRingArc(eL, eN, m.lon, 32, r);
-      } else {
-        seg2=geodesicPts(cellPos(eL,eN,r), cellPos(m.lat,m.lon,r), 24);
-      }
-      pts3d=[...seg1, ...seg2.slice(1)];
-    } else if(m.pole){
-      const poleVec=new THREE.Vector3(0,(m.pole==='N'?1:-1)*r,0);
-      pts3d=[...geodesicPts(orig3d, poleVec, 24), ...geodesicPts(poleVec, cellPos(m.lat,m.lon,r), 24).slice(1)];
-    } else if(m.diagKey){
-      // Mirror the globe's diagonal renderer (showMoves's diagGroup branch):
-      // reconstruct the cell-by-cell path the globe traces, then for each
-      // consecutive (c0, c1) pair, sample either:
-      //   • a loxodromic figure-8 spiral through the pole (when c0.lat ===
-      //     c1.lat and the lon difference is 4) — same algorithm the globe
-      //     uses for `isPole` segments; produces the smooth ∞-shape pole
-      //     wrap visible on the sphere, or
-      //   • a linear (θ, φ) loxodrome between the two cells otherwise.
-      // The globe's diag() bounces off the pole and keeps stepping with
-      // mirrored (cDl, cDn) — we replicate that loop here so multi-step
-      // queen diagonals that wrap past the pole produce the same cell
-      // chain the globe shows.
-      const parts=m.diagKey.split(',');
-      const initDl=parseInt(parts[0]);
-      const initDn=parseInt(parts[1]);
-      const wpLen=m.diagWP?m.diagWP.length:1;
-      const cells=[{lat:originLat, lon:originLon}];
-      let cl=originLat, cn=originLon, cDl=initDl, cDn=initDn;
-      for(let i=0;i<wpLen;i++){
-        const nb=cn;
-        cl+=cDl; cn=wL(cn+cDn);
-        if(cl<0){ cl=0; cn=wL(nb+4); cDl=1; cDn=-cDn; }
-        else if(cl>7){ cl=7; cn=wL(nb+4); cDl=-1; cDn=-cDn; }
-        cells.push({lat:cl, lon:cn});
-      }
-      pts3d=[];
-      let poleCrossCount=0;
-      for(let i=0;i<cells.length-1;i++){
-        const c0=cells[i], c1=cells[i+1];
-        const th0=CAP_THETA+(c0.lat+0.5)*BAND_THETA;
-        const th1=CAP_THETA+(c1.lat+0.5)*BAND_THETA;
-        const ph0=(c0.lon+0.5)/NUM_LON*2*Math.PI;
-        const ph1r=(c1.lon+0.5)/NUM_LON*2*Math.PI;
-        let dph=((ph1r-ph0+3*Math.PI)%(2*Math.PI))-Math.PI;
-        const lDiff=Math.min(((c1.lon-c0.lon+8)%8), ((c0.lon-c1.lon+8)%8));
-        const isPole=c0.lat===c1.lat && lDiff===4;
-        const skip=(i===0)?0:1;
-        if(isPole){
-          const dn_cur=initDn*(poleCrossCount%2===0?1:-1);
-          const dph_step=(2*Math.PI/NUM_LON)*dn_cur;
-          const isNorth=c0.lat<4;
-          const poleTheta=isNorth?0:Math.PI;
-          const dl_sign=isNorth?-1:1;
-          const distToPole=isNorth?th0:(Math.PI-th0);
-          const t_half=distToPole/BAND_THETA;
-          const phi_pole=ph0+dph_step*t_half;
-          const N=64;
-          for(let s=skip;s<=N;s++){
-            const t=(s/N)*2*t_half;
-            let theta, phi;
-            if(t<=t_half){
-              theta=th0+dl_sign*BAND_THETA*t;
-              phi=ph0+dph_step*t;
-            } else {
-              const dt=t-t_half;
-              theta=poleTheta-dl_sign*BAND_THETA*dt;
-              phi=phi_pole+Math.PI-dph_step*dt;
-            }
-            pts3d.push(new THREE.Vector3(
-              r*Math.sin(theta)*Math.cos(phi),
-              r*Math.cos(theta),
-              r*Math.sin(theta)*Math.sin(phi)));
-          }
-          poleCrossCount++;
-        } else {
-          const N=16;
-          for(let s=skip;s<=N;s++){
-            const t=s/N;
-            const theta=th0+(th1-th0)*t;
-            const phi=ph0+dph*t;
-            pts3d.push(new THREE.Vector3(
-              r*Math.sin(theta)*Math.cos(phi),
-              r*Math.cos(theta),
-              r*Math.sin(theta)*Math.sin(phi)));
-          }
-        }
-      }
-    } else if(m.straightKey && m.straightDl===0){
-      // 64 samples along a rook/queen horizontal arc — a 7-cell move (315°)
-      // gets a sample every ~5° so the projected disk arc reads as smooth.
-      pts3d=latRingArc(originLat, originLon, m.lon, 64, r, m.straightDn);
-    } else {
-      pts3d=geodesicPts(orig3d, cellPos(m.lat,m.lon,r), 32);
+      const [first,second]=knightLegs(originLat,originLon,m,R);
+      pts=[...first,...second.slice(1)];
+    }else{
+      pts=surfacePath(originLat,originLon,m,R);
     }
-    const tps=pts3d.map(_v3ToTP);
-    _unwrapTPs(tps);
-    return tps;
+    return _unwrapTPs(pts.map(_v3ToTP));
   }
   function _drawSvgPath(svg, pts, attrs){
     if(pts.length<2) return;
@@ -21851,7 +21513,7 @@ function copyReport(){_copyRecord();}
       }
     });
   }
-  function _diskShowMovesFor(originLat, originLon, autoOnlyLat, autoOnlyLon){
+  function _diskShowMovesFor(originLat, originLon){
     // showMoves already validated the position and cleared the disk overlays.
     const moves=currentTargets;
     if(!moves.length)return;
@@ -21861,26 +21523,6 @@ function copyReport(){_copyRecord();}
       const t=board[lat]?.[lon];
       return !!(t&&sp&&t.color!==sp.color);
     };
-    const passAuto=(m)=> (autoOnlyLat==null) || (m.lat===autoOnlyLat&&m.lon===autoOnlyLon);
-    // Dedup grouped types (straight, diagonal) so each direction draws ONE
-    // full path through every reachable cell — not N overlapping copies.
-    let toDraw;
-    if(autoOnlyLat!=null){
-      toDraw=moves.filter(passAuto);
-    } else {
-      const farthest=new Map();
-      const singles=[];
-      for(const m of moves){
-        let key=null;
-        if(m.straightKey) key='S|'+m.straightKey;
-        else if(m.diagKey) key='D|'+m.diagKey;
-        if(!key){ singles.push(m); continue; }
-        const score=(m.step||0) + (m.diagWP?m.diagWP.length:0);
-        const prev=farthest.get(key);
-        if(!prev || score>prev.score) farthest.set(key,{m,score});
-      }
-      toDraw=[...singles, ...Array.from(farthest.values()).map(v=>v.m)];
-    }
     // Trim the polyline against the markers so the line stops at the
     // circumference of each ring/dot rather than piercing the centre.
     // Dots now match their same-coloured rings (yellow dot/ring r=3.75,
@@ -21889,9 +21531,9 @@ function copyReport(){_copyRecord();}
     const DOT_TRIM=3.75+0.3;
     const CAPTURE_TRIM=4.5+0.3;
     const originPos=_diskCellXY(originLat, originLon);
-    for(const m of toDraw){
+    for(const m of guideRoutes(moves)){
       const tps=_movePathTPs(originLat, originLon, m);
-      const cap=isCap(m.lat,m.lon);
+      const cap=isCap(m.lat,m.lon)||m.isEnPassant;
       const targetPos=_diskCellXY(m.lat, m.lon);
       _drawPathColored(tps, cap, !!m.isKnight,
         { center:originPos, radius:ORIGIN_TRIM },
@@ -21900,7 +21542,6 @@ function copyReport(){_copyRecord();}
     // Multiple paths can share a destination.
     const marked=new Set();
     for(const m of moves){
-      if(!passAuto(m))continue;
       const key=m.lat*NUM_LON+m.lon;
       if(marked.has(key))continue;
       marked.add(key);
@@ -21918,7 +21559,7 @@ function copyReport(){_copyRecord();}
   const _origShowMoves=window.showMoves;
   window.showMoves=function(lat,lon,autoOnlyLat,autoOnlyLon){
     const r=_origShowMoves.apply(this,arguments);
-    try { _diskShowMovesFor(lat,lon, autoOnlyLat==null?null:autoOnlyLat, autoOnlyLon==null?null:autoOnlyLon); } catch(e){ /* keep globe even if disk fails */ }
+    try { _diskShowMovesFor(lat,lon); } catch(e){ /* keep globe even if disk fails */ }
     return r;
   };
   const _origClearVis=window.clearVis;
