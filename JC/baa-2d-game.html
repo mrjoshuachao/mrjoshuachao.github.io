@@ -91,7 +91,7 @@ button:not(.tbtn):not(:disabled):active{filter:brightness(0.75)}
 <div style="display:flex;align-items:center;gap:6px">
 <button class="tbtn" id="btnRules">規則</button>
 <button class="tbtn" id="btnTheme">主題</button>
-<span style="font-size:10px;color:#333;font-family:'Segoe UI',sans-serif">v3.5.7</span>
+<span style="font-size:10px;color:#333;font-family:'Segoe UI',sans-serif">v3.5.8</span>
 </div>
 <div style="display:flex;gap:6px;margin:0 auto">
 <button class="tbtn" id="btnUndo">還原</button>
@@ -257,9 +257,53 @@ function loadTiles(urls){
 }
 // Tile probabilities: H=27.8% W=16.7% G=16.7% B=16.7% E=11.1% T=5.6% R=5.6%
 var TILE_TABLE=["H","H","H","H","H","W","W","W","G","G","G","B","B","B","E","E","T","R"];
+var BALANCED_TERRAIN="balanced-v1",terrainStyle=BALANCED_TERRAIN;
+var layoutSeed=null,layoutBits=0,layoutPhase=0;
+
+function isSheepTile(code){return code==="W"||code==="G"||code==="B";}
+
+// Each phase keeps its original six tiles. Only an adjacent house and sheep
+// may trade places, so tree positions and every per-hex tile count are fixed.
+var HEX_LAYOUTS=Array.from({length:18},function(_,phase){
+  var first=Array.from({length:6},function(_,t){return TILE_TABLE[(phase+5*t)%18];});
+  var second=first.slice();
+  for(var house=0;house<first.length;house++){
+    if(first[house]!=="H")continue;
+    var next=(house+1)%6,previous=(house+5)%6;
+    var sheep=isSheepTile(first[next])?next:isSheepTile(first[previous])?previous:-1;
+    if(sheep<0)continue;
+    second[house]=first[sheep];second[sheep]=first[house];break;
+  }
+  return [first,second];
+});
+
+function mixLayoutBits(value){
+  value=Math.imul(value^(value>>>16),0x7feb352d);
+  value=Math.imul(value^(value>>>15),0x846ca68b);
+  return (value^(value>>>16))>>>0;
+}
+
 function getTile(c,r,t){
-  var h=((c*7919+r*104729+t*1301+seed*31)>>>0)%18;
-  return TILE_TABLE[h];
+  if(terrainStyle!==BALANCED_TERRAIN){
+    return TILE_TABLE[((c*7919+r*104729+t*1301+seed*31)>>>0)%18];
+  }
+  if(layoutSeed!==seed){
+    layoutSeed=seed;
+    layoutPhase=((seed*31)>>>0)%18;
+    layoutBits=(mixLayoutBits(seed)&~127)|((Math.imul(seed,53)+17)&127);
+  }
+  var phase=(17*c+5*r+layoutPhase)%18;
+  if(phase<0)phase+=18;
+  // Any 3 × 3 window reads all seven low bits. Odd multiplication preserves
+  // their uniqueness for 128 consecutive seeds. The other two positions in
+  // each block use upper bits for variety farther across the map.
+  var bit=(c%3+3)%3+3*((r%3+3)%3);
+  if(bit>=7){
+    var block=2*(Math.floor(c/3)+5*Math.floor(r/3))+bit-7;
+    bit=7+(block%25+25)%25;
+  }
+  var mask=(Math.imul(c,0x9e3779b1)^Math.imul(r,0x85ebca77))>>>31;
+  return HEX_LAYOUTS[phase][((layoutBits>>>bit)&1)^mask][t];
 }
 var turnOrder=[0,1,2,3,4,5];
 function curP(){ var p=turnOrder[fci%numP]; return (p!==undefined)?p:0; }
@@ -624,7 +668,7 @@ function generateGameReport(){
   var L=[];
   // Header
   L.push("BAA! GAME LOG");
-  L.push("V=v3.5.7 D="+(new Date()).toISOString().slice(0,19)+"Z S="+seed);
+  L.push("V=v3.5.8 D="+(new Date()).toISOString().slice(0,19)+"Z S="+seed);
   L.push("P="+numP+" H="+(numP-numAI)+" AI="+numAI+" W="+winTarget+" ADV="+(advMode?1:0));
   // Turn order and AI slots
   var toStr=[];for(var i=0;i<numP;i++)toStr.push(turnOrder[i]);
@@ -634,7 +678,10 @@ function generateGameReport(){
   var names=["Red","Blue","Yellow","White","Grey","Black"];
   L.push("C "+FCOLORS.map(function(color,p){return p+"="+names[FCOLORS_BASE.indexOf(color)];}).join(" "));
   L.push("T H=House W=WhiteSheep G=GreySheep B=BlackSheep E=Empty T=Tree R=Berry");
-  L.push("TILE_F((c*7919+r*104729+t*1301+S*31)>>>0)%18 TBL=[H,H,H,H,H,W,W,W,G,G,G,B,B,B,E,E,T,R]");
+  L.push("TERRAIN "+terrainStyle);
+  L.push(terrainStyle===BALANCED_TERRAIN
+    ?"TILE_F BALANCED_V1 PHASE=(17*c+5*r+((S*31)>>>0)%18)%18 ORIENT=SEED_BITS_3X3"
+    :"TILE_F((c*7919+r*104729+t*1301+S*31)>>>0)%18 TBL=[H,H,H,H,H,W,W,W,G,G,G,B,B,B,E,E,T,R]");
   L.push("");
 
   var centers=new Map(),cMin=Infinity,cMax=-Infinity,rMin=Infinity,rMax=-Infinity;
@@ -2553,7 +2600,10 @@ window.resetGame=function(snapshot){
       recalcNumP();
     }
   }
-  if(!netApplying)seed=Math.max(Date.now(),seed+1);
+  if(!netApplying){
+    seed=Math.max(Date.now(),seed+1);
+    if(!online)terrainStyle=BALANCED_TERRAIN;
+  }
   if(snapshot&&snapshot.turnOrder){
     FCOLORS=FCOLORS_BASE.slice();FNAMES=FNAMES_BASE.slice();
     turnOrder=snapshot.turnOrder.slice();
@@ -2891,7 +2941,7 @@ function dialRoom(code,hello,onOpen,onData,onFailure,maxAttempts){
         if(!current())return;
         conns=[c];
         if(hello.t!=="reconn"){connected=true;clearTimeout(timer);}
-        c.send(hello);if(onOpen)onOpen();
+        c.send(Object.assign({},hello,{terrain:BALANCED_TERRAIN}));if(onOpen)onOpen();
       });
       c.on("data",function(d){
         if(!current()||!d||typeof d.t!=="string"||d.t==="ping"||d.t==="pong")return;
@@ -2987,7 +3037,7 @@ function createRoom(){
   }
   prepareRoom(function(){
     if(!cs.isConnected)return;
-    roomCode=genCode();isHost=true;online=true;
+    roomCode=genCode();isHost=true;online=true;terrainStyle=BALANCED_TERRAIN;
     acquireWebLock();
     acquireScreenWakeLock();
     startBgHeartbeat();
@@ -3126,16 +3176,26 @@ function maxConnectionHumans(ci){
 }
 function hostHandleConn(c){
   function onConnOpen(){
+    function rejectTerrain(t){
+      try{c.send({t:t==="reconn"?"reconn_fail":"rejected_join",reason:"terrain_version"});}catch(e){}
+      setTimeout(function(){if(c.open)c.close();},500);
+    }
     var reconnHandled=false;
     var reconnTimer=setTimeout(function(){
       if(reconnHandled)return;
       reconnHandled=true;
       c.removeListener("data",onFirstData);
-      if(c.open)handleAsNewJoin();
+      if(!c.open)return;
+      if(terrainStyle===BALANCED_TERRAIN)rejectTerrain();
+      else handleAsNewJoin();
     },8000);
     c.on("close",function(){clearTimeout(reconnTimer);});
     function onFirstData(d){
       if(reconnHandled||!d||typeof d.t!=="string")return;
+      if(terrainStyle===BALANCED_TERRAIN&&d.terrain!==BALANCED_TERRAIN){
+        reconnHandled=true;clearTimeout(reconnTimer);c.removeListener("data",onFirstData);
+        rejectTerrain(d.t);return;
+      }
       if(d.t==="reconn"&&typeof d.token==="string"){
         reconnHandled=true;clearTimeout(reconnTimer);
         c.removeListener("data",onFirstData);
@@ -3523,7 +3583,7 @@ function unlockOnlineUI(){
 // during a game, so today's turn order cannot reconstruct earlier fence owners.
 function roomSnapshot(){
   return {
-    seed:seed,numP:numP,numAI:numAI,aiSlots:aiSlots.slice(),advMode:advMode,
+    seed:seed,terrain:terrainStyle,numP:numP,numAI:numAI,aiSlots:aiSlots.slice(),advMode:advMode,
     winTarget:winTarget,scores:scores.slice(),fci:fci,turnOrder:turnOrder.slice(0,numP),
     gameOver:gameOver,confirmMoves:true,
     log:history.map(function(h){
@@ -3534,7 +3594,8 @@ function roomSnapshot(){
 
 function applyRoomSnapshot(d){
   clearRemoteAiTurns();
-  seed=d.seed;numP=d.numP;numAI=d.numAI||0;numHuman=numP-numAI;
+  seed=d.seed;terrainStyle=d.terrain===BALANCED_TERRAIN?BALANCED_TERRAIN:"classic";
+  numP=d.numP;numAI=d.numAI||0;numHuman=numP-numAI;
   if(d.advMode!==undefined)advMode=d.advMode;
   if(d.winTarget!==undefined)winTarget=d.winTarget;
   netApplying=true;
@@ -3702,7 +3763,9 @@ function handleNetData(d){
   }
   if(d.t==="rejected_join"){
     var wa=document.getElementById("waitApproval");if(wa)wa.remove();
-    closeRoomTransport();showMsg("房主拒絕你加入。",5000);return;
+    closeRoomTransport();
+    showMsg(d.reason==="terrain_version"?"房間使用新版地圖，請重新整理網頁後再加入。":"房主拒絕你加入。",5000);
+    return;
   }
   if(d.t==="full"){
     closeRoomTransport();showMsg("房間已滿，請稍後再試。",5000);return;

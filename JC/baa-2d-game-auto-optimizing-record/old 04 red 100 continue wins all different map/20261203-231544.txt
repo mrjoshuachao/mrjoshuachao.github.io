@@ -1,0 +1,163 @@
+BAA! GAME LOG
+V=v3.5.209 D=2026-12-03T15:15:44.664Z S=77910130025284
+P=3 H=0 AI=3 W=10 ADV=0
+TO=[0,1,2] AISLOTS=[0,1,2]
+AI_THINK_LIMIT_MS=3000
+AI_WEIGHTS {"P0":{"capture":0.618,"risk":1.31,"followUp":0.51,"development":0.46,"defense":0.63,"exposure":0.57,"gift":1.5,"forecast":0.76,"intent":1.18,"reuse":1.538,"ally":0.96,"cut":1.653,"compact":1.071,"bait":1.65,"explore":0.18,"opponentModel":0.849,"longView":0.64,"harvest":1.08},"P1":{"capture":0.5,"risk":1.48,"followUp":0.45,"development":0.46,"defense":0.587,"exposure":0.56,"gift":1.45,"forecast":0.675,"intent":1.18,"reuse":0.931,"ally":0.915,"cut":1.304,"compact":0.666},"P2":{"capture":0.5,"risk":1.48,"followUp":0.45,"development":0.46,"defense":0.587,"exposure":0.56,"gift":1.45,"forecast":0.675,"intent":1.18,"reuse":0.931,"ally":0.915,"cut":1.304,"compact":0.666}}
+RED_AI P0 FIXTURE=77910130025284|0
+C 0=Red 1=Blue 2=Yellow 3=White 4=Grey 5=Black
+T H=House W=WhiteSheep G=GreySheep B=BlackSheep E=Empty T=Tree R=Berry
+TERRAIN hashed-v1
+OPENING_MAP WHWRGWGWEHTHHHTBHGBWBHEEGBHHWEHGHGGWGRWEGWHHERHBBBGGGHWHHBHEEHRGRBBEEWHGHBTWGEHWRGHRWEWEHWBTHGBBRGHTEWGGBWHBBBGHTHGHWHGBHHHHWBHGBRWGTEBBTHBHEEGGBGGEGHHWWRHWEHHBGEGWEHGHGEWHRTHBBGHHHHWHEHHGEHWGHWBEWEGHWWGBGHHWWBBHTWGEHGHWHHHWRWGGGWWGWWWHGGREHWHRRBHHHGBEBEBHHHGBGGGTBTBWBWHWGBHGHWGEHGBBRHGEBHBEHHHRHHHWHWTHEHHWEHHBEWEWHTHBWRGGTRBBHGHBHBGGTHWWWBHGBHWEEBHEBEBETEHHHHBGERWHETHEWWHHHGWERHWHBHRHEWEHGHHHGGRWWHHGHBHRBBHHWHGHTHERBRGEWHBGRHHWWHHBBHWGHBHTEEWWWGBHWHRGWBHTRHHEGHWBHBBGWHRWWBWHHEHHHE
+MAP_SIGNING_ORDER c[-4,4] ascending, r[-4,4] ascending, triangles t[0,5] ascending
+
+MAP c[8,28] r[-13,8]
+FMT: col,row:t0t1t2t3t4t5
+Sparse map: tiles within two hex columns and rows of played fences
+11,-11:HHBGHH
+11,-10:BWGRBH
+11,-9:GWRTBE
+11,-8:HRTWHH
+11,-7:HRHRGH
+12,-11:BWBEBB
+12,-10:GWGHGT
+12,-9:BHWRWW
+12,-8:RREBBH
+12,-7:RWHHHB
+13,-11:WWEBWT
+13,-10:EHWGWW
+13,-9:WBHGWW
+13,-8:TBGHWB
+13,-7:TEHBGH
+14,-11:HHTBHH
+14,-10:THHGWH
+14,-9:EWWWEE
+14,-8:HGGWWG
+14,-7:BEGGEE
+15,-11:BEGWGH
+15,-10:WHHEHB
+15,-9:WWGEHB
+15,-8:GGEGHH
+15,-7:EHBERH
+10,-11:WGHWWG
+10,-10:HBHBHH
+10,-9:GGHHHR
+10,-8:HWWHWW
+10,-7:THGGEW
+9,-12:BWEHEW
+9,-11:HWWEWH
+9,-10:WHHBBW
+9,-9:GBGGRB
+9,-8:BWHGBH
+10,-12:GGGTHH
+11,-12:BBGEEE
+12,-12:RREBEG
+13,-12:WWWBHR
+23,3:HBBHEB
+23,4:HREHGG
+23,5:THEGHB
+23,6:WWHHHE
+23,7:HBWWBH
+24,3:WWBWBE
+24,4:WBWWGG
+24,5:HGBHGB
+24,6:GBHEGE
+24,7:HWWWBW
+25,3:HTHHWW
+25,4:RHGHHR
+25,5:WBGHWR
+25,6:THGEWH
+25,7:WRWTGH
+26,3:HHBBBE
+26,4:HEBWGE
+26,5:WBRGGH
+26,6:BEHHGB
+26,7:WHBWWE
+27,3:BHTHHG
+27,4:BTWBTE
+27,5:TGGHRW
+27,6:HWWGHH
+27,7:HBWHHG
+14,-12:HHHHHW
+15,-12:GTEEGG
+9,-13:HEEWTR
+10,-13:WHHWEG
+11,-13:HHTHHE
+12,-13:BWGWBB
+13,-13:GWTHRG
+10,-6:HGWHER
+11,-6:BHEHEW
+12,-6:WBGEGW
+13,-6:BGWHWH
+14,-6:HWRRHT
+8,-11:RGWHWB
+8,-10:HGBGGB
+8,-9:TBTHGG
+8,-8:EWGWWG
+8,-7:HERRHW
+9,-7:GGHEHE
+15,-6:THHGHB
+24,8:BTHGRW
+25,8:TBGEBB
+26,8:HWETHG
+27,8:BBBGEW
+28,4:GWRWEW
+28,5:HWHWWE
+28,6:EHWHHE
+28,7:WHBBWG
+28,8:WHGHWB
+28,3:EEHGGT
+
+MOVES (step:player_idx edge_key side1_tile|side2_tile [+pts_info])
+1:P0 R1 [2126,-1718] G|B AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":1.56,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":0,"canSmall":0,"thinkMs":1704,"examined":16,"verified":4,"plies":12,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":3,"forecastPosition":0,"rollouts":8,"harvest":1.14,"exactBranches":0,"sameGamePlan":false,"paced":true,"parallelBranches":208,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":["-255,-5450","0,-1866","-1871,-196","1956,-1817","-1786,-344","-1786,-245"]}
+2:P1 R1 [2041,-1669] B|H AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":1.5,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":0,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+3:P2 R1 [1786,-1915] R|H AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":1.56,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":0,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+4:P0 R2 [1956,-1817] B|R AI={"available":0,"capture":0,"risk":0,"defense":0.53,"exposure":0.18,"development":2.6,"followUp":0,"intent":0.65,"reused":0,"narrow":0,"borrowPlan":0.43,"ally":0,"cut":0,"houseCut":0,"small":0,"smallPlan":0.75,"canReuse":0,"canAlly":0,"canCut":0.88,"canSmall":0,"thinkMs":2185,"examined":16,"verified":4,"plies":12,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":3,"forecastPosition":0,"rollouts":8,"harvest":2.19,"exactBranches":0,"sameGamePlan":false,"paced":true,"parallelBranches":208,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":["2126,-1817","2041,-1866","1956,-1817","1871,-1964","2126,-1620","2211,-1767"]}
+5:P1 R2 [2012,-1718] H|W AI={"available":0,"capture":0,"risk":0,"defense":1.33,"exposure":0.35,"development":0,"followUp":1.25,"intent":0.49,"reused":0,"narrow":0,"borrowPlan":0.26,"ally":0,"cut":1.76,"houseCut":0,"small":0,"smallPlan":0.75,"canReuse":0,"canAlly":0,"canCut":1.76,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+6:P2 R2 [2012,-1817] R|W AI={"available":0,"capture":0,"risk":1.12,"defense":1.41,"exposure":0.53,"development":0,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.59,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":3.18,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+7:P0 R3 [4337,1031] R|R AI={"available":1,"capture":0,"risk":1.55,"defense":0,"exposure":0,"development":1.56,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":1.76,"canSmall":1,"thinkMs":1803,"examined":16,"verified":4,"plies":12,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":3,"forecastPosition":0,"rollouts":8,"harvest":1.5,"exactBranches":0,"proved":33,"sameGamePlan":false,"paced":true,"parallelBranches":80,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":["1871,-1964","1956,-1915","-425,-5548","85,-1915","2069,-1817","-1786,-344"]}
+8:P1 R3 [1956,-1915] G|H AI={"available":1,"capture":0,"risk":0,"defense":0.07,"exposure":0.53,"development":2,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0.44,"houseCut":0,"small":0,"smallPlan":0,"canReuse":1,"canAlly":0,"canCut":0.88,"canSmall":1,"thinkMs":350,"examined":10,"verified":3,"plies":9}
+9:P2 R3 [2041,-1866] W|W AI={"available":0,"capture":0,"risk":2.77,"defense":1.06,"exposure":1.86,"development":0,"followUp":3.75,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.06,"houseCut":0,"small":0,"smallPlan":0.68,"canReuse":0,"canAlly":0,"canCut":2.2,"canSmall":0,"thinkMs":353,"examined":10,"verified":3,"plies":9}
+10:P0 R4 [2126,-1817] W|W SCORE:P0+3,P1+3,P2+3 ENC(4tri:H1W2B1) WALL(P0=2,P1=2,P2=2) AI={"available":3,"capture":3,"risk":0,"defense":2.12,"exposure":0,"development":1.04,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.32,"houseCut":1,"small":3,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":2.7,"canSmall":3,"thinkMs":351,"examined":0,"verified":0,"plies":0,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":0,"forecastPosition":null,"rollouts":0,"harvest":0,"exactBranches":0,"proved":0,"sameGamePlan":true,"paced":false,"parallelBranches":0,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":[]}
+11:P1 R4 [1899,-1915] B|H AI={"available":0,"capture":0,"risk":0,"defense":1.33,"exposure":0,"development":0.43,"followUp":1.25,"intent":0.65,"reused":0,"narrow":0,"borrowPlan":0.51,"ally":0,"cut":2.2,"houseCut":0,"small":0,"smallPlan":0.75,"canReuse":0,"canAlly":0,"canCut":2.2,"canSmall":0,"thinkMs":351,"examined":10,"verified":3,"plies":9}
+12:P2 R4 [1814,-1866] G|R AI={"available":0,"capture":0,"risk":1.12,"defense":1.41,"exposure":0.53,"development":0,"followUp":0,"intent":0.49,"reused":0,"narrow":0,"borrowPlan":0.26,"ally":0,"cut":1.59,"houseCut":0,"small":0,"smallPlan":0.75,"canReuse":0,"canAlly":0,"canCut":3.18,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+13:P0 R5 [1899,-1817] B|W SCORE:P0+1,P1+1 ENC(2tri:H1B1) WALL(P0=2,P1=2) AI={"available":1,"capture":1,"risk":0,"defense":1.59,"exposure":0,"development":0,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.59,"houseCut":1,"small":1,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":1.59,"canSmall":1,"thinkMs":352,"examined":0,"verified":0,"plies":0,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":0,"forecastPosition":null,"rollouts":0,"harvest":0,"exactBranches":0,"proved":0,"sameGamePlan":true,"paced":false,"parallelBranches":0,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":[]}
+14:P1 R5 [2012,-1915] W|G AI={"available":0,"capture":0,"risk":0,"defense":0.81,"exposure":0,"development":0.8,"followUp":0,"intent":0.49,"reused":0,"narrow":0,"borrowPlan":0.31,"ally":0,"cut":0,"houseCut":0,"small":0,"smallPlan":0.75,"canReuse":0,"canAlly":0,"canCut":1.32,"canSmall":0,"thinkMs":351,"examined":10,"verified":3,"plies":9}
+15:P2 R5 [1899,-2013] H|H AI={"available":0,"capture":0,"risk":0,"defense":0.53,"exposure":0,"development":0.43,"followUp":2.5,"intent":0.65,"reused":0,"narrow":0,"borrowPlan":0.18,"ally":0,"cut":1.41,"houseCut":0,"small":0,"smallPlan":1,"canReuse":0,"canAlly":0,"canCut":1.76,"canSmall":0,"thinkMs":351,"examined":10,"verified":3,"plies":9}
+16:P0 R6 [2126,-1620] H|H AI={"available":0,"capture":0,"risk":1.35,"defense":0,"exposure":0.18,"development":2,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0.44,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":1.32,"canSmall":0,"thinkMs":351,"examined":0,"verified":0,"plies":0,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":0,"forecastPosition":null,"rollouts":0,"harvest":0.99,"exactBranches":0,"proved":0,"sameGamePlan":true,"paced":false,"parallelBranches":0,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":[]}
+17:P1 R6 [2012,-1620] B|B AI={"available":0,"capture":0,"risk":1.12,"defense":1.33,"exposure":0,"development":0,"followUp":1.25,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.76,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":1.76,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+18:P2 R6 [1842,-2013] H|B SCORE:P2+2 ENC(3tri:H1B1R1) WALL(P1=1,P2=4) AI={"available":2,"capture":2,"risk":1.12,"defense":0.53,"exposure":0,"development":0.43,"followUp":0,"intent":0,"reused":2,"narrow":0,"borrowPlan":0,"ally":0,"cut":0,"houseCut":0,"small":2,"smallPlan":0,"canReuse":2,"canAlly":0,"canCut":1.17,"canSmall":2,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+19:P0 R7 [2098,-1571] R|H SCORE:P0+1,P1+1 ENC(2tri:H1B1) WALL(P0=2,P1=2) AI={"available":1,"capture":1,"risk":0,"defense":0.28,"exposure":0,"development":0,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0.44,"houseCut":0,"small":1,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":1.76,"canSmall":1,"thinkMs":352,"examined":0,"verified":0,"plies":0,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":0,"forecastPosition":null,"rollouts":0,"harvest":0,"exactBranches":0,"proved":0,"sameGamePlan":true,"paced":false,"parallelBranches":0,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":[]}
+20:P1 R7 [1729,-1817] H|R AI={"available":0,"capture":0,"risk":0,"defense":0.8,"exposure":0,"development":0.43,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.32,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":1.32,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+21:P2 R7 [2154,-1866] W|G AI={"available":0,"capture":0,"risk":0,"defense":0.53,"exposure":0.27,"development":0.5,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0.44,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":0.88,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+22:P0 R8 [2211,-1767] W|H AI={"available":0,"capture":0,"risk":0,"defense":3.28,"exposure":0,"development":2.67,"followUp":1.93,"intent":1.45,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0.88,"houseCut":0,"small":0,"smallPlan":0.75,"canReuse":0,"canAlly":0,"canCut":0.88,"canSmall":0,"thinkMs":352,"examined":0,"verified":0,"plies":0,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":0,"forecastPosition":null,"rollouts":0,"harvest":1.44,"exactBranches":0,"proved":0,"sameGamePlan":true,"paced":false,"parallelBranches":0,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":[]}
+23:P1 R8 [2154,-1669] H|G AI={"available":0,"capture":0,"risk":1.12,"defense":1.06,"exposure":0,"development":0.5,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.32,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":1.32,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+24:P2 R8 [2239,-1817] E|H SCORE:P0+1,P2+1 ENC(2tri:H1W1) WALL(P0=2,P2=2) AI={"available":1,"capture":1,"risk":0,"defense":9.84,"exposure":0,"development":0,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":2.2,"houseCut":1,"small":1,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":2.2,"canSmall":1,"thinkMs":351,"examined":10,"verified":3,"plies":9}
+25:P0 R9 [2211,-1571] W|B AI={"available":0,"capture":0,"risk":0,"defense":0.37,"exposure":0,"development":0.43,"followUp":1.93,"intent":1.93,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0.53,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":0.88,"canSmall":0,"thinkMs":352,"examined":0,"verified":0,"plies":0,"red":true,"book":false,"proposal":false,"bait":1.55,"baitSeat":1,"jointBranches":0,"forecastPosition":null,"rollouts":0,"harvest":0,"exactBranches":0,"proved":0,"sameGamePlan":true,"paced":false,"parallelBranches":0,"workerErrors":0,"baitEdge":"2239,-1620","canBait":1.55,"alternatives":[]}
+26:P1 R9 [2239,-1620] W|B SCORE:P0+1,P1+1 ENC(2tri:H1B1) WALL(P0=2,P1=2) AI={"available":1,"capture":1,"risk":0,"defense":24.1,"exposure":0,"development":0,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":3.56,"houseCut":1,"small":1,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":3.56,"canSmall":1,"thinkMs":351,"examined":10,"verified":3,"plies":9}
+27:P2 R9 [4337,1129] H|W AI={"available":0,"capture":0,"risk":0,"defense":0.53,"exposure":0,"development":1.5,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.17,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":1.17,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+28:P0 R10 [4252,982] W|H AI={"available":0,"capture":0,"risk":0,"defense":9.31,"exposure":0,"development":2.6,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.76,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":1.76,"canSmall":0,"thinkMs":352,"examined":0,"verified":0,"plies":0,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":0,"forecastPosition":null,"rollouts":0,"harvest":1.83,"exactBranches":0,"proved":0,"sameGamePlan":true,"paced":false,"parallelBranches":0,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":[]}
+29:P1 R10 [4422,1080] B|G AI={"available":0,"capture":0,"risk":0,"defense":9.02,"exposure":0.09,"development":1.5,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.76,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":2.93,"canSmall":0,"thinkMs":353,"examined":10,"verified":3,"plies":9}
+30:P2 R10 [4507,1031] H|W AI={"available":0,"capture":0,"risk":0,"defense":9.05,"exposure":4.02,"development":2,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.76,"houseCut":0,"small":0,"smallPlan":0.34,"canReuse":0,"canAlly":0,"canCut":2.93,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+31:P0 R11 [4337,933] G|R AI={"available":0,"capture":0,"risk":0,"defense":4.79,"exposure":4.92,"development":3.9,"followUp":0,"intent":1.93,"reused":0,"narrow":0,"borrowPlan":0.82,"ally":0,"cut":0,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":2.2,"canSmall":0,"thinkMs":352,"examined":0,"verified":0,"plies":0,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":0,"forecastPosition":null,"rollouts":0,"harvest":2.27,"exactBranches":0,"proved":0,"sameGamePlan":true,"paced":false,"parallelBranches":0,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":[]}
+32:P1 R11 [4450,1031] W|B AI={"available":0,"capture":0,"risk":0,"defense":12.74,"exposure":0,"development":0.5,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":3.53,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":3.53,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+33:P2 R11 [4450,1129] G|B AI={"available":0,"capture":0,"risk":0,"defense":0.54,"exposure":0,"development":0,"followUp":1.25,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0.88,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":5.33,"canSmall":0,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+34:P0 R12 [4422,884] G|E AI={"available":0,"capture":0,"risk":1.65,"defense":9.84,"exposure":0,"development":0.43,"followUp":22.98,"intent":2.9,"reused":0,"narrow":0,"borrowPlan":0.66,"ally":0,"cut":2.2,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":2.2,"canSmall":0,"thinkMs":352,"examined":0,"verified":0,"plies":0,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":0,"forecastPosition":null,"rollouts":0,"harvest":0,"exactBranches":0,"proved":0,"sameGamePlan":true,"paced":false,"parallelBranches":0,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":[]}
+35:P1 R12 [4195,1080] G|H AI={"available":1,"capture":0,"risk":34.23,"defense":7.99,"exposure":9.04,"development":0.5,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0.59,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":2.93,"canSmall":1,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+36:P2 R12 [4280,1129] W|B AI={"available":1,"capture":0,"risk":39.36,"defense":9.05,"exposure":27.4,"development":0,"followUp":38,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":1.76,"houseCut":0,"small":0,"smallPlan":0,"canReuse":1,"canAlly":0,"canCut":3.53,"canSmall":1,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+37:P0 R13 [4167,1031] H|H SCORE:P0+4 ENC(4tri:H1W2R1) WALL(P0=3,P1=1,P2=2) AI={"available":6,"capture":4,"risk":0,"defense":18.62,"exposure":0,"development":1.04,"followUp":0,"intent":0,"reused":4,"narrow":4,"borrowPlan":0,"ally":0,"cut":2.67,"houseCut":0,"small":0,"smallPlan":0,"canReuse":6,"canAlly":0,"canCut":2.67,"canSmall":0,"thinkMs":352,"examined":0,"verified":0,"plies":0,"red":true,"book":false,"proposal":false,"bait":0,"baitSeat":null,"jointBranches":0,"forecastPosition":null,"rollouts":0,"harvest":0,"exactBranches":0,"proved":0,"sameGamePlan":true,"paced":false,"parallelBranches":0,"workerErrors":0,"baitEdge":null,"canBait":0,"alternatives":[]}
+38:P1 R13 [4365,1178] H|H SCORE:P1+1,P2+1 ENC(2tri:H1G1) WALL(P1=2,P2=2) AI={"available":1,"capture":1,"risk":0,"defense":4.98,"exposure":0,"development":0,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0.44,"houseCut":0,"small":1,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":1.41,"canSmall":1,"thinkMs":352,"examined":10,"verified":3,"plies":9}
+39:P2 R13 [4479,1178] B|B AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":0,"followUp":0,"intent":0,"reused":0,"narrow":0,"borrowPlan":0,"ally":0,"cut":0,"houseCut":0,"small":0,"smallPlan":0,"canReuse":0,"canAlly":0,"canCut":0,"canSmall":0,"thinkMs":352,"examined":0,"verified":0,"plies":0}
+
+FINAL P0(AI)=11* P1(AI)=7 P2(AI)=7
+STATS P0:13f4s P1:13f2s P2:13f2s
+
+FENCES (player: list of edge_keys)
+P0: [2126,-1718] [1956,-1817] [4337,1031] [2126,-1817] [1899,-1817] [2126,-1620] [2098,-1571] [2211,-1767] [2211,-1571] [4252,982] [4337,933] [4422,884] [4167,1031]
+P1: [2041,-1669] [2012,-1718] [1956,-1915] [1899,-1915] [2012,-1915] [2012,-1620] [1729,-1817] [2154,-1669] [2239,-1620] [4422,1080] [4450,1031] [4195,1080] [4365,1178]
+P2: [1786,-1915] [2012,-1817] [2041,-1866] [1814,-1866] [1899,-2013] [1842,-2013] [2154,-1866] [2239,-1817] [4337,1129] [4507,1031] [4450,1129] [4280,1129] [4479,1178]
+
+INFLUENCE (player: centroid spread_radius fence_count)
+P0: center=[2944,-680] radius=2206 fences=13
+P1: center=[2730,-884] radius=2632 fences=13
+P2: center=[2911,-737] radius=2475 fences=13

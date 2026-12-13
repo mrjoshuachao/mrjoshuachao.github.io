@@ -1,0 +1,66 @@
+BAA! GAME LOG
+V=v3.5.20 D=2026-12-03T12:34:55.733Z S=1796302000014
+P=3 H=0 AI=3 W=10 ADV=0
+TO=[0,1,2] AISLOTS=[0,1,2]
+AI_WEIGHTS {"P0":{"capture":0,"risk":1,"followUp":0.48,"development":0.35,"defense":0.45,"exposure":0.45,"gift":0.85,"forecast":0.72,"intent":1},"P1":{"capture":0.296,"risk":1.155,"followUp":0.52,"development":0.35,"defense":0.56,"exposure":0.45,"gift":1.078,"forecast":0.72,"intent":1.07},"P2":{"capture":0.376,"risk":1.155,"followUp":0.52,"development":0.35,"defense":0.36,"exposure":0.45,"gift":1.078,"forecast":0.72,"intent":1.07}}
+C 0=Red 1=Yellow 2=Blue 3=White 4=Grey 5=Black
+T H=House W=WhiteSheep G=GreySheep B=BlackSheep E=Empty T=Tree R=Berry
+TILE_F((c*7919+r*104729+t*1301+S*31)>>>0)%18 TBL=[H,H,H,H,H,W,W,W,G,G,G,B,B,B,E,E,T,R]
+
+MAP c[-4,5] r[-2,4]
+FMT: col,row:t0t1t2t3t4t5
+-4,-2:THGBHW -4,-1:HGBHWG -4,0:GBHWGE -4,1:BHWGEH -4,2:HWGEHW -4,3:WGEHWB -4,4:GEHWBR
+-3,-2:EHWBRH -3,-1:HWBRHG -3,0:WBRHGE -3,1:BRHGEH -3,2:RHGEHW -3,3:HGEHWB -3,4:GEHWBT
+-2,-2:EHWBTH -2,-1:HWBTHG -2,0:WBTHGB -2,1:BTHGBH -2,2:THGBHW -2,3:HGBHWG -2,4:GBHWGE
+-1,-2:BHWGEH -1,-1:HWGEHW -1,0:WGEHWB -1,1:GEHWBR -1,2:EHWBRH -1,3:HWBRHG -1,4:WBRHGE
+0,-2:BRHGEH 0,-1:RHGEHW 0,0:HGEHWB 0,1:GEHWBT 0,2:EHWBTH 0,3:HWBTHG 0,4:WBTHGB
+1,-2:BTHGBH 1,-1:THGBHW 1,0:HGBHWG 1,1:GBHWGE 1,2:BHWGEH 1,3:HWGEHW 1,4:WGEHWB
+2,-2:GEHWBR 2,-1:EHWBRH 2,0:HWBRHG 2,1:WBRHGE 2,2:BRHGEH 2,3:RHGEHW 2,4:HGEHWB
+3,-2:GEHWBT 3,-1:EHWBTH 3,0:HWBTHG 3,1:WBTHGB 3,2:BTHGBH 3,3:THGBHW 3,4:HGBHWG
+4,-2:GBHWGE 4,-1:BHWGEH 4,0:HWGEHW 4,1:WGEHWB 4,2:GEHWBR 4,3:EHWBRH 4,4:HWBRHG
+5,-2:WBRHGE 5,-1:BRHGEH 5,0:RHGEHW 5,1:HGEHWB 5,2:GEHWBT 5,3:EHWBTH 5,4:HWBTHG
+
+MOVES (step:player_idx edge_key side1_tile|side2_tile [+pts_info])
+1:P0 R1 [85,245] G|W AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":1.04,"followUp":0,"intent":0}
+2:P1 R1 [85,344] H|H AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":1,"followUp":0,"intent":0}
+3:P2 R1 [-170,393] R|E AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":1.3,"followUp":0,"intent":0}
+4:P0 R2 [170,196] G|G AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":1.73,"followUp":0,"intent":0}
+5:P1 R2 [170,393] E|B AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":2,"followUp":0,"intent":0}
+6:P2 R2 [-255,344] W|H AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":2,"followUp":0,"intent":0}
+7:P0 R3 [255,245] R|E AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":1.04,"followUp":5,"intent":0}
+8:P1 R3 [255,344] G|G SCORE:P0+4,P1+4 ENC(6tri:H1W1G2B1E1) WALL(P0=3,P1=3) AI={"available":4,"capture":4,"risk":0,"defense":2.65,"exposure":0,"development":0.43,"followUp":0,"intent":0}
+9:P2 R3 [255,147] H|H AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":1,"followUp":0,"intent":0}
+10:P0 R4 [142,147] G|B AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":0,"followUp":1.25,"intent":0}
+11:P1 R4 [340,98] W|G AI={"available":0,"capture":0,"risk":1.12,"defense":0,"exposure":0,"development":1.33,"followUp":0,"intent":0}
+12:P2 R4 [283,196] R|H AI={"available":1,"capture":0,"risk":1.06,"defense":0,"exposure":0,"development":0,"followUp":1.25,"intent":0}
+13:P0 R5 [368,147] G|E SCORE:P2+1 ENC(2tri:H1G1) WALL(P0=1,P1=1,P2=2) AI={"available":1,"capture":0,"risk":0,"defense":0,"exposure":0,"development":0,"followUp":0,"intent":0}
+14:P1 R5 [595,344] W|W AI={"available":0,"capture":0,"risk":1.12,"defense":0,"exposure":0,"development":1.3,"followUp":0,"intent":0}
+15:P2 R5 [-255,245] B|W AI={"available":1,"capture":0,"risk":1.06,"defense":0,"exposure":0,"development":2.67,"followUp":0,"intent":0}
+16:P0 R6 [198,49] W|G AI={"available":1,"capture":0,"risk":0,"defense":0,"exposure":0,"development":0.5,"followUp":2.5,"intent":0}
+17:P1 R6 [-198,344] E|H AI={"available":0,"capture":0,"risk":1.84,"defense":0.04,"exposure":0.01,"development":0,"followUp":1.19,"intent":0}
+18:P2 R6 [-85,245] H|R AI={"available":1,"capture":0,"risk":2.12,"defense":0,"exposure":0,"development":0,"followUp":0,"intent":1.08}
+19:P0 R7 [283,0] B|R AI={"available":2,"capture":0,"risk":1.12,"defense":0,"exposure":0,"development":0,"followUp":5,"intent":1.3}
+20:P1 R7 [-198,245] W|B SCORE:P1+1,P2+1 ENC(2tri:H1W1) WALL(P1=2,P2=2) AI={"available":1,"capture":1,"risk":3.69,"defense":1.15,"exposure":0,"development":0,"followUp":0,"intent":0}
+21:P2 R7 [227,98] H|G SCORE:P0+1,P2+1 ENC(2tri:H1G1) WALL(P0=2,P2=2) AI={"available":1,"capture":1,"risk":0,"defense":0,"exposure":0,"development":0,"followUp":0,"intent":0}
+22:P0 R8 [-85,147] W|W AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":0,"development":1.04,"followUp":0,"intent":0}
+23:P1 R8 [-57,196] H|W AI={"available":0,"capture":0,"risk":0,"defense":1.06,"exposure":0,"development":0,"followUp":0,"intent":0}
+24:P2 R8 [113,98] B|H AI={"available":0,"capture":0,"risk":0,"defense":11.52,"exposure":0,"development":0.5,"followUp":0,"intent":0}
+25:P0 R9 [-170,196] G|B AI={"available":0,"capture":0,"risk":0,"defense":5.05,"exposure":3.19,"development":1.6,"followUp":0,"intent":0}
+26:P1 R9 [-57,393] W|B AI={"available":0,"capture":0,"risk":0,"defense":2.46,"exposure":10.37,"development":0.43,"followUp":0,"intent":3}
+27:P2 R9 [85,49] H|H AI={"available":0,"capture":0,"risk":0,"defense":0,"exposure":4.19,"development":0.78,"followUp":1.25,"intent":0}
+28:P0 R10 [0,98] G|B AI={"available":1,"capture":0,"risk":0.05,"defense":0.61,"exposure":3.63,"development":0.75,"followUp":44.25,"intent":0}
+29:P1 R10 [57,393] E|H SCORE:P0+9,P1+9 ENC(14tri:H2W1G2B4E2T2R1) WALL(P0=5,P1=5,P2=2) AI={"available":9,"capture":9,"risk":0,"defense":21.27,"exposure":0,"development":0,"followUp":0,"intent":0}
+30:P2 R10 [170,0] H|W SCORE:P2+1 ENC(2tri:H1W1) WALL(P0=1,P2=3) AI={"available":1,"capture":1,"risk":0,"defense":0,"exposure":0,"development":0,"followUp":0,"intent":0}
+
+FINAL P0(AI)=14* P1(AI)=14* P2(AI)=4
+STATS P0:10f1s P1:10f3s P2:10f2s
+
+FENCES (player: list of edge_keys)
+P0: [85,245] [170,196] [255,245] [142,147] [368,147] [198,49] [283,0] [-85,147] [-170,196] [0,98]
+P1: [85,344] [170,393] [255,344] [340,98] [595,344] [-198,344] [-198,245] [-57,196] [-57,393] [57,393]
+P2: [-170,393] [-255,344] [255,147] [283,196] [-255,245] [-85,245] [227,98] [113,98] [85,49] [170,0]
+
+INFLUENCE (player: centroid spread_radius fence_count)
+P0: center=[125,147] radius=299 fences=10
+P1: center=[99,309] radius=497 fences=10
+P2: center=[37,182] radius=334 fences=10
