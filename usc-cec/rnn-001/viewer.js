@@ -226,7 +226,7 @@ function select(i,save=true,source){
  $('poster').src='posters/'+clip.id+'.webp';
  video.poster=$('poster').src;
  video.setAttribute('aria-label',cutTitle(i,clip)+'影片');
- prompt();gallery();orderTakes(name);
+ prompt();gallery();selectTakes(name);
  main.scrollTop=0;
  if(save){
   const hash='#shot-'+pad(i+1);
@@ -269,7 +269,7 @@ $('play').onclick=$('retry').onclick=playback;
 $('bl').onclick=()=>showImage(ref-1);
 $('br').onclick=()=>showImage(ref+1);
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
-// One row of lightweight previews, with other takes from this shot first.
+// Show only alternatives for the selected source, including split-screen selections.
 const takes=[
  {"id":"01","title":"01x","seconds":4.1,"ratio":1.7778,"sources":["01"]},
  {"id":"02","title":"01xx","seconds":4.1,"ratio":1.7778,"sources":["01"]},
@@ -292,9 +292,9 @@ const takes=[
  {"id":"19","title":"z1","seconds":15.1,"ratio":1.7778,"sources":["ZZ"]},
  {"id":"20","title":"z2","seconds":10.08,"ratio":1.7778,"sources":["ZZ"]}
 ];
-const takeGrid=$('takeGrid'), moreTakes=$('moreTakes');
+const outtakes=$('outtakes'), takeGrid=$('takeGrid'), moreTakes=$('moreTakes');
 const takeDialog=$('takeDialog'), takePlayer=$('takePlayer');
-let orderedTakes=[], expanded=false;
+let relatedTakes=[], expanded=false;
 function playTake(take){
  video.pause();voice.pause();
  $('takeName').textContent=take.title+'.mp4';
@@ -315,10 +315,14 @@ takeDialog.addEventListener('close',()=>{
  takePlayer.load();
 });
 function renderTakes(){
+ if(!relatedTakes.length)return;
  const columns=parseInt(getComputedStyle(takeGrid).getPropertyValue('--columns'),10)||3;
- const limit=expanded?takes.length:columns;
+ const count=relatedTakes.length;
+ moreTakes.hidden=count<=columns;
+ if(moreTakes.hidden)expanded=false;
+ const limit=expanded?count:Math.min(count,columns);
  while(takeGrid.childElementCount>limit)takeGrid.lastElementChild.remove();
- for(const take of orderedTakes.slice(takeGrid.childElementCount,limit)){
+ for(const take of relatedTakes.slice(takeGrid.childElementCount,limit)){
   const b=document.createElement('button');
   b.type='button';b.className='take';
   const length=clock(take.seconds);
@@ -334,13 +338,16 @@ function renderTakes(){
   takeGrid.append(b);
  }
  moreTakes.setAttribute('aria-expanded',String(expanded));
- $('takesText').textContent=expanded?'收合':'全部 '+takes.length+' 支';
+ $('takesText').textContent=expanded?'收合':'全部 '+count+' 支';
 }
-function orderTakes(name){
+function selectTakes(name){
  expanded=false;
- const same=t=>t.sources.includes(name);
- orderedTakes=takes.filter(same).concat(takes.filter(t=>!same(t)));
+ relatedTakes=takes.filter(take=>take.sources.includes(name));
  takeGrid.replaceChildren();
+ outtakes.hidden=relatedTakes.length===0;
+ moreTakes.hidden=true;
+ moreTakes.setAttribute('aria-expanded','false');
+ $('takesText').textContent='';
  renderTakes();
 }
 moreTakes.onclick=()=>{expanded=!expanded;renderTakes()};

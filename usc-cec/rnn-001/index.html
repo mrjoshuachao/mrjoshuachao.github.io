@@ -9,7 +9,7 @@
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css?v=8">
 <script defer src="data.js"></script>
-<script defer src="viewer.js?v=8"></script>
+<script defer src="viewer.js?v=9"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -52,10 +52,10 @@
    <button id="closeVoice" aria-label="關閉音檔" title="關閉音檔"><svg><use href="#cross"/></svg></button>
    <span id="voiceError" role="alert" hidden>音檔無法播放，請點檔名下載。</span>
   </div>
-  <section id="outtakes" aria-labelledby="takesTitle">
+  <section id="outtakes" aria-labelledby="takesTitle" hidden>
    <div class="takeHeader">
     <h2 id="takesTitle">未收錄片段</h2>
-    <button type="button" id="moreTakes" aria-controls="takeGrid" aria-expanded="false"><span id="takesText"></span><svg aria-hidden="true"><use href="#forward"/></svg></button>
+    <button type="button" id="moreTakes" hidden aria-controls="takeGrid" aria-expanded="false"><span id="takesText"></span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </div>
    <div id="takeGrid"></div>
   </section>
