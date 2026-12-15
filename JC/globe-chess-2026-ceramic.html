@@ -246,30 +246,149 @@
   }
   #turn{font-weight:500;opacity:1}
   #disksWrap text{font:600 11.5px "Helvetica Neue",Arial,sans-serif;}
-  @media(max-height:700px) and (orientation:landscape){
-    #turn,#aiWrap,#pieceLetterBtn{top:12px!important}
-    #newGameBtn,#testBtn,#battleArea{bottom:12px}
-    #clocksWrap{left:8px} #disksWrap{right:8px}
-  }
   #testPanel{background:#f8f8f8ed;padding:10px;border-radius:9px;}
   #testPanel:not(.visible){display:none}
   #testPanel button{opacity:.6}
   #testPanel button.sel,#testPanel button:hover{opacity:1;text-decoration:underline;}
-  @media(max-width:600px){
-    #pieceLetterBtn,#testBtn,#testPanel{left:12px!important}
-    #aiWrap,#battleArea{right:12px}
-    #turn{top:59px}
+  /* The three upper groups leave the full lower edge to the view keys. */
+  :root{--gutter:clamp(12px,1.5vw,32px);--top:clamp(10px,1.9vh,25px);--row:clamp(34px,5.7vh,56px)}
+  #actionsLeft,#actionsRight{
+    display:flex;align-items:center;gap:clamp(13px,1.65vw,32px);position:fixed;
+    top:var(--top);z-index:110;line-height:1.5;
   }
+  #actionsLeft{left:var(--gutter)}
+  #actionsRight{right:var(--gutter)}
+  #actionsLeft .ui-btn,#actionsRight .ui-btn,#actionsRight #aiWrap,#actionsRight #battleArea{
+    position:static;transform:none;line-height:inherit;
+  }
+  #actionsRight #autoBattleControls{flex-direction:row;gap:16px}
+  #turn{top:var(--top);line-height:1.5;max-width:34vw;white-space:normal}
+  #turn,.ui-btn,#aiWrap,#autoBattleBtn,#autoBattleControls button,.test-row-label,.tpb{
+    font-family:"Helvetica Neue",Arial,sans-serif;font-size:clamp(11px,1.02vw,15px);letter-spacing:.028em;color:#141416;
+  }
+  .ui-btn,#aiWrap,#autoBattleBtn,#autoBattleControls button{opacity:.85}
+  .ui-btn:hover,#aiWrap:hover,#autoBattleBtn:hover,#autoBattleControls button:hover{opacity:1;text-decoration:underline;text-underline-offset:.22em}
+  #testPanel{left:var(--gutter)!important;bottom:auto;top:calc(var(--top) + 28px);background:#fafafaf5;box-shadow:0 4px 18px #0001}
+  #clocksWrap{left:clamp(4px,.55vw,16px)}
+  #disksWrap{right:clamp(4px,.55vw,16px)}
+  #clocksWrap,#disksWrap{--chalk:#fafafa;--ink:#292929;--dial:min(15.85vw,28vh,316px);filter:drop-shadow(0 1px 1px #0002)}
+  .gc-clock text{font-size:6.15px}
+  .gc-clock .digital-w,.gc-clock .digital-b{font-size:5.35px;font-weight:500;letter-spacing:.045em}
+  #viewKeys{
+    position:fixed;inset:auto 0 max(1px,env(safe-area-inset-bottom)) 0;
+    padding:0 max(.4vw,env(safe-area-inset-left)) 0 max(.4vw,env(safe-area-inset-right));
+    display:grid;grid-template-columns:9.5fr 8.5fr;align-items:center;z-index:112;
+    pointer-events:none;user-select:none;
+  }
+  #viewKeys>div{display:grid;align-items:center}
+  .dot-views{grid-template-columns:repeat(8,1fr) 2fr;margin-right:-2.775vw}
+  .dot-files{grid-template-columns:repeat(8,1fr);margin-left:2.775vw}
+  #viewKeys button{
+    height:var(--row);display:grid;place-items:center;position:relative;
+    border:0;background:none;color:#595959;cursor:pointer;touch-action:manipulation;
+    pointer-events:auto;transition:color .18s;outline-offset:-4px;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #viewKeys svg{
+    width:clamp(18px,1.78vw,28px);height:auto;overflow:visible;
+    fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;
+    transition:transform .18s ease;pointer-events:none;
+  }
+  #viewKeys svg text{font:600 11.7px Arial,sans-serif}
+  #viewKeys [data-key="sight"] svg{width:clamp(22px,2.1vw,32px)}
+  #viewKeys [data-key="home"],#viewKeys button[aria-pressed="true"],#viewKeys button[data-facing],#viewKeys button:focus-visible{color:#090909}
+  #viewKeys button[aria-pressed="true"]::after,#viewKeys button[data-facing]::after{
+    content:"";position:absolute;bottom:8%;width:4px;height:4px;background:currentColor;border-radius:50%;
+  }
+  @media(hover:hover){#viewKeys button:hover svg{transform:scale(1.23)}#viewKeys button:hover{color:#000}}
+  #viewKeys button:active svg{transform:scale(.88)}
+  #viewTip{
+    position:fixed;z-index:120;transform:translate(-50%,-100%);pointer-events:none;opacity:0;
+    padding:6px 10px;background:#1b1b1bef;color:white;border-radius:5px;
+    font:500 12px/1.18 "Helvetica Neue",Arial,sans-serif;white-space:nowrap;transition:opacity .12s;
+  }
+  #viewTip.visible{opacity:1}
+  @media(min-width:691px) and (max-width:880px){
+    #turn{max-width:24vw}
+    #actionsRight{gap:10px}
+  }
+  @media(max-width:800px){
+    #actionsRight{flex-direction:column;align-items:flex-end;gap:7px}
+    #actionsLeft{flex-direction:column;align-items:flex-start;gap:7px}
+  }
+  @media(max-width:690px){
+    #viewKeys{grid-template-columns:1fr;padding:0 3px 4px;--row:40px}
+    .dot-views,.dot-files{margin:0;grid-template-columns:repeat(9,1fr)}
+    .dot-files{margin:0 5.55%;grid-template-columns:repeat(8,1fr)}
+    #viewKeys svg{width:21px}
+    #actionsLeft,#actionsRight{gap:12px}
+    #actionsLeft{flex-direction:column;align-items:flex-start;gap:8px}
+    #actionsRight{flex-direction:column;align-items:flex-end;gap:8px}
+    #turn{top:var(--top);max-width:36vw}
+    #testPanel{top:calc(var(--top) + 60px)}
+  }
+  @media(orientation:landscape) and (max-height:500px){
+    #viewKeys{display:flex;padding:0 3px;--row:30px}
+    .dot-views{flex:9;margin:0;grid-template-columns:repeat(9,1fr)}
+    .dot-files{flex:8;margin:0;grid-template-columns:repeat(8,1fr)}
+    #viewKeys svg{width:16px}
+    #turn{top:var(--top);max-width:32vw}
+    #actionsLeft,#actionsRight{flex-direction:column;gap:5px}
+    #actionsLeft{align-items:flex-start}#actionsRight{align-items:flex-end}
+  }
+  @media(max-width:440px){
+    #actionsRight #autoBattleControls{flex-direction:column;gap:8px}
+  }
+  @media(max-height:480px){
+    #turn{top:6px;line-height:1.22;text-shadow:0 0 3px #fff,0 0 6px #fff}
+  }
+  @media(prefers-reduced-motion:reduce){#viewKeys button,#viewKeys svg,#viewTip{transition:none}}
 </style>
 </head>
 <body>
 <div id="introFade" style="position:fixed;inset:0;background:#f4f4f5;z-index:9999;pointer-events:none;transition:opacity .65s ease-out;"></div>
 <div id="turn">White to move</div>
 <a id="seeOrigBtn" href="https://mrjoshuachao.github.io/dot.html" target="_blank" style="display:none">See original</a>
-<button id="pieceLetterBtn" class="ui-btn" style="position:fixed;top:28px;left:28px;z-index:100;text-align:left;" onclick="togglePieceLetters()">Piece letter off</button>
-<button id="newGameBtn" class="ui-btn" onclick="resetGame()">New game</button>
-<button id="testBtn" class="ui-btn" onclick="toggleTestMode()">Test move</button>
-
+<div id="actionsLeft"><button id="pieceLetterBtn" class="ui-btn" onclick="togglePieceLetters()">Piece letter off</button>
+<button id="testBtn" class="ui-btn" onclick="toggleTestMode()">Test move</button></div>
+<div id="actionsRight"><button id="newGameBtn" class="ui-btn" onclick="resetGame()">New game</button>
+<!-- AI opponent toggle -->
+<div id="aiWrap" onclick="toggleAI()">
+  <input type="checkbox" id="aiToggle" style="display:none">
+  <span id="aiLabel">AI opponent off</span>
+</div>
+<!-- Battle area -->
+<div id="battleArea">
+  <!-- Idle state -->
+  <button id="autoBattleBtn" onclick="startAutoBattle()">Watch AI battle</button>
+  <!-- Active battle controls -->
+  <div id="autoBattleControls">
+    <button id="autoPauseBtn" onclick="toggleAutoPause()">Pause</button>
+    <button onclick="newAutoBattle()">Reset</button>
+    <button onclick="stopAutoBattle()">Quit</button>
+  </div>
+</div></div>
+<nav id="viewKeys" aria-label="Board views"><div class="dot-views">
+<button type="button" data-key="home" aria-label="Single dot · Normal view"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="currentColor" stroke="none"/></svg></button>
+<button type="button" data-key="north" aria-label="North pole"><svg aria-hidden="true" viewBox="0 0 24 24"><g transform="rotate(0 12 12)"><circle cx="12" cy="12" r="8.2"/><path fill="currentColor" d="M4 12a8 8 0 0 1 16 0Z"/></g></svg></button>
+<button type="button" data-key="south" aria-label="South pole"><svg aria-hidden="true" viewBox="0 0 24 24"><g transform="rotate(180 12 12)"><circle cx="12" cy="12" r="8.2"/><path fill="currentColor" d="M4 12a8 8 0 0 1 16 0Z"/></g></svg></button>
+<button type="button" data-key="vertical" aria-label="Vertical equator"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 4v16" stroke-width="2.5"/></svg></button>
+<button type="button" data-key="horizontal" aria-label="Horizontal equator"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M4 12h16" stroke-width="2.5"/></svg></button>
+<button type="button" data-key="opposite" aria-label="Opposite face"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4l2 3M20 13a8 8 0 0 1-14 4l-2-3" stroke-width="2.2"/><path d="M20.5 4.5v6l-6-1zm-17 15v-6l6 1z" fill="currentColor"/></svg></button>
+<button type="button" data-key="glass" aria-label="Translucent" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><defs><pattern id="tilePattern" width="6.6" height="6.6" patternUnits="userSpaceOnUse" patternTransform="rotate(45 12 12)"><path d="M0 0h3.3v3.3H0zM3.3 3.3h3.3v3.3H3.3z" stroke="none" fill="currentColor"/></pattern></defs><circle cx="12" cy="12" r="8.6" fill="url(#tilePattern)"/></svg></button>
+<button type="button" data-key="routes" aria-label="Show routes" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v5m0 8v5M3 12h5m8 0h5M5 5l4 4m6 6 4 4M5 19l4-4m6-6 4-4" stroke-width="2.7"/></svg></button>
+<button type="button" data-key="sight" aria-label="Enemy’s sight" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1.5 12Q12 1.6 22.5 12Q12 22.4 1.5 12Z"/><circle cx="12" cy="12" r="4.1" fill="currentColor"/></svg></button>
+</div><div class="dot-files">
+<button type="button" data-key="a" aria-label="Column A"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" stroke="none" fill="currentColor">A</text></svg></button>
+<button type="button" data-key="b" aria-label="Column B"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" stroke="none" fill="currentColor">B</text></svg></button>
+<button type="button" data-key="c" aria-label="Column C"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" stroke="none" fill="currentColor">C</text></svg></button>
+<button type="button" data-key="d" aria-label="Column D"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" stroke="none" fill="currentColor">D</text></svg></button>
+<button type="button" data-key="e" aria-label="Column E"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" stroke="none" fill="currentColor">E</text></svg></button>
+<button type="button" data-key="f" aria-label="Column F"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" stroke="none" fill="currentColor">F</text></svg></button>
+<button type="button" data-key="g" aria-label="Column G"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" stroke="none" fill="currentColor">G</text></svg></button>
+<button type="button" data-key="h" aria-label="Column H"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><text x="12" y="12.4" text-anchor="middle" dominant-baseline="central" stroke="none" fill="currentColor">H</text></svg></button>
+</div></nav>
+<output id="viewTip" role="status" aria-live="polite"></output>
 <!-- Test piece selector panel -->
 <div id="testPanel">
   <div class="test-row">
@@ -295,17 +414,6 @@
     </div>
   </div>
 </div>
-<!-- Battle area (bottom right) -->
-<div id="battleArea">
-  <!-- Idle state -->
-  <button id="autoBattleBtn" onclick="startAutoBattle()">Watch AI battle</button>
-  <!-- Active battle controls -->
-  <div id="autoBattleControls">
-    <button id="autoPauseBtn" onclick="toggleAutoPause()">Pause</button>
-    <button onclick="newAutoBattle()">Reset</button>
-    <button onclick="stopAutoBattle()">Quit</button>
-  </div>
-</div>
 <!-- Report Modal -->
 <div id="reportModal">
   <div id="reportBox">
@@ -318,11 +426,6 @@
     </div>
     <textarea id="reportText" readonly onclick="this.select()"></textarea>
   </div>
-</div>
-<!-- AI opponent toggle (top left) -->
-<div id="aiWrap" onclick="toggleAI()">
-  <input type="checkbox" id="aiToggle" style="display:none">
-  <span id="aiLabel">AI opponent off</span>
 </div>
 <!-- Player thinking-time clocks (left, desktop/tablet only) -->
 <div id="clocksWrap">
@@ -18116,10 +18219,23 @@ const glazeFragment=`
   #include <shadowmap_pars_fragment>
   varying vec3 normalEye,toEye;
   uniform vec3 key;
+  uniform float transmission;
+  #ifndef CHESSMAN
+    uniform sampler2D rearImage;
+    uniform vec2 rearTexel;
+  #endif
   uniform float ebony,fadeOpacity;
   uniform int lamp;
   uniform vec3 lampBase,lampUp,lampX;
   uniform mat3 inversePose;
+  float boardTone(vec3 hit){
+    float theta=acos(clamp(hit.y,-1.,1.));
+    float file=sin(4.*atan(hit.z,hit.x+1.e-7));
+    float rank=sin(9.*(theta-PI/18.));
+    float dark=smoothstep(-.035,.035,file);
+    float tile=(1.-2.*dark)*(2.*smoothstep(-.04,.04,rank)-1.);
+    return tile*smoothstep(.16,.19,min(theta,PI-theta));
+  }
   // The lower half of each polished piece reflects the actual squares.
   float reflectedBoard(vec3 point,vec3 ray){
     float b=dot(point,ray);
@@ -18355,18 +18471,18 @@ const glazeFragment=`
     float broad=pow(max(0.,dot(reflection,normalize(vec3(.88,.42,-.62)))),16.);
     float band=smoothstep(.35,.93,reflection.y);
     #ifdef CHESSMAN
-      float white=.408+.278*sky+.216*diffuse*(.42+.58*shade)+.043*facing;
-      float black=.025+.048*sky+.039*diffuse+.016*shade;
+      float white=.333+.297*sky+.233*diffuse*(.47+.53*shade)+.026*facing;
+      float black=.021+.055*sky+.029*diffuse+.013*shade;
       float base=mix(white,black,ebony);
-      float spec=(.58*box+.081*soft)*(.65+.35*shade)+.345*strip+
-                 .265*back+.19*low+.115*broad+.049*band;
+      float spec=(.58*box+.081*soft)*(.65+.35*shade)+.265*strip+
+                 .204*back+.155*low+.112*broad+.059*band;
       spec+=grazing*(.135+.24*back+.14*strip+.13*low+.22*band);
       float reflectionTile=reflectedBoard(point,reflection);
       spec+=(.036+.09*grazing)*reflectionTile;
-      spec+=.265*panel(reflection,vec3(.22,-.53,.66),right,vec2(.41,.035),.033);
+      spec+=.165*panel(reflection,vec3(.22,-.53,.66),right,vec2(.41,.035),.033);
       spec*=1.-.76*mirror.y;
       base=mix(base,mix(.08,.88,mirror.x),.16*mirror.y);
-      spec+=mirror.z*(.83+.34*ebony);
+      spec+=mirror.z*(.75+.24*ebony);
       vec3 offset=inversePose*point-lampBase;
       vec3 localPos=vec3(dot(offset,lampX),dot(offset,lampUp),dot(offset,cross(lampX,lampUp)));
       float y=localPos.y;
@@ -18375,29 +18491,68 @@ const glazeFragment=`
         float d=lampDistance(localPos,lamp);
         float aa=clamp(fwidth(d)*.52,.018,.65);
         float core=1.-smoothstep(1.-aa,1.+aa,d);
-        float surround=exp(-1.85*max(0.,d-.8));
+        float surround=exp(-1.32*max(0.,d-.84));
         float inset=1.-smoothstep(.94,1.37,d);
-        base*=1.-.33*inset;
-        emission=core+.195*surround;
+        base*=1.-.19*inset;
+        emission=core+.23*surround;
         // The luminous annulus is part of the foot and follows a lifted piece.
         float h=abs(y-.008);
         float rim=1.-smoothstep(.004,.009+min(.008,fwidth(y)*.4),h);
         emission=max(emission,rim+.18*exp(-h*52.));
       }
-      float c=mix(base+spec,1.,clamp(emission,0.,1.));
+      float c=mix(base+spec*(.98-.19*(1.-ebony)),1.,clamp(emission,0.,1.));
       c+=.085*emission;
     #else
       // No grain or grout: the checkerboard is fired into a single surface.
-      float white=.546+.219*sky+.152*diffuse*(.39+.61*shade);
-      float black=.037+.055*sky+.029*diffuse;
+      float white=.482+.206*sky+.185*diffuse*(.45+.55*shade);
+      // Soft, stationary variations beneath the clear glaze.
+      vec3 clay=inversePose*point;
+      vec3 drift=sin(17.*clay.zxy+sin(13.*clay));
+      white+=.009*dot(sin(clay*31.+drift),cos(clay.yzx*24.-drift));
+      float window=panel(reflection,vec3(-.78,.59,-.265),vec3(1.,.16,-.1),vec2(.37,.32),.106);
+      float black=.041+.057*sky+.016*diffuse;
       float c=mix(white,black,ebony);
       c*=.945+.055*shade;
-      c+=((.165*box+.074*soft)*shade+.101*strip+.078*low+.10*back+.095*broad)*(1.-mirror.y);
+      c+=((.079*box+.055*soft+.235*window)*shade+.05*strip+.071*low+.065*back+.076*broad)*(1.-mirror.y);
+      c+=.10*exp(-20.*(1.-dot(n,normalize(vec3(-.63,.46,.60)))))*shade;
       c=mix(c,mix(.055,.92,mirror.x),(.12+.065*grazing)*mirror.y);
-      c+=mirror.z*(.73+.23*ebony);
-      c+=grazing*(.16+.20*band);
+      c+=mirror.z*(.59+.22*ebony);
+      c+=grazing*(.14+.24*band);
     #endif
-    vec3 pigment=vec3(c*.998,c,c*1.004);
+    if(transmission>.001){
+      #ifdef CHESSMAN
+        // The piece transmits the two board surfaces where its eye ray
+        // meets the globe, and the bright studio at a free silhouette.
+        float axis=dot(point,v),disc=axis*axis+1.-dot(point,point);
+        float behind=.963;
+        if(disc>0.&&axis>0.){
+          float root=sqrt(disc);
+          vec3 mid=point-axis*v;
+          float nearTile=boardTone(inversePose*normalize(mid+root*v));
+          float farTile=boardTone(inversePose*normalize(mid-root*v));
+          behind=.62+.235*nearTile+.13*farTile;
+        }
+        float veil=.17+.14*ebony;
+        c=mix(c,behind,transmission*veil*(1.-clamp(emission,0.,1.)));
+        c+=transmission*(.16*(1.-ebony)+.52*exp(-20.*abs(y)));
+      #else
+        // Continue the camera ray until it exits the unit sphere. The
+        // second checkerboard turns in exact registration with the first.
+        vec3 farPoint=point-2.*dot(point,v)*v;
+        float rear=.595+.277*boardTone(inversePose*normalize(farPoint));
+        // Filter the distant silhouettes in screen space. The clear
+        // pixels carry zero coverage, so use premultiplied edge colours.
+        vec2 uv=gl_FragCoord.xy*rearTexel,dx=.61*rearTexel,dy=vec2(dx.x,-dx.y);
+        vec4 body=.25*(texture2D(rearImage,uv+dx)+texture2D(rearImage,uv-dx)
+                      +texture2D(rearImage,uv+dy)+texture2D(rearImage,uv-dy));
+        rear+=.96*(body.r-rear*body.a);
+        float thickness=smoothstep(.0,.32,facing);
+        float through=transmission*thickness;
+        c=mix(c,.166+.733*rear,through*.56);
+        c=mix(c,1.,body.g*through);
+      #endif
+    }
+    vec3 pigment=vec3(c);
     float z=cameraPosition.z-toEye.z;
     gl_FragColor=vec4(pigment,fadeOpacity<0.?clamp(.5+.24*z,.01,.99):fadeOpacity);
   }`;
@@ -18427,10 +18582,18 @@ function collectSources(){
 }
 function reflectNearby(renderer,scene,camera,geometry,material){
   const u=material.uniforms;
-  if(!u?.sourceBase)return;
   let owner=this.parent;
   while(owner!==globe&&!owner.userData.isPiece)owner=owner.parent;
   if(owner===globe)owner=null;
+  if(material===rearMaterial){
+    u.route.value=false;
+    u.dark.value=owner.userData.forward<0?1:0;
+    u.scale.value=globe.scale.x;
+    u.gain.value=owner.userData.reflectionOpacity??1;
+    material.uniformsNeedUpdate=true;
+    return;
+  }
+  if(!u?.sourceBase)return;
   const centre=owner?owner.position:this.userData.mirrorCentre;
   if(owner){
     u.lampBase.value.copy(centre);
@@ -18456,6 +18619,69 @@ function reflectNearby(renderer,scene,camera,geometry,material){
   material.uniformsNeedUpdate=true;
 }
 
+// With transmission enabled, the second layer holds the pieces and any lit routes.
+// Render their far sides into a smaller texture. Neither the main depth and
+// stencil buffers nor the raycaster ever see the far-side image as geometry.
+let transmissionTarget;
+const transmission={value:0},rearImage={value:null};
+const rearTexel={value:new THREE.Vector2(1,1)};
+const rearMaterial=new THREE.ShaderMaterial({
+  uniforms:{route:{value:false},dark:{value:0},gain:{value:1},scale:{value:1}},
+  vertexShader:`
+    varying vec3 p,n;
+    void main(){
+      vec4 positionWorld=modelMatrix*vec4(position,1.);
+      p=positionWorld.xyz;
+      n=normalMatrix*normal;
+      gl_Position=projectionMatrix*viewMatrix*positionWorld;
+    }`,
+  fragmentShader:`
+    uniform float dark,gain,scale;
+    uniform bool route;
+    varying vec3 p,n;
+    void main(){
+      if(dot(cameraPosition-p,p)>0.)discard;
+      if(route){gl_FragColor=vec4(1.,.64,0.,1.);return;}
+      float height=length(p)/scale-1.;
+      float base=1.-smoothstep(.014,.042,height);
+      float rim=pow(max(0.,1.-abs(dot(normalize(n),normalize(cameraPosition-p)))),3.);
+      float tone=mix(.97,.075,dark)+.16*rim;
+      gl_FragColor=vec4(tone*gain,base*gain,0.,gain);
+    }`
+});
+function renderTransmission(){
+  if(transmission.value<.001)return;
+  const w=Math.max(2,Math.round(plate.width*.84)),h=Math.max(2,Math.round(plate.height*.84));
+  if(!transmissionTarget){
+    transmissionTarget=new THREE.WebGLRenderTarget(w,h,{stencilBuffer:false});
+    rearImage.value=transmissionTarget.texture;
+  }
+  if(transmissionTarget.width!==w||transmissionTarget.height!==h)transmissionTarget.setSize(w,h);
+  rearTexel.value.set(1/plate.width,1/plate.height);
+  camera.layers.set(2);
+  scene.overrideMaterial=rearMaterial;
+  try{
+    renderer.setRenderTarget(transmissionTarget);
+    renderer.render(scene,camera);
+  }finally{
+    scene.overrideMaterial=null;camera.layers.set(0);
+  }
+}
+let lastStudioTime=0;
+function updateDisplayModes(){
+  const now=performance.now();
+  const f=reducedMotion.matches?1:1-Math.exp(-Math.min(48,now-lastStudioTime)/66);
+  lastStudioTime=now;
+  const advance=(uniform,to)=>{
+    if(uniform.value===to)return;
+    uniform.value+=(to-uniform.value)*f;
+    if(Math.abs(uniform.value-to)<.004)uniform.value=to;
+    refreshStudio();
+  };
+  advance(transmission,dotModes.glass?1:0);
+  advance(sweep.material.uniforms.dim,dotModes.routes ? 1 : (selectedCell ? .33 : 0));
+}
+
 const porcelain=new Map();
 function glaze(dark,part='board'){
   const id=part+(dark?'-black':'-white');
@@ -18467,6 +18693,7 @@ function glaze(dark,part='board'){
     extensions:{derivatives:true},lights:true,
     uniforms:{...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
       lampBase:{value:new THREE.Vector3()},lampUp:{value:new THREE.Vector3()},lampX:{value:new THREE.Vector3()},
+      transmission,rearImage,rearTexel,
       sourceBase:{value:new Float32Array(4*NEARBY)},sourceUp:{value:new Float32Array(4*NEARBY)},
       sourceX:{value:new Float32Array(4*NEARBY)},sourceCount:{value:0},sceneScale:{value:1},
       inversePose:{value:inversePose},key:{value:keyLight.position.clone().normalize()},
@@ -18509,10 +18736,12 @@ function footLight(radius,knight){
             vec2 q=abs(p)-vec2(.019,.064);
             d=length(max(q,vec2(0.)))+min(max(q.x,q.y),0.)-.004;
           }
-          float w=.006+lift*.034;
+          float w=.0078+lift*.034;
           float ring=1.-smoothstep(w*.45,w*1.55,abs(d));
-          float glow=exp(-abs(d)/(.031+lift*.19));
-          float power=clamp(.86*ring+.49*glow,0.,1.)*exp(-lift*13.);
+          float glow=exp(-abs(d)/(.047+lift*.15));
+          float veil=exp(-d*d/.012)*(1.-smoothstep(.14,.26,length(p)));
+          float power=clamp(.72*ring+.59*glow+.14*veil,0.,1.)*exp(-lift*13.);
+          power*=1.-smoothstep(.20,.27,length(p));
           gl_FragColor=vec4(1.,1.,1.,power*fadeOpacity);
         }`
     }));
@@ -18530,18 +18759,18 @@ const photoVertex=`varying vec2 st;
   void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`;
 const sweep=new THREE.Mesh(photoPlane,new THREE.ShaderMaterial({
   depthTest:false,depthWrite:false,
-  uniforms:{aspect:{value:camera.aspect},scale:{value:1}},
+  uniforms:{aspect:{value:camera.aspect},scale:{value:1},dim:{value:0}},
   vertexShader:photoVertex,fragmentShader:`
     varying vec2 st;
-    uniform float aspect,scale;
+    uniform float aspect,scale,dim;
     void main(){
       vec2 p=(st-.5)*vec2(aspect,1.);
-      vec2 q=st-vec2(.5,.54);
-      float r=dot(q,q);
-      float grey=.994-.095*smoothstep(.012,.48,r);
-      vec2 s=p/max(.01,scale)-vec2(0.,-.424);
-      float contact=.060*exp(-14.*s.x*s.x-320.*s.y*s.y);
-      gl_FragColor=vec4(vec3(grey-contact)+vec3(0.,0.,.003),.02);
+      vec2 q=p/vec2(max(.86,aspect*.48),.82);
+      float pool=smoothstep(.08,1.08,dot(q,q));
+      float grey=mix(.982-.070*pool,.838-.074*pool,dim);
+      vec2 s=p/max(.01,scale)-vec2(0.,-.41);
+      float contact=.027*exp(-12.*s.x*s.x-240.*s.y*s.y);
+      gl_FragColor=vec4(vec3(grey-contact),.02);
     }`
 }));
 sweep.renderOrder=-20; sweep.frustumCulled=false;scene.add(sweep);
@@ -18692,11 +18921,14 @@ function exposeInk(){
   }
 }
 function photograph(){
+  updateDisplayModes();
+  syncOuterRoutes();
   const z=camera.position.z;
   const changed=z!==previousCameraZ||!globe.quaternion.equals(previousPose);
   const motion=!introAnim.done||dragging||!!globeRotAnim||spinSpeed>0;
   const moving=motion||!!moveAnim||!!bounceAnim||shakeAnims.length>0||captureFlyAnims.length>0;
   if(!frameDirty&&!moving&&!changed)return;
+  updateKeyPose();
   previousCameraZ=z;
   updatePoleLabels();
   collectSources();
@@ -18713,6 +18945,7 @@ function photograph(){
     shutter.set(spinAxis.y*sweepAngle,-spinAxis.x*sweepAngle,z,
       .5*plate.height*camera.projectionMatrix.elements[5]);
   }else shutter.set(0,0,0,0);
+  renderTransmission();
   renderer.shadowMap.needsUpdate=true;
   renderer.setRenderTarget(plate);renderer.render(scene,camera);
   renderer.setRenderTarget(null);renderer.render(lensScene,lensCamera);
@@ -18959,6 +19192,7 @@ function createPieceMesh(type,isBlack){
   cyl.traverse(mesh=>{
     if(!mesh.isMesh)return;
     mesh.material=mat;
+    mesh.layers.enable(2);
     mesh.onBeforeRender=reflectNearby;
     mesh.castShadow=mesh.receiveShadow=true;
   });
@@ -21519,6 +21753,8 @@ let prevMidX=0,prevMidY=0,prevPinchDist=0,prevFingerAngle=null;
 
 renderer.domElement.addEventListener('pointerdown',e=>{
   e.preventDefault();
+  const interruptFlight=viewTween?.key==='opposite';
+  stopViewTween();hideViewTip();
   if(!introAnim.done){introAnim.done=true;globe.quaternion.copy(introFinalQ);globe.scale.set(1,1,1);const _fd=document.getElementById('introFade');if(_fd)_fd.remove();}
   renderer.domElement.setPointerCapture(e.pointerId);
   activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -21530,7 +21766,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
   const pts=[...activePointers.values()];
   if(pts.length===1){
     prevMidX=pts[0].x; prevMidY=pts[0].y;
-    pDownPos={x:e.clientX,y:e.clientY,moved:false};
+    pDownPos={x:e.clientX,y:e.clientY,moved:false,interruptFlight};
     rememberDrag(e);
   } else {
     prevMidX=(pts[0].x+pts[1].x)/2; prevMidY=(pts[0].y+pts[1].y)/2;
@@ -21580,7 +21816,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   // Tap detection only on single-finger lift
   if(wasOne&&pDownPos){
     rememberDrag(e);
-    const moved=pDownPos.moved;
+    const moved=pDownPos.moved,stopOnly=pDownPos.interruptFlight;
     if(moved){
       turnBy(e.clientX-prevMidX,e.clientY-prevMidY);
       releaseSpin(e.timeStamp);
@@ -21588,7 +21824,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
     trail.length=0; pDownPos=null;
     // Keep taps from clearing the targets needed by a computer move.
     if(autoBattleActive||(!testModeActive&&(_gameResult||(aiMode&&turnColor===AI_COLOR)))){}
-    else if(!moved&&!moveAnim&&!globeRotAnim){
+    else if(!stopOnly&&!moved&&!moveAnim&&!globeRotAnim){
       const hit=hitTest(e.clientX,e.clientY);
       if(hit?.kind==='dot'){
         if(selectedCell)execMove(selectedCell.lat,selectedCell.lon,hit.lat,hit.lon);
@@ -21640,6 +21876,7 @@ document.addEventListener('visibilitychange',e=>{if(document.hidden)cancelDrag(e
 // Wheel zoom: regular scroll AND trackpad pinch (ctrlKey) both zoom camera, never browser
 renderer.domElement.addEventListener('wheel',e=>{
   e.preventDefault();
+  stopViewTween();
   // Trackpad pinch sends ctrlKey+wheel; regular scroll sends plain wheel
   spinSpeed=0;
   const delta=e.ctrlKey?e.deltaY*0.02:e.deltaY*0.008;
@@ -21650,7 +21887,7 @@ document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive
 // Safari/macOS trackpad rotation gesture → spin globe like a wheel
 // Only applies when no touch pointers active (trackpad only, not touchscreen)
 let _prevGestureRot=0;
-document.addEventListener('gesturestart',e=>{e.preventDefault();spinSpeed=0;_prevGestureRot=e.rotation||0;},{passive:false});
+document.addEventListener('gesturestart',e=>{e.preventDefault();stopViewTween();spinSpeed=0;_prevGestureRot=e.rotation||0;},{passive:false});
 document.addEventListener('gesturechange',e=>{
   e.preventDefault();
   if(activePointers.size>=2)return; // touchscreen uses pointer-based rotation instead
@@ -21663,6 +21900,7 @@ document.addEventListener('gesturechange',e=>{
 document.addEventListener('gestureend',e=>e.preventDefault(),{passive:false});
 let lastFraming=framing();
 window.addEventListener('resize',()=>{
+  stopViewTween();hideViewTip();
   camera.aspect=innerWidth/innerHeight;
   camera.position.z=Math.max(2.32,camera.position.z*framing()/lastFraming);
   lastFraming=framing();
@@ -21677,6 +21915,7 @@ let aiMode=false, aiThinking=false;
 let aiTimer=null;
 
 function cancelComputerTurn(){
+  stopViewTween();
   spinSpeed=0;
   cancelAISearch();
   clearTimeout(aiTimer);
@@ -21691,7 +21930,7 @@ const AI_PVAL={K:20000,Q:950,R:500,B:345,N:330,P:100};
 // Globe rotation animation
 let globeRotAnim=null;
 function rotateGlobeToFace(localDir,dur,onDone){
-  if(dragging){if(onDone)onDone();return;}
+  if(dragging||viewTween){if(onDone)onDone();return;}
   spinSpeed=0;
   const worldDir=localDir.clone().normalize().applyQuaternion(globe.quaternion);
   if(worldDir.z>0.88){if(onDone)onDone();return;}
@@ -22005,7 +22244,7 @@ function animate(){
     const pos=moveAnim.pts[i0].clone().lerp(moveAnim.pts[i0+1],frac);
     moveAnim.sprite.position.copy(pos);
     orientPiece(moveAnim.sprite,pos);
-    if((aiMode||autoBattleActive)&&!globeRotAnim&&!dragging&&!spinSpeed){
+    if((aiMode||autoBattleActive)&&!viewTween&&!globeRotAnim&&!dragging&&!spinSpeed){
       const worldDir=pos.clone().normalize().applyQuaternion(globe.quaternion);
       const offCentre=Math.max(0,1-worldDir.z);
       const alpha=0.025+offCentre*0.035;
@@ -22017,6 +22256,9 @@ function animate(){
   }
 
   } // end pause guard
+  const now=performance.now();
+  stepViewTween(now);
+  updateOpponentView(now);
   // The viewer can still inspect the globe during a paused battle.
   coast(performance.now());
   photograph();
@@ -22590,13 +22832,13 @@ function copyReport(){_copyRecord();}
     hHour.setAttribute('x1',0); hHour.setAttribute('y1',0);
     hHour.setAttribute('x2',0); hHour.setAttribute('y2',-22);
     hHour.setAttribute('class','hand'+theme);
-    hHour.setAttribute('stroke-width',1.3);
+    hHour.setAttribute('stroke-width',2.1);
     svg.appendChild(hHour);
     const hMin=document.createElementNS(SVG_NS,'line');
     hMin.setAttribute('x1',0); hMin.setAttribute('y1',0);
     hMin.setAttribute('x2',0); hMin.setAttribute('y2',-32);
     hMin.setAttribute('class','hand'+theme);
-    hMin.setAttribute('stroke-width',0.8);
+    hMin.setAttribute('stroke-width',1.25);
     svg.appendChild(hMin);
     // Second hand: Swiss-railway style — a thin straight line topped with a
     // small filled disc at the tip. Line and disc share the `sec` class so
@@ -22612,7 +22854,7 @@ function copyReport(){_copyRecord();}
     const hSecTip=document.createElementNS(SVG_NS,'circle');
     hSecTip.setAttribute('cx',0); hSecTip.setAttribute('cy',-33);
     // r=1.7 → 85% of the previous r=2 disc tip per user request.
-    hSecTip.setAttribute('r',1.7);
+    hSecTip.setAttribute('r',.85);
     hSecTip.setAttribute('class','sec'+theme);
     hSecGrp.appendChild(hSecTip);
     svg.appendChild(hSecGrp);
@@ -23589,6 +23831,7 @@ function copyReport(){_copyRecord();}
     let secAng=angDeg+90+22.5;                        // shift so sector 0 starts at 0
     secAng=((secAng%360)+360)%360;
     const lon=Math.floor(secAng/45)%8;
+    stopViewTween();hideViewTip();
     // Tapping the already-selected piece deselects (mirrors globe click).
     // The globe is already centred on it, so no rotation needed.
     if(typeof selectedCell!=='undefined' && selectedCell &&
@@ -23854,6 +24097,320 @@ function copyReport(){_copyRecord();}
     return r;
   };
 })();
+
+// Dot's optional outer routes live on a concentric sphere. They do not
+// participate in hit testing, move generation or the flat map overlays.
+var outerRoutesEnabled=false;
+const orbitRoot=new THREE.Group();
+const orbitRadius=R*1.70;
+let orbitMoves=null;
+function orbitLight(halo){
+  return new THREE.ShaderMaterial({
+    transparent:true,depthWrite:false,depthTest:true,
+    blending:THREE.CustomBlending,
+    blendSrc:halo?THREE.SrcAlphaFactor:THREE.OneFactor,
+    blendDst:halo?THREE.OneMinusSrcAlphaFactor:THREE.ZeroFactor,
+    blendSrcAlpha:halo?THREE.ZeroFactor:THREE.OneFactor,
+    blendDstAlpha:halo?THREE.OneFactor:THREE.ZeroFactor,
+    uniforms:{spread:{value:halo?.012:0}},
+    vertexShader:`
+      uniform float spread;
+      varying float z;
+      void main(){
+        vec4 eye=modelViewMatrix*vec4(position+normal*spread,1.);
+        z=cameraPosition.z+eye.z;
+        gl_Position=projectionMatrix*eye;
+      }`,
+    // The white core records its own depth in the lens plate. The softer
+    // fringe preserves the optical depth of the object behind it.
+    fragmentShader:`
+      varying float z;
+      void main(){
+        float nearSide=smoothstep(-1.35,.4,z);
+        float level=mix(.928,1.,nearSide);
+        gl_FragColor=vec4(vec3(level),${halo?'mix(.10,.20,nearSide)':'clamp(.5+.24*z,.01,.99)'});
+      }`
+  });
+}
+const orbitGlow=orbitLight(true),orbitCore=orbitLight(false);
+function clearOuterRoutes(){
+  globe.remove(orbitRoot);
+  if(orbitRoot.children.length)orbitRoot.children[0].geometry.dispose();
+  orbitRoot.clear();
+  orbitMoves=null;
+}
+function setOuterRoutes(active){
+  outerRoutesEnabled=!!active;
+  if(!outerRoutesEnabled)clearOuterRoutes();
+  else syncOuterRoutes();
+  refreshStudio();
+}
+function syncOuterRoutes(){
+  if(!outerRoutesEnabled)return;
+  if(!selectedCell||!currentTargets.length||moveAnim){
+    if(orbitMoves)clearOuterRoutes();
+    return;
+  }
+  if(orbitMoves===currentTargets)return;
+  clearOuterRoutes();
+  orbitMoves=currentTargets;
+  const {lat,lon}=selectedCell;
+  const points=[],normals=[],indices=[];
+  // Batch the curves, dashes, elbows and destination beads in two draws.
+  // Only read the surface geometry, which is owned by removeOverlays().
+  function add(geo,scale=1,offset=null){
+    const pos=geo.attributes.position,n=geo.attributes.normal;
+    const count=points.length/3;
+    for(let i=0;i<pos.count;i++){
+      points.push(pos.getX(i)*scale+(offset?.x||0),
+                  pos.getY(i)*scale+(offset?.y||0),
+                  pos.getZ(i)*scale+(offset?.z||0));
+      if(n)normals.push(n.getX(i),n.getY(i),n.getZ(i));
+      else normals.push(0,0,0);
+    }
+    const idx=geo.index.array;
+    for(let i=0;i<idx.length;i+=3){
+      const a=count+idx[i],b=count+idx[i+1],c=count+idx[i+2];
+      indices.push(a,b,c);
+      if(geo.userData.knightCorner)indices.push(c,b,a);
+    }
+  }
+  function stroke(pts,segments,width){
+    const curve=new THREE.CatmullRomCurve3(pts,false,'centripetal');
+    add(new THREE.TubeGeometry(curve,segments,width,8,false));
+  }
+  // Start inside the crown. Depth testing hides the part inside the piece.
+  const start=cellPos(lat,lon,orbitRadius);
+  stroke([cellPos(lat,lon,R*1.30),start],2,.008);
+  for(const m of guideRoutes(currentTargets)){
+    if(m.isKnight)continue;
+    const pts=surfacePath(lat,lon,m,orbitRadius);
+    if(pts.length>1)stroke(pts,Math.max(32,pts.length*2),.012);
+  }
+  if(currentTargets.some(m=>m.isKnight)){
+    // Scale the already de-duplicated knight strokes, retaining the exact
+    // 90-degree corners, opposite exits and through-pole dash placement.
+    for(const mesh of visObjects){
+      const geo=mesh.geometry;
+      if(mesh.material.transparent)continue;
+      if(geo.userData.knightCorner||(geo.type==='TubeGeometry'&&!geo.parameters.closed))
+        add(geo,orbitRadius/(R*1.006));
+    }
+  }
+  const bead=new THREE.SphereGeometry(.034,16,12),marked=new Set();
+  add(bead,1,start);
+  for(const m of currentTargets){
+    const key=m.lat*NUM_LON+m.lon;
+    if(marked.has(key))continue;
+    marked.add(key);
+    add(bead,1,cellPos(m.lat,m.lon,orbitRadius));
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+  geo.setIndex(indices);
+  for(const mat of [orbitGlow,orbitCore]){
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.raycast=()=>{};
+    // Only the core shines through the reverse hemisphere in glass mode.
+    if(mat===orbitCore){
+      mesh.layers.enable(2);
+      mesh.onBeforeRender=(_renderer,_scene,_camera,_geometry,pass)=>{
+        if(pass!==rearMaterial)return;
+        pass.uniforms.route.value=true;
+        pass.uniformsNeedUpdate=true;
+      };
+    }
+    mesh.renderOrder=mat===orbitGlow?3:4;
+    orbitRoot.add(mesh);
+  }
+  globe.add(orbitRoot);
+}
+
+// The toolbar controls only the viewer. It never replaces the rotation
+// callback which commits an AI move or the destination picked on a disk.
+const toolbar=document.getElementById('viewKeys');
+const viewTip=document.getElementById('viewTip');
+const viewKeys=new Map(Array.from(toolbar.querySelectorAll('button'),button=>[button.dataset.key,button]));
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const dotModes={glass:false,routes:false,sight:false};
+let viewTween=null,tipTimer=null;
+const viewZ=new THREE.Vector3(0,0,1);
+const axisY=new THREE.Vector3(0,1,0);
+function stopViewTween(){
+  if(!viewTween)return;
+  if(viewTween.key==='opposite'){
+    camera.position.z=viewTween.z;
+    renderer.domElement.style.removeProperty('opacity');
+  }
+  viewTween=null;
+  refreshStudio();
+}
+function cameraPreset(key){
+  if(dragging)return;
+  if(opponentSession)opponentSession.pose=null;
+  const from=globe.quaternion.clone(),target=from.clone();
+  const pole=axisY.clone().applyQuaternion(from);
+  if(key==='home')target.copy(introFinalQ);
+  else if(key==='north'||key==='south'){
+    if(key==='south')pole.negate();
+    target.premultiply(new THREE.Quaternion().setFromUnitVectors(pole,viewZ));
+  }else if(key==='vertical'||key==='horizontal'){
+    // Keep the central meridian. At a pole, the screen-up meridian gives
+    // a stable orientation even when the view direction projects to zero.
+    const q=from.clone().conjugate();
+    const meridian=viewZ.clone().applyQuaternion(q);
+    if(Math.hypot(meridian.x,meridian.z)<1e-5)meridian.copy(axisY).applyQuaternion(q);
+    target.setFromAxisAngle(axisY,Math.atan2(meridian.z,meridian.x)-Math.PI/2);
+    if(key==='vertical')target.premultiply(new THREE.Quaternion().setFromAxisAngle(viewZ,-Math.PI/2));
+  }else if(key==='opposite'){
+    target.premultiply(new THREE.Quaternion().setFromAxisAngle(axisY,Math.PI));
+  }else{
+    const file=COL_LETTERS.indexOf(key);
+    if(file<0)return;
+    const phi=(file+.5)*2*Math.PI/NUM_LON;
+    target.setFromAxisAngle(axisY,phi-Math.PI/2);
+  }
+  spinSpeed=0;
+  if(globeRotAnim)globeRotAnim.manual=true;
+  stopViewTween();
+  const z=camera.position.z;
+  viewTween={key,from,target:target.normalize(),z,endZ:key==='home'?framing():z,
+    start:performance.now(),duration:key==='opposite'?790:380+from.angleTo(target)*85};
+  stepViewTween(viewTween.start);
+  refreshStudio();
+}
+function stepViewTween(now){
+  const a=viewTween;if(!a)return;
+  const k=(reducedMotion.matches||document.hidden)?1:THREE.MathUtils.clamp((now-a.start)/a.duration,0,1);
+  const t=k*k*(3-2*k);
+  if(a.key==='opposite'){
+    // Travel down the current viewing axis. Turn the camera around at the
+    // centre so it still looks at the board as it exits the opposite face.
+    // Fade inside the glaze, where the near plane cuts the shell.
+    const distance=Math.abs(Math.cos(Math.PI*k));
+    globe.quaternion.copy(k<.5?a.from:a.target);
+    camera.position.z=Math.max(.09,a.z*distance);
+    const shell=Math.min(a.z,2.7);
+    const visible=THREE.MathUtils.smoothstep(camera.position.z,.99,shell);
+    renderer.domElement.style.opacity=String(visible);
+  }else{
+    globe.quaternion.copy(a.from).slerp(a.target,t);
+    camera.position.z=THREE.MathUtils.lerp(a.z,a.endZ,t);
+  }
+  if(k>=1)stopViewTween();
+}
+function updateKeyPose(){
+  const pole=axisY.clone().applyQuaternion(globe.quaternion);
+  let face='';
+  if(Math.abs(pole.z)>.99999)face=pole.z>0?'north':'south';
+  else if(Math.abs(pole.x)>.99999)face='vertical';
+  else if(Math.abs(pole.y)>.99999){
+    face='horizontal';
+    const center=viewZ.clone().applyQuaternion(globe.quaternion.clone().conjugate());
+    for(let i=0;i<NUM_LON;i++){
+      const angle=(i+.5)*Math.PI*2/NUM_LON;
+      if(center.x*Math.cos(angle)+center.z*Math.sin(angle)>.99999){face=COL_LETTERS[i];break;}
+    }
+  }
+  if(toolbar.dataset.facing===face)return;
+  viewKeys.get(toolbar.dataset.facing)?.removeAttribute('data-facing');
+  toolbar.dataset.facing=face;
+  viewKeys.get(face)?.setAttribute('data-facing','');
+}
+function chooseMode(name,on){
+  if(dotModes[name]===on)return;
+  dotModes[name]=on;
+  viewKeys.get(name).setAttribute('aria-pressed',String(on));
+  if(name==='sight'&&opponentSession)opponentSession.pose=null;
+  if(name==='routes')setOuterRoutes(on);
+  refreshStudio();
+}
+function chooseView(key){
+  if(!introAnim.done){
+    introAnim.done=true;globe.quaternion.copy(introFinalQ);globe.scale.setScalar(1);
+    document.getElementById('introFade')?.remove();
+  }
+  if(key in dotModes){
+    chooseMode(key,!dotModes[key]);
+  }else{
+    if(key==='home')for(const name in dotModes)chooseMode(name,false);
+    cameraPreset(key);
+  }
+}
+function hideViewTip(){clearTimeout(tipTimer);viewTip.classList.remove('visible');}
+function showViewTip(button,brief=false){
+  hideViewTip();
+  const key=button.dataset.key;
+  let label=button.getAttribute('aria-label');
+  if(key in dotModes)label+=dotModes[key]?' · On':' · Off';
+  if(key==='routes'&&dotModes.routes&&!selectedCell)label+=' · Select a piece';
+  if(key==='sight'&&dotModes.sight){
+    if(!opponentSession)label+=' · No online opponent';
+    else if(!canFollowOpponent())label+=' · Waiting for opponent’s turn';
+  }
+  viewTip.textContent=label;
+  const bounds=button.getBoundingClientRect(),margin=viewTip.offsetWidth/2+6;
+  viewTip.style.left=THREE.MathUtils.clamp(bounds.left+bounds.width/2,margin,innerWidth-margin)+'px';
+  viewTip.style.top=(toolbar.getBoundingClientRect().top-4)+'px';
+  viewTip.classList.add('visible');
+  if(brief)tipTimer=setTimeout(hideViewTip,key==='sight'?2400:1400);
+}
+viewKeys.forEach((button,key)=>{
+  button.addEventListener('click',()=>{chooseView(key);showViewTip(button,true);});
+  button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showViewTip(button);});
+  button.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hideViewTip();});
+  button.addEventListener('focus',()=>{if(button.matches(':focus-visible'))showViewTip(button);});
+  button.addEventListener('blur',hideViewTip);
+});
+window.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.isComposing||e.target.isContentEditable||
+     e.target.matches?.('textarea,input,select')||document.querySelector('#reportModal.visible'))return;
+  const key=e.key.toLowerCase();
+  if(/^[a-h]$/.test(key))viewKeys.get(key).click();
+});
+
+// Opt-in viewer for a future match transport. Only accept the opponent's
+// unit orientation, never moves or a change to the side to play. No network
+// connection, storage or broadcasting is initiated by this page.
+let opponentSession=null;
+function canFollowOpponent(){
+  return opponentSession&&dotModes.sight&&!testModeActive&&!aiMode&&!autoBattleActive&&
+    !moveAnim&&!_gameResult&&turnColor!==opponentSession.localColor;
+}
+function updateOpponentView(now){
+  if(!opponentSession)return;
+  const s=opponentSession;
+  if(!canFollowOpponent()){s.pose=null;return;}
+  if(!s.pose||dragging)return;
+  const dt=Math.max(0,now-s.last);
+  s.last=now;
+  globe.quaternion.slerp(s.pose,reducedMotion.matches?1:1-Math.exp(-dt/45));
+  if(globe.quaternion.angleTo(s.pose)<.001){
+    globe.quaternion.copy(s.pose);
+    s.pose=null;
+  }
+}
+window.opponentView=Object.freeze({
+  attach(localColor){
+    if(localColor!=='white'&&localColor!=='black')return false;
+    opponentSession={localColor,pose:null,last:0};
+    return true;
+  },
+  receive(color,xyzw){
+    if(!canFollowOpponent()||color!==turnColor||!Array.isArray(xyzw)||xyzw.length!==4||
+       !xyzw.every(Number.isFinite)||dragging)return false;
+    const pose=new THREE.Quaternion().fromArray(xyzw);
+    if(Math.abs(1-pose.lengthSq())>.01)return false;
+    stopViewTween();
+    spinSpeed=0;
+    if(globeRotAnim)globeRotAnim.manual=true;
+    if(!opponentSession.pose)opponentSession.last=performance.now()-16;
+    opponentSession.pose=pose.normalize();
+    return true;
+  },
+  detach(){opponentSession=null;}
+});
 
 resetGameHistory();
 animate();

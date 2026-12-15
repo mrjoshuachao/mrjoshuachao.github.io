@@ -74,6 +74,45 @@ button:not(.tbtn):not(:disabled):hover{filter:brightness(0.88)}
 button:not(.tbtn):not(:disabled):active{filter:brightness(0.75)}
 #loading{position:fixed;inset:0;z-index:9999;background:#a3d65c;display:flex;align-items:center;justify-content:center;font-family:'Segoe UI',sans-serif}
 #loading span{color:#fff;font-size:20px;font-weight:bold;letter-spacing:normal;text-shadow:0 1px 4px rgba(0,0,0,0.2)}
+#btnLevels{margin-left:3px;white-space:nowrap}
+#btnLevels:disabled{background:#eee;color:#888;border-color:#bbb;cursor:default}
+#sb .ps{min-width:22px}
+#sb .seatLabel{top:-7px;font-size:9px;line-height:10px;opacity:1}
+body:has(#hostLobbyStart) #sb{z-index:51}
+#levelsDialog{position:fixed;margin:auto;border:0;border-radius:18px;color:#223222;background:#fff;box-shadow:0 12px 48px #0003;font:14px/1.5 system-ui,sans-serif;width:min(354px,calc(100vw - 26px));max-height:90vh;overflow:auto;touch-action:pan-y}
+#levelsDialog::backdrop{background:rgba(20,36,16,.42)}
+#levelForm{padding:20px}
+#levelForm h3{font-size:19px;margin:0 0 4px}
+#levelForm p{font-size:13px;color:#596455;margin-bottom:12px}
+#levelRows{display:grid;gap:10px}
+.levelRow{display:grid;grid-template-columns:68px repeat(3,1fr);align-items:center;gap:4px}
+.levelColor{display:flex;align-items:center;gap:7px;font-weight:600}
+.levelColor i{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid #0004}
+.levelRow label{position:relative;cursor:pointer}
+.levelRow input{position:absolute;opacity:0}
+.levelRow span{display:block;text-align:center;padding:8px 0;background:#f1f4ef;border:1px solid transparent;border-radius:8px;font-weight:600;font-variant-numeric:tabular-nums}
+.levelRow input:checked+span{background:#e3f4d9;border-color:#55933a;color:#295c1b}
+.levelRow input:focus-visible+span{outline:2px solid #195da4;outline-offset:1px}
+.levelActions{display:flex;gap:8px;margin-top:18px}
+.levelActions button{border:0;border-radius:9px;cursor:pointer;background:#eff2ed;color:#384635;padding:10px 16px;font:bold 14px system-ui,sans-serif}
+#applyLevels{background:#367a29;flex:1;color:white}
+#applyLevels:disabled{opacity:.48;cursor:default}
+@media(max-width:560px){
+  #sb{flex-wrap:wrap;gap:3px;padding:5px 7px 6px}
+  #sb .scores{position:static;transform:none;order:3;width:100%;justify-content:center;gap:9px;padding-top:6px}
+  #sb .ps{min-width:28px}
+  #sb select{padding:4px 2px}
+  #bb{gap:4px;flex-wrap:wrap;padding:7px 6px}
+  #bb .tbtn{padding:4px 5px;white-space:nowrap}
+  #gameVersion,#hostLabel{display:none!important}
+  #msg{top:78px}
+}
+@media(max-width:355px){
+  #sb{padding-left:3px;padding-right:3px}
+  #sb .tbtn,#bb .tbtn{padding:4px 3px}
+  #sb .scores{gap:6px}
+  #levelForm{padding:15px}
+}
 </style></head><body>
 <div id="loading"><span>Loading</span></div>
 <div id="sb">
@@ -81,7 +120,7 @@ button:not(.tbtn):not(:disabled):active{filter:brightness(0.75)}
 <div class="scores" id="scoreArea"></div>
 <div style="display:flex;align-items:center;gap:3px;margin-left:auto">
 <select id="psel"><option value="0" selected>0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select><span class="lbl">人類</span>
-<span id="aiWrap" style="display:inline-flex;align-items:center;gap:3px;margin-left:5px"><select id="aisel"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select><span class="lbl">電腦</span></span>
+<span id="aiWrap" style="display:inline-flex;align-items:center;gap:3px;margin-left:5px"><select id="aisel"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option></select><span class="lbl">電腦</span><button class="tbtn" id="btnLevels" type="button" aria-haspopup="dialog" aria-controls="levelsDialog">棋力</button></span>
 </div>
 <span id="onTag" style="display:none">線上</span>
 <span id="hostTag" style="display:none;background:#e74c3c;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;margin-left:4px">房主</span>
@@ -104,6 +143,14 @@ button:not(.tbtn):not(:disabled):active{filter:brightness(0.75)}
 <button class="tbtn" id="btnOnline">連線對戰</button>
 </div>
 </div>
+<dialog id="levelsDialog" aria-labelledby="levelTitle" aria-describedby="levelHint">
+<form id="levelForm">
+<h3 id="levelTitle">電腦棋力</h3>
+<p id="levelHint">依顏色設定每位電腦的棋力。</p>
+<div id="levelRows"></div>
+<div class="levelActions"><button id="cancelLevels" type="button">取消</button><button id="applyLevels" type="submit" disabled>套用並重開</button></div>
+</form>
+</dialog>
 <div id="modal"><div style="position:relative">
 <span id="btnCloseModal" style="position:absolute;top:8px;right:12px;cursor:pointer;font-size:18px;color:#999">✕</span>
 <h3 id="modalTitle">房間已創建</h3>
@@ -224,15 +271,16 @@ function shuffleColors(){
 var GAME_VERSION="v3.5.889";
 document.getElementById("gameVersion").textContent=GAME_VERSION;
 var AI_SCORING={"capture":0.5,"risk":1.48,"followUp":0.45,"development":0.46,"defense":0.587,"exposure":0.56,"gift":1.45,"forecast":0.675,"intent":1.18,"reuse":0.931,"ally":0.915,"cut":1.304,"compact":0.666};
-var AI_LEVEL="Lv.3",LV4_AI_LEVEL="Lv.4";
-var LV3_SCORING={"capture":0.618,"risk":1.31,"followUp":0.51,"development":0.46,"defense":0.63,"exposure":0.57,"gift":1.5,"forecast":0.76,"intent":1.18,"reuse":1.538,"ally":0.96,"cut":1.653,"compact":1.071,"bait":1.65,"explore":0.18,"opponentModel":0.849,"longView":0.64,"harvest":1.08};
-var LV4_SCORING={"capture":0.95,"risk":2,"followUp":0.51,"development":0.46,"defense":0.63,"exposure":0.57,"gift":2.1,"forecast":0.76,"intent":1.18,"reuse":1.95,"ally":1.7,"cut":2.2,"compact":1.65,"bait":1.95,"explore":0.42,"opponentModel":0.9,"longView":0.74,"harvest":1.18};
-var LV4_PEER_MODEL={"opening":[0.334,-0.0144,0.0042,0.0265,0.1181,-0.029,0.0086,-0.0171,-0.0292,0.075,0.029,0.3344,-0.1658,0.0176,-0.0466,0.1042,-0.0389,0.0246,-0.0653,-0.0404,0.0065,-0.0325,0.0038,-0.007,-0.0429,-0.017,0,0],"tactical":[0.2667,0.0826,0.1234,0.0416,0.0653,0.0843,0.0292,0.0308,0.1182,0.0429,-0.0457,0.1162,-0.0043,0.0712,0.0332,0.0821,0.044,0.0297,-0.0235,0.0606,0.0209,0.1505,0.1512,0.0181,0.0416,0.1265,0.0074,0.0074],"behind":[0.2992,0.0396,0.1466,0.0191,0.1362,0.1671,-0.0103,0.0446,0.1283,-0.0015,0.0214,0.1878,0.0188,0.0917,0.0827,0.1001,0.0258,0.0777,0.068,0.0923,0.0068,0.1782,0.1072,0.0358,-0.0049,0.0914,0.0047,0.0047]};
-var LV4_PEER_TACTICAL_MODEL=[0.1727,0.0386,0.0698,0.038,0.024,0.1325,0.0115,0.0101,0.0333,-0.0218,-0.0083,0.1843,0.027,0.1421,-0.0257,0.2118,0.0554,0.0523,-0.0275,0.0911,-0.0417,0.2149,0.0708,0.0225,-0.0988,0.0435,0.036,0.036,-0.5292,0.1936,0.0531,0.0566,-0.0174,0.0966,-0.021,-0.0149,0.0273,0.0277,-0.1033,0.0833,-0.0109,0.0148,0.1054,-0.0034,0.0372,0.0612,-0.0056,0.0484,0.07,0.0412,0.0099,-0.0118,-0.0619,0.0126];
-var LV4_POSITION_VALUE=[-0.0126,-0.0276,-0.0541,0.0163,0.0208,-0.0164,0.178,-0.0201,-0.0402,-0.0113,-0.04,-0.0685,0.0008,0.0853,-0.4844,0.1085,-0.0442,-0.1083,0.0141,0.0044,-0.0826,-0.0607,0.097,-0.0088,-0.1131,-0.026,0.0034,0.0285];
-var LV4_ALTERNATIVE_MODEL=[0.51801,-0.04436,0.3871,-0.15023,-0.00384,-0.07738,-0.06584,0.12163,0.25938,-0.0702,-0.19288,-0.01983,-0.067,0.10587,0.10242,0.06467,0.20314,-0.0272,0.29038,0.17923,0.00397,0.5992,-0.01272,0.06442,0.22824,0.25723,0.00656,0.01337];
-var LV4_LOSS_REVIEW={"through":160,"games":50,"positions":177,"holdoutGames":15,"holdoutPositions":57,"original":1.5021117608836894,"candidate":0.894363751800853,"change":1,"accepted":true,"weights":[-0.1319,0.3644,-0.1145,-0.063,0.472,-0.0969,-0.0928,-0.0206,-0.1472,0.1805,-0.0628,0.2415,-0.46,0.3161,0.0651,0.0288,0.0208,-0.0426,-0.0429,-0.5509,-0.036,-0.0744,-0.0581,-0.1971,0,-0.0196]};
-var LV4_WINNER_POLICY={"opening":{"motifs":[0.06,0.02,0.18,0.13,0.14],"model":[0.6345,-0.0212,0.0999,0.0323,0.0107,-0.0326,-0.0161,0.023,0.0164,0.0069,0.0396,0.1378,-0.0814,-0.0149,0.0595,0.0067,-0.0082,0.0266,-0.0108,0.1442,-0.1213,0.0831,0.0014,0.007,0.0169,0.0028,0,0]},"tactical":{"motifs":[0.3,0,0.28,0.16,0.39],"model":[0.6867,0.0524,0.2436,0.0936,-0.0454,-0.0296,-0.0235,0.0708,0.1633,-0.0207,-0.0149,-0.0579,-0.0552,0.013,0.0102,0.0321,0.1366,0.0206,0.1167,0.2439,-0.0256,0.2319,0.0163,0.0294,0.1739,0.1157,0.0074,0.0071]},"ending":{"motifs":[0.29,0,0.26,0.09,0.37],"model":[0.7432,0.0206,0.2618,0.1324,-0.0003,0.0086,-0.0036,0.0651,0.157,-0.0028,0.0263,-0.0508,-0.064,0.063,-0.0572,0.0675,0.1886,0.0028,0.2093,0.2528,-0.0719,0.243,-0.0196,0.0276,0.1643,0.1083,0.0119,0.0113]}};
+var LV1_AI_LEVEL="Lv.1",AI_LEVEL="Lv.2",LV3_AI_LEVEL="Lv.3";
+var LV1_SCORING={sharedReturn:0.65,followUp:0.48,development:0.35,defense:0.45,gift:0.85,forecast:0.72,rating:0.28};
+var LV2_SCORING={"capture":0.618,"risk":1.31,"followUp":0.51,"development":0.46,"defense":0.63,"exposure":0.57,"gift":1.5,"forecast":0.76,"intent":1.18,"reuse":1.538,"ally":0.96,"cut":1.653,"compact":1.071,"bait":1.65,"explore":0.18,"opponentModel":0.849,"longView":0.64,"harvest":1.08};
+var LV3_SCORING={"capture":0.95,"risk":2,"followUp":0.51,"development":0.46,"defense":0.63,"exposure":0.57,"gift":2.1,"forecast":0.76,"intent":1.18,"reuse":1.95,"ally":1.7,"cut":2.2,"compact":1.65,"bait":1.95,"explore":0.42,"opponentModel":0.9,"longView":0.74,"harvest":1.18};
+var LV3_PEER_MODEL={"opening":[0.334,-0.0144,0.0042,0.0265,0.1181,-0.029,0.0086,-0.0171,-0.0292,0.075,0.029,0.3344,-0.1658,0.0176,-0.0466,0.1042,-0.0389,0.0246,-0.0653,-0.0404,0.0065,-0.0325,0.0038,-0.007,-0.0429,-0.017,0,0],"tactical":[0.2667,0.0826,0.1234,0.0416,0.0653,0.0843,0.0292,0.0308,0.1182,0.0429,-0.0457,0.1162,-0.0043,0.0712,0.0332,0.0821,0.044,0.0297,-0.0235,0.0606,0.0209,0.1505,0.1512,0.0181,0.0416,0.1265,0.0074,0.0074],"behind":[0.2992,0.0396,0.1466,0.0191,0.1362,0.1671,-0.0103,0.0446,0.1283,-0.0015,0.0214,0.1878,0.0188,0.0917,0.0827,0.1001,0.0258,0.0777,0.068,0.0923,0.0068,0.1782,0.1072,0.0358,-0.0049,0.0914,0.0047,0.0047]};
+var LV3_PEER_TACTICAL_MODEL=[0.1727,0.0386,0.0698,0.038,0.024,0.1325,0.0115,0.0101,0.0333,-0.0218,-0.0083,0.1843,0.027,0.1421,-0.0257,0.2118,0.0554,0.0523,-0.0275,0.0911,-0.0417,0.2149,0.0708,0.0225,-0.0988,0.0435,0.036,0.036,-0.5292,0.1936,0.0531,0.0566,-0.0174,0.0966,-0.021,-0.0149,0.0273,0.0277,-0.1033,0.0833,-0.0109,0.0148,0.1054,-0.0034,0.0372,0.0612,-0.0056,0.0484,0.07,0.0412,0.0099,-0.0118,-0.0619,0.0126];
+var LV3_POSITION_VALUE=[-0.0126,-0.0276,-0.0541,0.0163,0.0208,-0.0164,0.178,-0.0201,-0.0402,-0.0113,-0.04,-0.0685,0.0008,0.0853,-0.4844,0.1085,-0.0442,-0.1083,0.0141,0.0044,-0.0826,-0.0607,0.097,-0.0088,-0.1131,-0.026,0.0034,0.0285];
+var LV3_ALTERNATIVE_MODEL=[0.51801,-0.04436,0.3871,-0.15023,-0.00384,-0.07738,-0.06584,0.12163,0.25938,-0.0702,-0.19288,-0.01983,-0.067,0.10587,0.10242,0.06467,0.20314,-0.0272,0.29038,0.17923,0.00397,0.5992,-0.01272,0.06442,0.22824,0.25723,0.00656,0.01337];
+var LV3_LOSS_REVIEW={"through":160,"games":50,"positions":177,"holdoutGames":15,"holdoutPositions":57,"original":1.5021117608836894,"candidate":0.894363751800853,"change":1,"accepted":true,"weights":[-0.1319,0.3644,-0.1145,-0.063,0.472,-0.0969,-0.0928,-0.0206,-0.1472,0.1805,-0.0628,0.2415,-0.46,0.3161,0.0651,0.0288,0.0208,-0.0426,-0.0429,-0.5509,-0.036,-0.0744,-0.0581,-0.1971,0,-0.0196]};
+var LV3_WINNER_POLICY={"opening":{"motifs":[0.06,0.02,0.18,0.13,0.14],"model":[0.6345,-0.0212,0.0999,0.0323,0.0107,-0.0326,-0.0161,0.023,0.0164,0.0069,0.0396,0.1378,-0.0814,-0.0149,0.0595,0.0067,-0.0082,0.0266,-0.0108,0.1442,-0.1213,0.0831,0.0014,0.007,0.0169,0.0028,0,0]},"tactical":{"motifs":[0.3,0,0.28,0.16,0.39],"model":[0.6867,0.0524,0.2436,0.0936,-0.0454,-0.0296,-0.0235,0.0708,0.1633,-0.0207,-0.0149,-0.0579,-0.0552,0.013,0.0102,0.0321,0.1366,0.0206,0.1167,0.2439,-0.0256,0.2319,0.0163,0.0294,0.1739,0.1157,0.0074,0.0071]},"ending":{"motifs":[0.29,0,0.26,0.09,0.37],"model":[0.7432,0.0206,0.2618,0.1324,-0.0003,0.0086,-0.0036,0.0651,0.157,-0.0028,0.0263,-0.0508,-0.064,0.063,-0.0572,0.0675,0.1886,0.0028,0.2093,0.2528,-0.0719,0.243,-0.0196,0.0276,0.1643,0.1083,0.0119,0.0113]}};
 var selfPlay=null;
 if(location.protocol==="file:"&&location.hash.indexOf("#self-play=")===0){
   try{
@@ -240,11 +288,24 @@ if(location.protocol==="file:"&&location.hash.indexOf("#self-play=")===0){
     if(Number.isSafeInteger(setup.seed))selfPlay=setup;
   }catch(error){console.error("Invalid local self-play configuration",error);}
 }
-function isLv4AI(player){return isLv3AI(player)&&FCOLORS[player]===FCOLORS_BASE[0];}
-function aiLevel(player){return isLv4AI(player)?LV4_AI_LEVEL:AI_LEVEL;}
-function aiScoring(player,lv4Model){
-  if(lv4Model&&isLv4AI(player))return LV4_SCORING;
-  return isLv3AI(player)?LV3_SCORING:AI_SCORING;
+// Index by colour (red, blue, yellow, white, grey, black), never by shuffled seat.
+function normalizeAiLevels(levels){
+  return FCOLORS_BASE.map(function(_,i){
+    var level=Array.isArray(levels)&&levels[i];
+    return level===2||level===3?level:1;
+  });
+}
+var localAiLevels=normalizeAiLevels(selfPlay&&selfPlay.aiLevelsByColor);
+var aiLevelsByColor=localAiLevels.slice();
+function aiTier(player){
+  return aiSlots[player]?aiLevelsByColor[FCOLORS_BASE.indexOf(FCOLORS[player])]:0;
+}
+function isLv3AI(player){return aiTier(player)===3;}
+function aiLevel(player){return ["",LV1_AI_LEVEL,AI_LEVEL,LV3_AI_LEVEL][aiTier(player)];}
+function aiScoring(player,lv3Model){
+  if(aiTier(player)===1)return LV1_SCORING;
+  if(lv3Model&&isLv3AI(player))return LV3_SCORING;
+  return isLv2AI(player)?LV2_SCORING:AI_SCORING;
 }
 function fastComputerGame(){return !online&&numHuman===0;}
 
@@ -406,7 +467,7 @@ function hexV(cx,cy,i){return {x:cx+hexOffsets[i].x,y:cy+hexOffsets[i].y};}
 function eKey(x1,y1,x2,y2){ return Math.round((x1+x2)/2)+","+Math.round((y1+y2)/2); }
 
 var aiRedTriangleEdges=null;
-function aiLv4CellId(c,r,t){
+function aiLv3CellId(c,r,t){
   // Integer coordinates keep distinct IDs well within the exact range of
   // a JavaScript number. Older or unusually distant boards can use strings.
   if(c<-1048576||c>=1048576||r<-1048576||r>=1048576)return c+","+r+","+t;
@@ -420,7 +481,7 @@ function triEdges(c,r,t){
   var edges=rawTriEdges(c,r,t);
   for(var i=0;i<edges.length;i++){
     var tile=edges[i].nb;
-    tile.cellId=aiLv4CellId(tile.c,tile.r,tile.t);
+    tile.cellId=aiLv3CellId(tile.c,tile.r,tile.t);
   }
   aiRedTriangleEdges[index]={c:c,r:r,t:t,edges:edges};
   return edges;
@@ -470,7 +531,7 @@ function floodFill(sc,sr,st,proposed,first){
     firstMinX=Math.min(first.x1,first.x2)-R;firstMaxX=Math.max(first.x1,first.x2)+R;
     firstMinY=Math.min(first.y1,first.y2);firstMaxY=Math.max(first.y1,first.y2);
   }
-  var vis=new Set([aiRedTriangleEdges?aiLv4CellId(sc,sr,st):sc+","+sr+","+st]),reg=[{c:sc,r:sr,t:st}];
+  var vis=new Set([aiRedTriangleEdges?aiLv3CellId(sc,sr,st):sc+","+sr+","+st]),reg=[{c:sc,r:sr,t:st}];
   for(var i=0;i<reg.length;i++){
     var cur=reg[i],center=hexC(cur.c,cur.r),extent=columns.get(cur.c);
     var lo=extent?extent.min:Infinity,hi=extent?extent.max:-Infinity;
@@ -494,7 +555,7 @@ function floodFill(sc,sr,st,proposed,first){
 
 function analyzeRegion(reg,proposed,first){
   var members=new Set(reg.map(aiRedTriangleEdges?function(v){
-    return v.cellId??aiLv4CellId(v.c,v.r,v.t);
+    return v.cellId??aiLv3CellId(v.c,v.r,v.t);
   }:function(v){return v.c+","+v.r+","+v.t;}));
   var sheep=0,house=0,pts=0,colors=[0,0,0,0,0,0];
   for(var i=0;i<reg.length;i++){
@@ -639,7 +700,7 @@ function updateSB(){
     }else{
       s.style.webkitTextStroke="none";s.style.textShadow="none";
     }
-    var label=isLv3AI(i)?aiLevel(i):"";
+    var label=aiLevel(i);
     if(online&&isMyCircle(i))label="你";
     s.textContent=scores[i];
     if(label){
@@ -673,6 +734,7 @@ function updateSB(){
     }
     sa.appendChild(s);
   }
+  document.getElementById("btnLevels").disabled=numAI===0||(online&&!isHost);
   document.getElementById("btnUndo").disabled=history.length===0||isAITurn()||online||gameOver;
   document.getElementById("btnHome").disabled=history.length===0;
   // Turn indicator bubble for online (delayed)
@@ -747,29 +809,35 @@ function generateGameReport(){
   var aiStr=[];for(var i=0;i<6;i++)if(aiSlots[i])aiStr.push(i);
   L.push("TO=["+toStr.join(",")+"] AISLOTS=["+aiStr.join(",")+"]");
   if(numAI>0){
-    L.push("AI_THINK_LIMIT_MS="+AI_THINK_LIMIT_MS);
+    var hasClassic=aiStr.some(function(p){return aiTier(p)===1;});
+    var advanced=aiStr.filter(isLv2AI),experts=aiStr.filter(isLv3AI);
+    if(aiStr.some(aiIsIndependentLv2))L.push("AI_THINK_LIMIT_MS="+AI_THINK_LIMIT_MS);
     var policyLog={},levelLog={},limits={};
     aiStr.forEach(function(p){
+      var classic=aiTier(p)===1;
       policyLog["P"+p]=aiScoring(p,true);
       levelLog["P"+p]=aiLevel(p);
-      limits["P"+p]=isLv4AI(p)?AI_LV4_LIMIT_MS:AI_THINK_LIMIT_MS;
+      limits["P"+p]=classic?null:isLv3AI(p)?AI_LV3_LIMIT_MS:AI_THINK_LIMIT_MS;
     });
     L.push("AI_WEIGHTS "+JSON.stringify(policyLog));
     L.push("AI_LEVELS "+JSON.stringify(levelLog));
-    L.push("AI_STYLE shared-fences-v1");
-    if(turnOrder.slice(0,numP).some(aiIsIndependentLv3))L.push("LV3_POLICY independent-peer-aid-v1");
-    L.push("AI_SHARED_CUT_MIN "+AI_SHARED_CUT_MIN);
-    L.push("AI_WINNER_POLICY "+JSON.stringify(LV4_WINNER_POLICY));
-    var redPlayer=aiStr.find(function(p){return isLv4AI(p);});
-    if(redPlayer!==undefined){
-      L.push("AI_LOSS_REVIEW_MODEL "+JSON.stringify(LV4_LOSS_REVIEW));
-      if(aiRedFeedbackActive())L.push("AI_RESELECTED_COMPARISON "+JSON.stringify(LV4_RESELECTED_COMPARISON));
-      if(aiRedFeedbackActive())L.push("AI_REPLY_CALIBRATION "+JSON.stringify(LV4_REPLY_CALIBRATION));
-      if(gameOver)L.push("AI_RED_REVIEW "+JSON.stringify(aiLv4CriticalDecisions(redPlayer,turnOrder.slice(0,numP),history,scores)));
+    L.push("AI_STYLE "+(hasClassic?(advanced.length?"mixed":"classic-v1"):"shared-fences-v1"));
+    if(hasClassic)L.push("LV1_POLICY baa-2d-game");
+    if(aiStr.some(aiIsIndependentLv2))L.push("LV2_POLICY independent-peer-aid-v1");
+    if(advanced.length)L.push("AI_SHARED_CUT_MIN "+AI_SHARED_CUT_MIN);
+    if(experts.length){
+      L.push("AI_WINNER_POLICY "+JSON.stringify(LV3_WINNER_POLICY));
+      L.push("AI_LOSS_REVIEW_MODEL "+JSON.stringify(LV3_LOSS_REVIEW));
+      if(aiRedFeedbackActive())L.push("AI_RESELECTED_COMPARISON "+JSON.stringify(LV3_RESELECTED_COMPARISON));
+      if(aiRedFeedbackActive())L.push("AI_REPLY_CALIBRATION "+JSON.stringify(LV3_REPLY_CALIBRATION));
+      if(gameOver)experts.forEach(function(p){
+        var tag=FCOLORS[p]===FCOLORS_BASE[0]?"AI_RED_REVIEW":"AI_LV3_REVIEW_P"+p;
+        L.push(tag+" "+JSON.stringify(aiLv3CriticalDecisions(p,turnOrder.slice(0,numP),history,scores)));
+      });
+      L.push("AI_PEER_POLICY "+JSON.stringify(LV3_PEER_MODEL));
+      if(LV3_POSITION_VALUE.length)L.push("AI_POSITION_VALUE "+JSON.stringify(LV3_POSITION_VALUE));
+      if(LV3_ALTERNATIVE_MODEL.length)L.push("AI_ALTERNATIVE_MODEL "+JSON.stringify(LV3_ALTERNATIVE_MODEL));
     }
-    L.push("AI_PEER_POLICY "+JSON.stringify(LV4_PEER_MODEL));
-    if(LV4_POSITION_VALUE.length)L.push("AI_POSITION_VALUE "+JSON.stringify(LV4_POSITION_VALUE));
-    if(LV4_ALTERNATIVE_MODEL.length)L.push("AI_ALTERNATIVE_MODEL "+JSON.stringify(LV4_ALTERNATIVE_MODEL));
     L.push("AI_LIMIT_BY_SEAT_MS "+JSON.stringify(limits));
   }
   // Color names: 0=Red,1=Blue,2=Yellow,3=White,4=Grey,5=Black
@@ -1396,7 +1464,11 @@ function isAITurn(){ return numAI>0&&aiSlots[curP()]; }
 function scheduleAI(previousPlayer){
   clearTimeout(aiTimer);
   if(!isAITurn()||gameOver){aiReadyAt=0;return;}
-  if(fastComputerGame()){aiTimer=setTimeout(aiMove,0);return;}
+  if(fastComputerGame()){
+    // Give viewers a chance to follow quick classic moves. Leave batch self-play unpaced.
+    var pause=!selfPlay&&aiTier(curP())===1?AI_MIN_THINK_MS:0;
+    aiTimer=setTimeout(aiMove,pause);return;
+  }
   if(previousPlayer!==undefined){
     aiReadyAt=aiSlots[previousPlayer]?performance.now()+AI_TURN_PAUSE:0;
   }
@@ -1656,9 +1728,10 @@ function aiStanding(player,gains,reply,players,lastInRound){
   return value;
 }
 
-function isLv3AI(player){return Boolean(aiSlots[player]);}
+// Both advanced levels use the Lv.2 search infrastructure.
+function isLv2AI(player){return aiTier(player)>=2;}
 
-function aiLv3Standing(player,gains,reply,players,lastInRound){
+function aiLv2Standing(player,gains,reply,players,lastInRound){
   var own=scores[player]+gains[player]+reply[player],top=-Infinity;
   players.forEach(function(p){if(p!==player)top=Math.max(top,scores[p]+gains[p]+reply[p]);});
   if(top===-Infinity)return own;
@@ -1673,8 +1746,8 @@ function aiLv3Standing(player,gains,reply,players,lastInRound){
   return lead+progress-pressure;
 }
 
-function aiLv3Bait(player,partner,gains,delta,players,ends){
-  if(aiIsIndependentLv3(player)&&aiIsIndependentLv3(partner))return 0;
+function aiLv2Bait(player,partner,gains,delta,players,ends){
+  if(aiIsIndependentLv2(player)&&aiIsIndependentLv2(partner))return 0;
   var own=scores[player]+gains[player],ally=scores[partner]+gains[partner];
   if(ally>=own||!delta[player]||!delta[partner])return 0;
   if(ally+delta[partner]>=own+delta[player])return 0;
@@ -1682,14 +1755,14 @@ function aiLv3Bait(player,partner,gains,delta,players,ends){
   if(!others.length)return 0;
   var top=Math.max.apply(null,others.map(function(p){return scores[p]+gains[p];}));
   if(others.some(function(p){return scores[p]+gains[p]>=Math.max(ally,top-1)&&delta[p]>0;}))return 0;
-  var change=aiLv3Standing(player,gains,delta,players,ends)-aiLv3Standing(player,gains,[0,0,0,0,0,0],players,ends);
+  var change=aiLv2Standing(player,gains,delta,players,ends)-aiLv2Standing(player,gains,[0,0,0,0,0,0],players,ends);
   if(change<=0)return 0;
   var beforeGap=own-top,afterGap=own+delta[player]-top;
   var overtakes=beforeGap<=0&&afterGap>=1;
   return Math.min(4,delta[player])*(overtakes?1.35:0.85)+0.2*Math.min(3,delta[partner]);
 }
 
-function aiLv3Noise(move,turn){
+function aiLv2Noise(move,turn){
   var edge=move.edge;
   var trial=selfPlay&&Number.isSafeInteger(selfPlay.redTrial)?selfPlay.redTrial:0;
   var e=Math.round(edge.x1*23+edge.y1*47+edge.x2*77+edge.y2*131);
@@ -1752,7 +1825,7 @@ function aiPastures(moves,me,players){
 // Crossing two to four gaps can create a new face even when the pen spans
 // multiple hexes. Contract each connected group of built walls into one vertex:
 // the unbuilt edges of a minimal closing plan form a short cycle in this graph.
-function aiOpenPens(frontier,players,deadline){
+function aiOpenPens(frontier,players,deadline,classic){
   if(frontier.wallCount<3)return [];
   var parents=frontier.vertices,root=frontier.component,vertex=frontier.vertex;
   var points=new Map(),adjacency=new Map(),edgeCache=new Map();
@@ -1823,7 +1896,7 @@ function aiOpenPens(frontier,players,deadline){
     return null;
   }
   function summarize(cells,members,gaps){
-    if(cells.length<2)return null;
+    if(cells.length<(classic?3:2))return null;
     var inside=new Set(),walls=[0,0,0,0,0,0],houses=0,pts=0;
     cells.forEach(function(cell){
       var berry=false;
@@ -1841,7 +1914,7 @@ function aiOpenPens(frontier,players,deadline){
         pts+=(advMode?(cell.code==="W"?3:cell.code==="G"?2:1):1)+Number(berry);
       }
     });
-    if(!houses||!pts||Math.max.apply(null,walls)<1)return null;
+    if(!houses||pts<(classic?2:1)||Math.max.apply(null,walls)<(classic?2:1))return null;
     return {gaps:gaps.map(function(g){return g.edge;}),inside:inside,
       walls:walls,pts:pts,houses:houses,tiles:cells.map(function(c){return c.pos;})};
   }
@@ -1875,6 +1948,7 @@ function aiOpenPens(frontier,players,deadline){
   function importance(p){
     var lead=Math.max.apply(null,players.map(function(i){return p.walls[i];}));
     var mayFinish=players.some(function(i){return p.walls[i]===lead&&scores[i]+p.pts>=winTarget;});
+    if(classic)return p.pts*(mayFinish?2:1)*(lead+1)/p.gaps.length;
     var compact=p.tiles.length<=6?1.4:1;
     return Math.min(p.pts,5)*(mayFinish?2:1)*(lead+1)*compact/p.gaps.length;
   }
@@ -1973,7 +2047,7 @@ function aiAllianceValue(gains,players,me){
   if(leaderPaid)return 0;
   players.forEach(function(p){
     if(p===me||scores[p]>=scores[me]||!gains[p]||
-      (aiIsIndependentLv3(me)&&aiIsIndependentLv3(p)))return;
+      (aiIsIndependentLv2(me)&&aiIsIndependentLv2(p)))return;
     if(scores[p]+gains[p]>scores[me]+gains[me])return;
     opposing=Math.max(opposing,Math.min(gains[p],gains[me]));
   });
@@ -2046,12 +2120,12 @@ function aiCreditCut(move,pen,parts,targets,me){
   if(threat&&house)move.houseCut=1;
 }
 
-function aiAssessPens(frontier,pens,players,me,deadline){
+function aiAssessPens(frontier,pens,players,me,deadline,classic){
   var byKey=new Map(frontier.moves.map(function(m){return [m.edge.key,m];}));
   pens.forEach(function(pen){
     aiCheckTime(deadline);
     var before=aiPenForecast([pen],players,me);
-    var targets=aiPenThreats(pen,players,me);
+    var targets=classic?[]:aiPenThreats(pen,players,me);
     if(!before.risk&&!before.opportunity&&!targets.length)return;
     var touched=new Set(),gapKeys=new Set(pen.gaps.map(function(e){return e.key;}));
     function credit(move,after){
@@ -2093,7 +2167,7 @@ function aiAssessPens(frontier,pens,players,me,deadline){
       aiCheckTime(deadline);
       var parts=aiCutPen(pen,key,me);
       credit(m,aiPenForecast(parts,players,me));
-      aiCreditCut(m,pen,parts,targets,me);
+      if(!classic)aiCreditCut(m,pen,parts,targets,me);
       m.pastureContact=Math.max(m.pastureContact||0,pen.pts/pen.gaps.length);
     });
     frontier.closing.forEach(function(m){
@@ -2106,9 +2180,9 @@ function aiAssessPens(frontier,pens,players,me,deadline){
 var AI_FRONTIER_LIMIT=400;
 // Two separate compact pens can share one fence. Survey the current terrain
 // for this opportunity without changing any tile or scoring rule.
-var aiLv3PairedTerrain=null;
-function aiLv3PairedPens(deadline){
-  if(aiLv3PairedTerrain&&aiLv3PairedTerrain.seed===seed)return aiLv3PairedTerrain.pairs;
+var aiLv2PairedTerrain=null;
+function aiLv2PairedPens(deadline){
+  if(aiLv2PairedTerrain&&aiLv2PairedTerrain.seed===seed)return aiLv2PairedTerrain.pairs;
   var fertile=new Map(),pairs=[];
   var limit=31;
   for(var c=-limit;c<=limit;c++){
@@ -2147,13 +2221,13 @@ function aiLv3PairedPens(deadline){
     });
   });
   pairs.sort(function(a,b){return b.value-a.value;});
-  aiLv3PairedTerrain={seed:seed,pairs:pairs.slice(0,5)};
-  return aiLv3PairedTerrain.pairs;
+  aiLv2PairedTerrain={seed:seed,pairs:pairs.slice(0,5)};
+  return aiLv2PairedTerrain.pairs;
 }
 
 // Look for compact, house-and-sheep-rich hexes before committing red to a
 // position. This is a legal opening search on the current map.
-function aiLv3Harvest(frontier,me,players,deadline){
+function aiLv2Harvest(frontier,me,players,deadline){
   var existing=new Map(frontier.moves.map(function(m){return [m.edge.key,m];}));
   var locations=new Set(),choices=[],pairSites=new Map(),shared=new Set();
   function survey(x,y,radius){
@@ -2168,7 +2242,7 @@ function aiLv3Harvest(frontier,me,players,deadline){
     survey(where.c,where.r,3);
   });
   if(!advMode&&fci<45){
-    aiLv3PairedPens(deadline).forEach(function(pair){
+    aiLv2PairedPens(deadline).forEach(function(pair){
       [pair.first,pair.second].forEach(function(hex){
         var key=hex.c+","+hex.r;
         locations.add(key);
@@ -2237,13 +2311,264 @@ function aiLv3Harvest(frontier,me,players,deadline){
   return picked;
 }
 
-function aiRankMoves(players,plans,deadline,lv4Model){
-  var me=curP(),frontier=aiFrontier(deadline),policy=aiScoring(me,lv4Model);
-  var lv3Mode=isLv3AI(me);
-  var positionValue=lv4Model&&isLv4AI(me)?aiLv4Standing:lv3Mode?aiLv3Standing:aiStanding;
-  var harvestPlans=lv3Mode&&plans===null&&!(fci%numP===numP-1&&players.some(function(p){return scores[p]>=winTarget;}))
-    ?aiLv3Harvest(frontier,me,players,deadline):[];
-  if(lv4Model&&isLv4AI(me)&&plans===null)harvestPlans=harvestPlans.concat(aiLv4RateTerrain(frontier,me,players,deadline));
+// Lv.1 preserves the ranking, plan selection and rollout policy from baa-2d-game.html.
+function aiLv1RacePlans(pens,players){
+  return pens.filter(function(pen){
+    var counts=players.map(function(p){return pen.walls[p];}).sort(function(a,b){return b-a;});
+    return counts[0]>=3&&counts[0]>counts[1]&&pen.pts>=3;
+  }).slice(0,8);
+}
+function aiLv1RaceIntent(plans,moves,player){
+  if(!plans.length)return;
+  var byKey=new Map(moves.map(function(m){return [m.edge.key,m];}));
+  plans.forEach(function(pen){
+    var walls=pen.walls.slice(),remaining=[];
+    for(var key of pen.inside)if(fences[key])return;
+    pen.gaps.forEach(function(g){
+      var wall=fences[g.key];
+      if(wall)walls[wall.pci]++;
+      else remaining.push(g);
+    });
+    if(remaining.length<2||walls[player]!==Math.max.apply(null,walls))return;
+    var targets=remaining.map(function(g){return byKey.get(g.key);});
+    if(targets.some(function(m){return !m;}))return;
+    targets.forEach(function(m){
+      var priority=(scores[player]+pen.pts>=winTarget?1.8:0.65)*pen.pts/remaining.length;
+      m.intent=Math.max(m.intent||0,priority);
+    });
+  });
+}
+
+function aiLv1RankMoves(players,plans,deadline){
+  var me=curP(),frontier=aiFrontier(deadline);
+  var zero=[0,0,0,0,0,0],last=fci%numP===numP-1;
+  var threats=aiClosingOptions(frontier,players,me);
+  // Nothing can be built for a later turn when the score has already locked
+  // the last seat into the final move. All open moves then give the same score.
+  if(last&&players.some(function(p){return scores[p]>=winTarget;})){
+    frontier.moves.forEach(function(m){
+      m.rating=m.tactical=aiStanding(me,m.payouts?m.payouts.get(me):zero,zero,players,true);
+    });
+    frontier.moves.sort(function(a,b){return b.rating-a.rating;});
+    return {moves:frontier.moves,plans:plans||[],reserves:[]};
+  }
+  var reserves=aiScoringReserves(threats,frontier.moves,players);
+  if(reserves.length){
+    threats.forEach(function(m){m.payouts.tiles=aiPayoutTiles(m.inspection.regions);});
+  }
+  frontier.pairs.forEach(function(pair){
+    aiCheckTime(deadline);
+    var a=pair[0],b=pair[1],payouts=aiAfterFence(a,b,players,me,reserves.length);
+    if(!payouts)return;
+    // Neither edge closes anything on its own. Both are on the same new
+    // boundary, so playing them in reverse produces the same ownership totals.
+    [a,b].forEach(function(m){
+      if(!m.followUps)m.followUps=[];
+      m.followUps.push(payouts);
+      if(!m.followUpEdges)m.followUpEdges=[];
+      m.followUpEdges.push((m===a?b:a).edge.key);
+    });
+  });
+  aiPastures(frontier.moves,me,players);
+  var isRoot=plans===null;
+  if(isRoot){
+    plans=[];
+    if(frontier.moves.length<=AI_FRONTIER_LIMIT){
+      plans=aiLv1RacePlans(aiOpenPens(frontier,players,deadline,true),players);
+      aiAssessPens(frontier,plans,players,me,deadline,true);
+    }
+  }
+  aiLv1RaceIntent(plans,frontier.moves,me);
+  frontier.moves.forEach(function(m){
+    var gains=m.payouts?m.payouts.get(me):zero;
+    var reached=players.some(function(p){return scores[p]+gains[p]>=winTarget;});
+    var now=aiStanding(me,gains,zero,players,last),value=now;
+    if(last&&reached){
+      m.tactical=m.rating=now;
+      m.won=players.every(function(p){return p===me||scores[me]+gains[me]>scores[p]+gains[p];});
+      return;
+    }
+    var replies=(m.followUps||[]).slice();
+    threats.forEach(function(threat){
+      if(threat===m||(m.inside&&m.inside.has(threat.edge.key)))return;
+      var payout=threat.inside.has(m.edge.key)?aiAfterFence(m,threat,players,me,reserves.length):threat.payouts;
+      if(payout)replies.push(payout);
+    });
+    // Once this round must end, the final seat can take a closure or leave
+    // the score as it stands. A reply worth taking can also benefit us.
+    if(reached&&(fci+2)%numP===0){
+      var closer=turnOrder[numP-1],bestReply=aiStanding(closer,gains,zero,players,true);
+      var finish=aiStanding(me,gains,zero,players,true);
+      replies.forEach(function(payout){
+        var delta=payout.get(closer),benefit=aiStanding(closer,gains,delta,players,true);
+        var outcome=aiStanding(me,gains,delta,players,true);
+        if(benefit>bestReply||(benefit===bestReply&&outcome<finish)){
+          bestReply=benefit;finish=outcome;
+        }
+      });
+      m.tactical=m.rating=finish;
+      return;
+    }
+    if(!reached&&reserves.length&&gains[me]){
+      var ownChain=aiChainSwing(reserves,me,me,players,zero,gains,m.payouts,null);
+      if(ownChain)value+=0.7*(ownChain.impact-(now-aiStanding(me,zero,zero,players,false)));
+    }
+    var risk=0,captureAvailable=false,sharedReturn=0;
+    for(var d=1;d<numP&&replies.length;d++){
+      var turn=fci+d;
+      if(reached&&turn%numP===0)break;
+      var rival=turnOrder[turn%numP],ends=turn%numP===numP-1;
+      var before=aiStanding(rival,gains,zero,players,ends);
+      var myBefore=aiStanding(me,gains,zero,players,ends);
+      var incentive=0,impact=0;
+      replies.forEach(function(payout){
+        var delta=payout.get(rival),benefit=aiStanding(rival,gains,delta,players,ends)-before;
+        var change=aiStanding(me,gains,delta,players,ends)-myBefore;
+        if(!reached&&reserves.length&&delta[rival]){
+          var chain=aiChainSwing(reserves,rival,me,players,gains,delta,m.payouts,payout);
+          if(chain){
+            benefit+=0.7*(chain.incentive-benefit);
+            change+=0.7*(chain.impact-change);
+          }
+        }
+        if(benefit<incentive)return;
+        if(benefit>incentive||change<impact){incentive=benefit;impact=change;}
+      });
+      // The first seat with an attractive capture can collect on our behalf.
+      // Later seats cannot collect the same sheep again.
+      if(!captureAvailable&&incentive>0){
+        captureAvailable=true;
+        sharedReturn=Math.max(0,impact)/(1+0.35*(d-1));
+      }
+      risk=Math.min(risk,impact/(1+0.15*(d-1)));
+    }
+    value+=risk+LV1_SCORING.sharedReturn*sharedReturn;
+    if(!reached&&m.followUps){
+      var opportunity=0;
+      m.followUps.forEach(function(payout){
+        var after=aiStanding(me,gains,payout.get(me),players,false);
+        opportunity=Math.max(opportunity,after-now);
+      });
+      value+=LV1_SCORING.followUp*opportunity;
+    }
+    // Development breaks quiet positions and cannot outweigh a decisive result.
+    var edge=m.edge;
+    var tieBreak=isRoot?Math.random():((Math.round(edge.x1*17+edge.y1*31+edge.x2*47+edge.y2*61)+fci*13)>>>0)%997/997;
+    value+=LV1_SCORING.development*Math.min(2,m.development||0)+0.07*m.ownEnds+0.03*m.connectedEnds+tieBreak*0.035;
+    // A free capture saves the beneficiary a turn to develop a different pen.
+    // Shared points and decisive end-of-round outcomes are evaluated on their own merits.
+    if(m.payouts&&!gains[me]&&!reached){
+      var gift=Math.max.apply(null,gains);
+      value-=LV1_SCORING.gift*gift;
+    }
+    m.tactical=value;
+    m.rating=value;
+    if(!reached){
+      if(isRoot){
+        var strategy=LV1_SCORING.defense*((m.defense||0)-(m.exposure||0))+0.15*(m.blockSetup||0)
+          +0.3*(m.investment||0)-0.15*(m.sacrifice||0);
+        m.rating+=Math.max(-2,Math.min(2,strategy))+0.08*Math.min(3,m.pastureContact||0);
+      }
+      m.rating+=Math.min(2.5,m.intent||0);
+    }
+  });
+  frontier.moves.sort(function(a,b){return b.rating-a.rating;});
+  return {moves:frontier.moves,plans:plans,reserves:reserves};
+}
+
+// The original game uses a bounded shortlist and search depth, without a
+// clock. A deadline applies only when another level forecasts this reply.
+function aiLv1Choose(root,players,deadline){
+  var player=curP(),ranked=root.moves;
+  if(!ranked.length)return;
+  var last=fci%numP===numP-1;
+  // A verified outright win on the last seat is decisive.
+  if(last){
+    if(players.some(function(p){return scores[p]>=winTarget;}))return ranked[0];
+    var winner=ranked.find(function(m){return m.won;});
+    if(winner)return winner;
+  }
+  if(ranked.length>AI_FRONTIER_LIMIT)return ranked[0];
+  var candidates=[],seen=new Set();
+  function consider(m){
+    if(m&&!seen.has(m.edge.key)){candidates.push(m);seen.add(m.edge.key);}
+  }
+  var tactical=ranked.slice().sort(function(a,b){return b.tactical-a.tactical;});
+  var count=history.length;
+  var limit=count>120?4:7;
+  consider(tactical[0]);consider(ranked[0]);
+  // Retain the strongest immediate return, offensive plan and defensive move
+  // even if several quiet moves in the same area have similar estimates.
+  var scoring=ranked.find(function(m){return m.payouts&&m.payouts.get(player)[player]>0;});
+  consider(scoring);
+  if(root.plans.length){
+    consider(ranked.reduce(function(a,b){return (b.defense||0)>(a.defense||0)?b:a;}));
+    consider(ranked.reduce(function(a,b){return (b.intent||0)>(a.intent||0)?b:a;}));
+  }
+  for(var i=0;candidates.length<limit&&i<ranked.length;i++){
+    consider(ranked[i]);
+    if(candidates.length<limit)consider(tactical[i]);
+  }
+  var zero=[0,0,0,0,0,0],start=aiStanding(player,zero,zero,players,false);
+  var depth=count>120?numP:2*numP;
+  function outlook(move,ply){
+    return withAiMove(move,function(){
+      var value=aiStanding(player,zero,zero,players,gameOver)-start;
+      if(gameOver)return value;
+      var replies=ply<depth?aiLv1RankMoves(players,root.plans,deadline):null;
+      if((ply===numP||ply>=depth)&&!players.some(function(p){return scores[p]>=winTarget;})){
+        // Reuse this node's legal captures if the rollout is continuing.
+        var banks;
+        if(replies)banks=replies.reserves;
+        else{
+          var frontier=aiFrontier(deadline);
+          banks=aiScoringReserves(aiClosingOptions(frontier,players,curP()),frontier.moves,players);
+        }
+        if(banks.length){
+          var reserve=aiStanding(player,zero,aiReservePayout(banks,player,players,zero),players,false)-start;
+          value+=0.7*(reserve-value);
+        }
+      }
+      if(!replies)return value;
+      var next=replies.moves[0];
+      if(!next)return value;
+      var later=outlook(next,ply+1);
+      // Later replies are estimates. Retain some weight on the first circuit
+      // of the table so a speculative second round cannot hide an early loss.
+      return ply===numP?0.35*value+0.65*later:later;
+    });
+  }
+  var best=candidates[0],bestValue=-Infinity;
+  candidates.forEach(function(m){
+    var forecast=outlook(m,1);
+    var value=LV1_SCORING.forecast*forecast+LV1_SCORING.rating*(m.rating-start);
+    if(value>bestValue){bestValue=value;best=m;}
+  });
+  return best;
+}
+
+function aiLv1Move(){
+  var player=curP(),players=turnOrder.slice(0,numP),started=performance.now();
+  var root=aiLv1RankMoves(players,null);
+  var best=aiLv1Choose(root,players)||aiOpenFieldMove();
+  if(!best)throw new Error("No legal Lv.1 move on turn "+(fci+1));
+  function points(m){return m.payouts?m.payouts.get(player)[player]:0;}
+  aiDoMove(best.edge,{
+    level:aiLevel(player),capture:points(best),
+    available:root.moves.reduce(function(max,m){return Math.max(max,points(m));},0),
+    thinkMs:Math.round(performance.now()-started)
+  });
+}
+
+function aiRankMoves(players,plans,deadline,lv3Model){
+  // Other levels' harvest plans do not belong to the classic opponent.
+  if(aiTier(curP())===1)return aiLv1RankMoves(players,plans===null?null:[],deadline);
+  var me=curP(),frontier=aiFrontier(deadline),policy=aiScoring(me,lv3Model);
+  var lv2Mode=isLv2AI(me);
+  var positionValue=lv3Model&&isLv3AI(me)?aiLv3Standing:lv2Mode?aiLv2Standing:aiStanding;
+  var harvestPlans=lv2Mode&&plans===null&&!(fci%numP===numP-1&&players.some(function(p){return scores[p]>=winTarget;}))
+    ?aiLv2Harvest(frontier,me,players,deadline):[];
+  if(lv3Model&&isLv3AI(me)&&plans===null)harvestPlans=harvestPlans.concat(aiLv3RateTerrain(frontier,me,players,deadline));
   var zero=[0,0,0,0,0,0],last=fci%numP===numP-1;
   var threats=aiClosingOptions(frontier,players,me);
   threats.forEach(function(m){aiScoringTactics(m,players,me);});
@@ -2253,7 +2578,7 @@ function aiRankMoves(players,plans,deadline,lv4Model){
     frontier.moves.forEach(function(m){
       var gains=m.payouts?m.payouts.get(me):zero;
       m.rating=m.tactical=positionValue(me,gains,zero,players,true);
-      if(lv4Model&&isLv4AI(me)){
+      if(lv3Model&&isLv3AI(me)){
         m.won=players.every(function(p){return p===me||scores[me]+gains[me]>scores[p]+gains[p];});
       }
     });
@@ -2273,7 +2598,7 @@ function aiRankMoves(players,plans,deadline,lv4Model){
     [a,b].forEach(function(m){
       if(!m.followUps)m.followUps=[];
       m.followUps.push(payouts);
-      if(lv3Mode){
+      if(lv2Mode){
         if(!m.followUpEdges)m.followUpEdges=[];
         m.followUpEdges.push((m===a?b:a).edge.key);
       }
@@ -2285,31 +2610,31 @@ function aiRankMoves(players,plans,deadline,lv4Model){
     plans=[];
     if(frontier.moves.length<=AI_FRONTIER_LIMIT){
       var openPens=aiOpenPens(frontier,players,deadline);
-      if(aiIsIndependentLv3(me))frontier.independentPens=openPens;
+      if(aiIsIndependentLv2(me))frontier.independentPens=openPens;
       plans=aiRacePlans(openPens,players);
       var foreseeable=openPens.concat(aiOneGapPens(threats,me));
-      if(lv4Model&&isLv4AI(me)){
-        aiLv4EarlyInterceptions(frontier,foreseeable,me,players,Math.min(deadline,performance.now()+155));
-        aiLv4CutFinishPens(frontier,foreseeable,players,me,deadline);
-        aiLv4GuardSharedPairs(frontier,openPens,me,players,Math.min(deadline,performance.now()+45));
-        aiLv4PriceLargeGates(frontier,openPens,me,players,Math.min(deadline,performance.now()+65));
+      if(lv3Model&&isLv3AI(me)){
+        aiLv3EarlyInterceptions(frontier,foreseeable,me,players,Math.min(deadline,performance.now()+155));
+        aiLv3CutFinishPens(frontier,foreseeable,players,me,deadline);
+        aiLv3GuardSharedPairs(frontier,openPens,me,players,Math.min(deadline,performance.now()+45));
+        aiLv3PriceLargeGates(frontier,openPens,me,players,Math.min(deadline,performance.now()+65));
       }
       aiAssessPens(frontier,foreseeable,players,me,deadline);
     }
   }
   if(harvestPlans.length)plans=plans.concat(harvestPlans);
-  aiRaceIntent(lv3Mode?plans:plans.filter(function(pen){return !pen.harvest;}),frontier.moves,me,players);
-  if(lv4Model&&isLv4AI(me)){
-    aiLv4BorrowWalls(plans,frontier.moves,me,players);
-    aiLv4FinishRoute(plans,frontier.moves,me,players);
-    var market=isRoot?aiLv4ClosureMarket(threats,me,players):null;
-    aiLv4ShareGates(plans,frontier.moves,me,players,market);
+  aiRaceIntent(lv2Mode?plans:plans.filter(function(pen){return !pen.harvest;}),frontier.moves,me,players);
+  if(lv3Model&&isLv3AI(me)){
+    aiLv3BorrowWalls(plans,frontier.moves,me,players);
+    aiLv3FinishRoute(plans,frontier.moves,me,players);
+    var market=isRoot?aiLv3ClosureMarket(threats,me,players):null;
+    aiLv3ShareGates(plans,frontier.moves,me,players,market);
     if(isRoot){
-      aiLv4CompactForks(frontier.moves,me,players,Math.min(deadline,performance.now()+42));
-      aiLv4OnePointRoutes(frontier.moves,me,players,Math.min(deadline,performance.now()+48));
+      aiLv3CompactForks(frontier.moves,me,players,Math.min(deadline,performance.now()+42));
+      aiLv3OnePointRoutes(frontier.moves,me,players,Math.min(deadline,performance.now()+48));
     }
     if(market)threats.forEach(function(move){
-      move.closingPrice=aiLv4ClosingPrice(move,me,players,market);
+      move.closingPrice=aiLv3ClosingPrice(move,me,players,market);
     });
   }
   frontier.moves.forEach(function(m){
@@ -2323,7 +2648,7 @@ function aiRankMoves(players,plans,deadline,lv4Model){
       return;
     }
     var replies=(m.followUps||[]).slice();
-    var replyEdges=lv3Mode?(m.followUpEdges||[]).slice():null;
+    var replyEdges=lv2Mode?(m.followUpEdges||[]).slice():null;
     threats.forEach(function(threat){
       if(threat===m||(m.inside&&m.inside.has(threat.edge.key)))return;
       var payout=threat.inside.has(m.edge.key)?aiAfterFence(m,threat,players,me,reserves.length):threat.payouts;
@@ -2336,8 +2661,8 @@ function aiRankMoves(players,plans,deadline,lv4Model){
       var finish=positionValue(me,gains,zero,players,true);
       replies.forEach(function(payout){
         var delta=payout.get(closer);
-        // A settled last seat cannot justify paying a different Lv.3 with a future route.
-        if(lv4Model&&isLv4AI(me)&&aiLv3PaysPeer(closer,delta,players))return;
+        // A settled last seat cannot justify paying a different Lv.2 with a future route.
+        if(lv3Model&&isLv3AI(me)&&aiLv2PaysPeer(closer,delta,players))return;
         var benefit=aiStanding(closer,gains,delta,players,true);
         var outcome=positionValue(me,gains,delta,players,true);
         if(benefit>bestReply||(benefit===bestReply&&outcome<finish)){
@@ -2361,7 +2686,7 @@ function aiRankMoves(players,plans,deadline,lv4Model){
       var incentive=0,impact=0,baitBenefit=0,baitValue=0,baitEdge=null;
       replies.forEach(function(payout,index){
         var delta=payout.get(rival);
-        if(lv4Model&&isLv4AI(me)&&reached&&ends&&aiLv3PaysPeer(rival,delta,players))return;
+        if(lv3Model&&isLv3AI(me)&&reached&&ends&&aiLv2PaysPeer(rival,delta,players))return;
         var benefit=aiStanding(rival,gains,delta,players,ends)-before;
         var change=positionValue(me,gains,delta,players,ends)-myBefore;
         if(!reached&&reserves.length&&delta[rival]){
@@ -2371,9 +2696,9 @@ function aiRankMoves(players,plans,deadline,lv4Model){
             change+=0.7*(chain.impact-change);
           }
         }
-        if(lv3Mode&&benefit>0){
-          var bait=lv4Model&&isLv4AI(me)?aiLv4Bait(me,rival,gains,delta,players,ends)
-            :aiLv3Bait(me,rival,gains,delta,players,ends);
+        if(lv2Mode&&benefit>0){
+          var bait=lv3Model&&isLv3AI(me)?aiLv3Bait(me,rival,gains,delta,players,ends)
+            :aiLv2Bait(me,rival,gains,delta,players,ends);
           if(bait&&(benefit>baitBenefit||(benefit===baitBenefit&&bait>baitValue))){
             baitBenefit=benefit;baitValue=bait;baitEdge=replyEdges[index];
           }
@@ -2387,8 +2712,8 @@ function aiRankMoves(players,plans,deadline,lv4Model){
         captureAvailable=true;
         sharedReturn=Math.max(0,impact)/(1+0.35*(d-1));
       }
-      if(lv3Mode&&baitValue>0&&baitBenefit>=incentive-0.8){
-        var competition=lv4Model&&isLv4AI(me)?Math.max(0,incentive-baitBenefit):0;
+      if(lv2Mode&&baitValue>0&&baitBenefit>=incentive-0.8){
+        var competition=lv3Model&&isLv3AI(me)?Math.max(0,incentive-baitBenefit):0;
         var offered=baitValue/(1+0.5*(d-1)+competition);
         if(offered>(m.bait||0)){m.bait=offered;m.baitSeat=rival;m.baitEdge=baitEdge;}
       }
@@ -2396,10 +2721,10 @@ function aiRankMoves(players,plans,deadline,lv4Model){
     }
     m.replyRisk=-risk;
     value+=policy.risk*risk+0.65*sharedReturn;
-    if(lv3Mode)value+=policy.bait*Math.min(3.5,m.bait||0);
+    if(lv2Mode)value+=policy.bait*Math.min(3.5,m.bait||0);
     if(!reached){
       var useful=gains[me];
-      if(lv3Mode){
+      if(lv2Mode){
         var rivalHigh=Math.max.apply(null,players.filter(function(p){return p!==me;}).map(function(p){return scores[p]+gains[p];}));
         useful=Math.min(useful,Math.max(1,rivalHigh+1-scores[me]));
       }
@@ -2425,8 +2750,8 @@ function aiRankMoves(players,plans,deadline,lv4Model){
       var gift=Math.max.apply(null,gains);
       value-=policy.gift*gift;
     }
-    if(lv4Model&&isLv4AI(me)&&m.payouts){
-      m.captureSwing=aiLv4CaptureSwing(m,me,players);
+    if(lv3Model&&isLv3AI(me)&&m.payouts){
+      m.captureSwing=aiLv3CaptureSwing(m,me,players);
       value+=0.46*m.captureSwing;
     }
     m.tactical=value;
@@ -2438,10 +2763,10 @@ function aiRankMoves(players,plans,deadline,lv4Model){
         m.rating+=Math.max(-2,Math.min(2,strategy))+0.08*Math.min(3,m.pastureContact||0);
       }
       m.rating+=Math.min(2.5,policy.intent*(m.intent||0));
-      if(lv3Mode)m.rating+=(policy.harvest||1.08)*Math.min(2.35,m.harvest||0);
-      if(lv4Model&&isLv4AI(me)&&m.fastRace)m.rating+=Math.min(1.9,m.fastRace*0.74)+0.40*(m.pairPace||0);
+      if(lv2Mode)m.rating+=(policy.harvest||1.08)*Math.min(2.35,m.harvest||0);
+      if(lv3Model&&isLv3AI(me)&&m.fastRace)m.rating+=Math.min(1.9,m.fastRace*0.74)+0.40*(m.pairPace||0);
       m.rating+=Math.min(3,policy.cut*(m.cut||0));
-      if(lv4Model&&isLv4AI(me))m.rating+=(m.closingPrice||0)+0.55*Math.min(4,m.netCut||0)+0.65*(m.sharedPairBlock||0)-0.79*(m.opensRivalShare||0)-0.92*(m.largeGateRisk||0)
+      if(lv3Model&&isLv3AI(me))m.rating+=(m.closingPrice||0)+0.55*Math.min(4,m.netCut||0)+0.65*(m.sharedPairBlock||0)-0.79*(m.opensRivalShare||0)-0.92*(m.largeGateRisk||0)
         +Math.min(2.9,(m.borrowTurn||0)*0.69)
         +1.3*(m.closingWindow||0)+0.8*(m.resourceCutPlan||0)-0.9*(m.openRivalWindow||0)+1.55*(m.earlyInterception||0)+0.57*(m.cutsFinishPen||0)+0.96*(m.finishRace||0)+1.23*Math.min(4,m.sharedFuture||0)
         +0.68*(m.protectsLead||0)+0.74*(m.cooperativeCut||0)+0.57*(m.twoFenceCut||0)
@@ -2451,11 +2776,11 @@ function aiRankMoves(players,plans,deadline,lv4Model){
   });
   frontier.moves.sort(function(a,b){return b.rating-a.rating;});
   var sharedMoves=aiSharedCandidates(frontier,me);
-  if(lv4Model&&isLv4AI(me)&&isRoot){
+  if(lv3Model&&isLv3AI(me)&&isRoot){
     aiRankWithWinnerEvidence(sharedMoves,me,players);
     sharedMoves.sort(function(a,b){return b.rating-a.rating;});
   }
-  return {moves:sharedMoves,plans:plans,reserves:reserves,closures:lv4Model&&isRoot?threats:null,peerPlans:frontier.independentPens};
+  return {moves:sharedMoves,plans:plans,reserves:reserves,closures:lv3Model&&isRoot?threats:null,peerPlans:frontier.independentPens};
 }
 
 
@@ -2531,7 +2856,7 @@ function aiRaceIntent(plans,moves,player,players){
     if(targets.some(function(m){return !m;}))return;
     targets.forEach(function(m){
       var owned=walls.slice();owned[player]++;
-      if(pen.harvest&&isLv3AI(player)&&owned[player]>=Math.max.apply(null,walls)){
+      if(pen.harvest&&isLv2AI(player)&&owned[player]>=Math.max.apply(null,walls)){
         var follow=pen.pts/(remaining.length+0.55)+0.08*owned[player];
         m.harvest=Math.max(m.harvest||0,follow);
       }
@@ -2553,7 +2878,7 @@ function aiRaceIntent(plans,moves,player,players){
 
 // Check the deadline between bounded geometry and search steps. Only complete
 // simulations can replace the best move, and speculative fences are restored.
-var AI_THINK_LIMIT_MS=3000,AI_LV4_LIMIT_MS=30000,AI_MIN_THINK_MS=350,AI_TIME_UP={};
+var AI_THINK_LIMIT_MS=3000,AI_LV3_LIMIT_MS=30000,AI_MIN_THINK_MS=350,AI_TIME_UP={};
 var AI_SHARED_CUT_MIN=0.12;
 var pendingAiTurn=null;
 function aiCheckTime(deadline){
@@ -2578,11 +2903,12 @@ function aiOpenFieldMove(){
   }
 }
 
-var aiLv3LivePlans=[];
+var aiLv2LivePlans=[];
 // Predict rival replies with the acting seat's scoring policy and a bounded
 // search. The live player can spend more search time or choose another line.
 function aiRivalReply(players,deadline,knownRanking){
   var actor=curP(),root=knownRanking||aiRankMoves(players,null,deadline),ranked=root.moves;
+  if(aiTier(actor)===1)return aiLv1Choose(root,players,deadline);
   if(!ranked.length)return null;
   var last=fci%numP===numP-1;
   if(last&&players.some(function(p){return scores[p]>=winTarget;}))return ranked[0];
@@ -2606,7 +2932,7 @@ function aiRivalReply(players,deadline,knownRanking){
     if(candidates.length<limit)keep(tactical[i]);
   }
   var policy=aiScoring(actor),zero=[0,0,0,0,0,0];
-  var positionValue=isLv3AI(actor)?aiLv3Standing:aiStanding;
+  var positionValue=isLv2AI(actor)?aiLv2Standing:aiStanding;
   var start=positionValue(actor,zero,zero,players,false),depth=(late?1:2)*numP;
   function watch(move,ply,horizon,checkReply){
     aiCheckTime(deadline);
@@ -2647,15 +2973,15 @@ function aiRivalReply(players,deadline,knownRanking){
   return best;
 }
 
-function aiLv3JointRank(candidates,player,players,plans,deadline,fullRounds){
-  var zero=[0,0,0,0,0,0],starting=aiLv3Standing(player,zero,zero,players,false);
+function aiLv2JointRank(candidates,player,players,plans,deadline,fullRounds){
+  var zero=[0,0,0,0,0,0],starting=aiLv2Standing(player,zero,zero,players,false);
   var policy=aiScoring(player);
   function outcome(){
-    return aiLv3Standing(player,zero,zero,players,gameOver);
+    return aiLv2Standing(player,zero,zero,players,gameOver);
   }
   function quiet(node){
     var claims=aiReservePayout(node.reserves,player,players,zero);
-    var actual=outcome(),potential=aiLv3Standing(player,zero,claims,players,false);
+    var actual=outcome(),potential=aiLv2Standing(player,zero,claims,players,false);
     return actual+0.56*(potential-actual);
   }
   function compare(root){
@@ -2690,12 +3016,12 @@ function aiLv3JointRank(candidates,player,players,plans,deadline,fullRounds){
 
 // Look beyond the immediate replies on the current map. These are in-memory
 // branches of the live position. Every simulated fence is undone.
-function aiLv3RolloutValue(front,player,players,plans,deadline,variant,horizon){
+function aiLv2RolloutValue(front,player,players,plans,deadline,variant,horizon){
   var zero=[0,0,0,0,0,0];
-  var teamResult=function(){return aiLv3Standing(player,zero,zero,players,gameOver);};
+  var teamResult=function(){return aiLv2Standing(player,zero,zero,players,gameOver);};
   function pressure(node){
     var bank=aiReservePayout(node.reserves,player,players,zero);
-    var before=teamResult(),after=aiLv3Standing(player,zero,bank,players,false);
+    var before=teamResult(),after=aiLv2Standing(player,zero,bank,players,false);
     return before+0.52*(after-before);
   }
   function take(list,step,actor){
@@ -2723,7 +3049,7 @@ function aiLv3RolloutValue(front,player,players,plans,deadline,variant,horizon){
   return withAiMove(front,function(){return follow(1);});
 }
 
-function aiLv3CombineForecast(sample,policy,standing){
+function aiLv2CombineForecast(sample,policy,standing){
   if(sample.actual&&sample.actual.finishedInModel)return sample.actual.value;
   var result=sample.actual?sample.actual.value:sample.original.value;
   var tested=sample.paths.filter(Number.isFinite);
@@ -2745,12 +3071,12 @@ function aiLv3CombineForecast(sample,policy,standing){
 // Near the score threshold, check real rival choices several replies ahead.
 // A proved route uses the current position only and remains subject to the
 // live move legality and round-end checks.
-function aiLv3Endgame(ranked,preferred,player,players,deadline){
+function aiLv2Endgame(ranked,preferred,player,players,deadline){
   var max=Math.max.apply(null,players.map(function(p){return scores[p];}));
   if(max<5||gameOver)return null;
   var zero=[0,0,0,0,0,0],tested=0,replyCache=new Map();
   var rootTurn=fci;
-  var base=aiLv3Standing(player,zero,zero,players,false);
+  var base=aiLv2Standing(player,zero,zero,players,false);
   var candidates=[],seen=new Set();
   function add(list,move,keys){
     if(move&&!keys.has(move.edge.key)){keys.add(move.edge.key);list.push(move);}
@@ -2767,10 +3093,10 @@ function aiLv3Endgame(ranked,preferred,player,players,deadline){
 
   function position(turns){
     aiCheckTime(deadline);
-    if(gameOver)return {value:aiLv3Standing(player,zero,zero,players,true),terminal:true,plies:fci-rootTurn,
+    if(gameOver)return {value:aiLv2Standing(player,zero,zero,players,true),terminal:true,plies:fci-rootTurn,
       line:history.slice(rootTurn).map(function(move){return move.key;})};
     if(turns<=0&&curP()===player){
-      var current=aiLv3Standing(player,zero,zero,players,false);
+      var current=aiLv2Standing(player,zero,zero,players,false);
       return {value:current,terminal:false,plies:fci-rootTurn};
     }
     if(curP()!==player){
@@ -2830,11 +3156,11 @@ function aiLv3Endgame(ranked,preferred,player,players,deadline){
 
 // Race with two small pens that share a wall when the live position offers
 // a short, defensible route to the target. Recalculate ownership each turn.
-function aiLv3Pace(ranked,player,players,deadline){
+function aiLv2Pace(ranked,player,players,deadline){
   var rival=Math.max.apply(null,players.filter(function(p){return p!==player;}).map(function(p){return scores[p];}));
   if(rival>=winTarget-3||scores[player]>=winTarget||fci>=numP*14)return null;
   var target=winTarget-scores[player],options=[];
-  var pairs=aiLv3PairedPens(deadline);
+  var pairs=aiLv2PairedPens(deadline);
   function read(pen){
     var model={pts:pen.pts,own:0,walls:[0,0,0,0,0,0],gaps:[],done:0};
     for(var t=0;t<6;t++){
@@ -2894,7 +3220,7 @@ function aiLv3Pace(ranked,player,players,deadline){
 
 // Each worker is a pure copy of the current position. Alternatives share no
 // board mutations, and only the main game can commit a real fence.
-function aiLv3WorkerRun(message,send){
+function aiLv2WorkerRun(message,send){
   var actor=curP(),players=turnOrder.slice(0,numP),stop=performance.now()+Math.max(0,message.until-Date.now())-24;
   var zero=[0,0,0,0,0,0],tested=0,simulated=0;
   var exactCache=new Map();
@@ -2910,7 +3236,7 @@ function aiLv3WorkerRun(message,send){
     return move;
   }
   function terminal(){
-    var value=aiLv3Standing(actor,zero,zero,players,gameOver);
+    var value=aiLv2Standing(actor,zero,zero,players,gameOver);
     if(!gameOver)return Math.max(-13,Math.min(13,value));
     if(value>0)return 18;
     if(value===0)return -6;
@@ -2984,7 +3310,7 @@ function aiLv3WorkerRun(message,send){
       report({key:roots[i].edge.key,immediate:immediate});
     }
     if(max>=5&&performance.now()<stop-110){
-      var proved=aiLv3Endgame(roots,roots[0],actor,players,Math.min(stop-45,performance.now()+Math.max(180,0.57*(stop-performance.now()))));
+      var proved=aiLv2Endgame(roots,roots[0],actor,players,Math.min(stop-45,performance.now()+Math.max(180,0.57*(stop-performance.now()))));
       if(proved){
         tested+=proved.tested;
         if(proved.line){
@@ -3027,30 +3353,30 @@ function aiLv3WorkerRun(message,send){
 
 // Preserve the board rules for people. All computer levels choose from shared
 // fence networks and leave solo enclosures open for another player's boundary.
-function aiIsIndependentLv3(player){
-  return isLv3AI(player)&&!isLv4AI(player);
+function aiIsIndependentLv2(player){
+  return aiTier(player)===2;
 }
 
-function aiLv3PaysPeer(player,gains,players){
-  return aiIsIndependentLv3(player)&&players.some(function(p){
-    return p!==player&&gains[p]>0&&aiIsIndependentLv3(p);
+function aiLv2PaysPeer(player,gains,players){
+  return aiIsIndependentLv2(player)&&players.some(function(p){
+    return p!==player&&gains[p]>0&&aiIsIndependentLv2(p);
   });
 }
 
-function aiLv3PeerContext(player,players){
+function aiLv2PeerContext(player,players){
   var rivals=players.filter(function(p){return p!==player;});
-  return {player:player,players:players,rivals:rivals,peers:rivals.filter(aiIsIndependentLv3),
+  return {player:player,players:players,rivals:rivals,peers:rivals.filter(aiIsIndependentLv2),
     seat:fci%numP,scores:scores.slice()};
 }
 
-function aiLv3KeepsOwnStanding(context,gains,extra,own){
+function aiLv2KeepsOwnStanding(context,gains,extra,own){
   var scores=context.scores,player=context.player;
   var top=Math.max.apply(null,context.rivals.map(function(p){return scores[p];}));
   var projectedTop=Math.max.apply(null,context.rivals.map(function(p){return scores[p]+gains[p]+extra[p];}));
   return scores[player]+gains[player]+own-projectedTop>=Math.min(1,scores[player]-top);
 }
 
-function aiLv3PeerDecision(context,gains,changes,plannedAid){
+function aiLv2PeerDecision(context,gains,changes,plannedAid){
   var player=context.player,players=context.players,peers=context.peers;
   var stops=players.some(function(p){return context.scores[p]+gains[p]>=winTarget;});
   var wasStopping=players.some(function(p){return context.scores[p]>=winTarget;});
@@ -3062,9 +3388,9 @@ function aiLv3PeerDecision(context,gains,changes,plannedAid){
   changes.forEach(function(change){
     var before=change.before,after=change.after;
     afterClosers.forEach(function(closer){
-      // A non-Lv.3 player can collect a shared pen for their own points.
+      // A non-Lv.2 player can collect a shared pen for their own points.
       // Count our new share when that player also has a scoring incentive.
-      if(!aiIsIndependentLv3(closer)&&pay(after,closer,closer)>0){
+      if(!aiIsIndependentLv2(closer)&&pay(after,closer,closer)>0){
         own=Math.max(own,pay(after,closer,player)-pay(before,closer,player));
       }
       peers.forEach(function(p){
@@ -3077,12 +3403,12 @@ function aiLv3PeerDecision(context,gains,changes,plannedAid){
     beforeClosers.forEach(function(rival){
       denied=Math.max(denied,pay(before,rival,rival)-pay(after,rival,rival));
     });
-    if(!stops&&after&&!aiLv3PaysPeer(player,after.get(player),players)){
+    if(!stops&&after&&!aiLv2PaysPeer(player,after.get(player),players)){
       own=Math.max(own,pay(after,player,player)-pay(before,player,player));
     }
   });
   var aid=peers.reduce(function(total,p){return total+gains[p]+extra[p];},0);
-  var ownRoute=own&&!cedesLead&&aiLv3KeepsOwnStanding(context,gains,extra,own);
+  var ownRoute=own&&!cedesLead&&aiLv2KeepsOwnStanding(context,gains,extra,own);
   var reason=!aid?"none":denied>aid?"deny":ownRoute?"own-next":null;
   return {reason:reason,aid:aid,benefit:reason==="deny"?denied:reason==="own-next"?own:0,
     ownLater:!stops&&!cedesLead,gains:gains,extra:extra};
@@ -3090,7 +3416,7 @@ function aiLv3PeerDecision(context,gains,changes,plannedAid){
 
 // Shortening an identifiable rival-owned enclosure also helps even while
 // the rival still needs two or three fences. Count its attainable points.
-function aiLv3PeerPlanAid(context,move,pens,gains){
+function aiLv2PeerPlanAid(context,move,pens,gains){
   var bonus=[0,0,0,0,0,0];
   if(!pens.length||context.players.some(function(p){return context.scores[p]+gains[p]>=winTarget;}))return bonus;
   var key=move.edge.key;
@@ -3110,7 +3436,7 @@ function aiLv3PeerPlanAid(context,move,pens,gains){
 
 // Consider identified pens with two further fences for ourselves, and actual
 // cuts that lower a rival's expected payout even before a final gap opens.
-function aiLv3ExtendPeerDecision(move,pens,context,result,deadline){
+function aiLv2ExtendPeerDecision(move,pens,context,result,deadline){
   if(result.reason||!pens.length)return result;
   var player=context.player,rivals=context.rivals,key=move.edge.key;
   var captured=aiPayoutTiles(move.inspection?move.inspection.regions:[]);
@@ -3135,7 +3461,7 @@ function aiLv3ExtendPeerDecision(move,pens,context,result,deadline){
     });
   }
   if(denied>result.aid){result.reason="deny";result.benefit=denied;}
-  else if(own&&aiLv3KeepsOwnStanding(context,result.gains,result.extra,own)){
+  else if(own&&aiLv2KeepsOwnStanding(context,result.gains,result.extra,own)){
     result.reason="own-plan";result.benefit=own;
   }
   return result;
@@ -3145,10 +3471,10 @@ function aiLv3ExtendPeerDecision(move,pens,context,result,deadline){
 // components. An existing closure can change only if the new fence cuts its
 // interior. Audit all matching bridges, including ones omitted from the
 // search's bounded list of two-gap plans.
-function aiLv3PeerFilter(frontier,player){
-  if(!aiIsIndependentLv3(player))return null;
+function aiLv2PeerFilter(frontier,player){
+  if(!aiIsIndependentLv2(player))return null;
   var players=turnOrder.slice(0,numP);
-  var context=aiLv3PeerContext(player,players);
+  var context=aiLv2PeerContext(player,players);
   if(!context.peers.length)return null;
   var affected=new Map(),original=new Map(),zero=[0,0,0,0,0,0],pens=frontier.independentPens||[];
   frontier.closing.forEach(function(threat){
@@ -3184,17 +3510,17 @@ function aiLv3PeerFilter(frontier,player){
       if(original.has(key))changes.set(key,{before:original.get(key),after:null});
     });
     if(original.has(edge.key))changes.set(edge.key,{before:original.get(edge.key),after:null});
-    var planned=aiLv3PeerPlanAid(context,move,pens,gains);
-    if(!changes.size&&!aiLv3PaysPeer(player,gains,players)&&!planned.some(Boolean))return true;
-    var result=aiLv3PeerDecision(context,gains,changes,planned);
-    return Boolean(aiLv3ExtendPeerDecision(move,pens,context,result,frontier.deadline).reason);
+    var planned=aiLv2PeerPlanAid(context,move,pens,gains);
+    if(!changes.size&&!aiLv2PaysPeer(player,gains,players)&&!planned.some(Boolean))return true;
+    var result=aiLv2PeerDecision(context,gains,changes,planned);
+    return Boolean(aiLv2ExtendPeerDecision(move,pens,context,result,frontier.deadline).reason);
   };
 }
 
 // Recheck the selected move on the actual rules engine. Keep the previous
 // payouts so an opponent's existing independent chance is not treated as aid.
-function aiLv3VerifiedChoice(preferred,ranked,player,players,deadline,pens){
-  var context=aiLv3PeerContext(player,players);
+function aiLv2VerifiedChoice(preferred,ranked,player,players,deadline,pens){
+  var context=aiLv2PeerContext(player,players);
   if(!context.peers.length)return {move:preferred||aiSharedFallbackMove()};
   try{
     var frontier=aiFrontier(deadline);
@@ -3219,10 +3545,10 @@ function aiLv3VerifiedChoice(preferred,ranked,player,players,deadline,pens){
         if(gameOver)changes.forEach(function(change,key){
           if(key!==probe.edge.key&&!(probe.inside&&probe.inside.has(key)))changes.delete(key);
         });
-        return aiLv3PeerDecision(context,gains,changes,aiLv3PeerPlanAid(context,probe,pens,gains));
+        return aiLv2PeerDecision(context,gains,changes,aiLv2PeerPlanAid(context,probe,pens,gains));
       });
       if(!result)continue;
-      if(!result.reason)result=aiLv3ExtendPeerDecision(probe,pens,context,result,deadline);
+      if(!result.reason)result=aiLv2ExtendPeerDecision(probe,pens,context,result,deadline);
       if(result.reason)return {move:move,aid:result.aid?{reason:result.reason,points:result.aid,benefit:result.benefit}:null};
     }
   }catch(error){if(error!==AI_TIME_UP)throw error;}
@@ -3234,7 +3560,8 @@ function aiLv3VerifiedChoice(preferred,ranked,player,players,deadline,pens){
 }
 
 function aiSharedCandidates(frontier,player){
-  var independent=aiLv3PeerFilter(frontier,player);
+  if(aiTier(player)===1)return frontier.moves;
+  var independent=aiLv2PeerFilter(frontier,player);
   var rivalNetworks=new Set(),rivals=[];
   for(var key in fences){
     var wall=fences[key];
@@ -3291,9 +3618,9 @@ function aiSharedFallbackMove(){
   return move;
 }
 
-// Public board features used to learn which plausible Lv.3 replies resemble
+// Public board features used to learn which plausible Lv.2 replies resemble
 // the choices actually made in completed training games.
-function aiLv4PeerFeatures(move,player,players,leaderRating){
+function aiLv3PeerFeatures(move,player,players,leaderRating){
   var zero=[0,0,0,0,0,0],points=move.payouts&&move.payouts.get(player)||zero,maxRival=0;
   var high=0,after=0;
   players.forEach(function(p){if(p!==player){
@@ -3342,18 +3669,18 @@ function aiLv4PeerFeatures(move,player,players,leaderRating){
   ];
 }
 
-function aiLv4PeerTrainingChoice(ranked,best,player,players){
+function aiLv3PeerTrainingChoice(ranked,best,player,players){
   if(!ranked.length||!best||!Number.isFinite(best.rating)||gameOver)return null;
   var pool=ranked.slice(0,18),reference=pool[0].rating;
   var rank=ranked.findIndex(function(m){return m.edge.key===best.edge.key;});
   if(rank<0)return null;
-  var chosen=aiLv4PeerFeatures(best,player,players,reference);
+  var chosen=aiLv3PeerFeatures(best,player,players,reference);
   var alternatives=pool.filter(function(m){return m.edge.key!==best.edge.key;})
-    .map(function(m){return aiLv4PeerFeatures(m,player,players,reference);});
+    .map(function(m){return aiLv3PeerFeatures(m,player,players,reference);});
   return alternatives.length?{schema:3,rank:rank,chosen:chosen,alternatives:alternatives}:null;
 }
 
-function aiLv4PeerTacticalScore(x,rank){
+function aiLv3PeerTacticalScore(x,rank){
   var extra=[
     Math.log1p(rank)/3,Number(x[2]>0),Number(x[3]>x[2]),
     x[0]*x[0]/4,x[4]*x[4]/4,x[5]*x[5]/4,x[6]*x[6]/4,
@@ -3364,33 +3691,34 @@ function aiLv4PeerTacticalScore(x,rank){
     x[0]*x[2]/3,x[0]*x[8]/3,x[0]*x[18]/3
   ];
   var score=0;
-  for(var i=0;i<x.length;i++)score+=x[i]*LV4_PEER_TACTICAL_MODEL[i];
-  for(var i=0;i<extra.length;i++)score+=extra[i]*LV4_PEER_TACTICAL_MODEL[x.length+i];
+  for(var i=0;i<x.length;i++)score+=x[i]*LV3_PEER_TACTICAL_MODEL[i];
+  for(var i=0;i<extra.length;i++)score+=extra[i]*LV3_PEER_TACTICAL_MODEL[x.length+i];
   return score;
 }
 
-function aiLv4LearnedReplies(node,player,players){
-  var behind=LV4_PEER_MODEL.behind&&fci>=12&&players.some(function(p){return scores[p]-scores[player]>=3;});
+function aiLv3LearnedReplies(node,player,players){
+  if(aiSlots[player]&&!aiIsIndependentLv2(player))return [];
+  var behind=LV3_PEER_MODEL.behind&&fci>=12&&players.some(function(p){return scores[p]-scores[player]>=3;});
   var phase=behind?"behind":fci<16?"opening":"tactical";
-  var weights=Array.isArray(LV4_PEER_MODEL)?LV4_PEER_MODEL:LV4_PEER_MODEL[phase];
+  var weights=Array.isArray(LV3_PEER_MODEL)?LV3_PEER_MODEL:LV3_PEER_MODEL[phase];
   if(!weights||!weights.length||!node.moves.length)return [];
-  var useTactical=phase==="tactical"&&LV4_PEER_TACTICAL_MODEL.length===54;
+  var useTactical=phase==="tactical"&&LV3_PEER_TACTICAL_MODEL.length===54;
   var lead=node.moves[0].rating;
   var ranked=node.moves.slice(0,18).map(function(move,rank){
-    var features=aiLv4PeerFeatures(move,player,players,lead);
+    var features=aiLv3PeerFeatures(move,player,players,lead);
     var score=features.reduce(function(total,x,i){return total+x*(weights[i]||0);},0);
-    return {move:move,score:score,tactical:useTactical?aiLv4PeerTacticalScore(features,rank):0};
+    return {move:move,score:score,tactical:useTactical?aiLv3PeerTacticalScore(features,rank):0};
   }).sort(function(a,b){return b.score-a.score;});
   if(!useTactical||ranked.length<2)return ranked.slice(0,2).map(function(row){return row.move;});
   var other=ranked.slice(1).reduce(function(best,row){return row.tactical>best.tactical?row:best;});
   return [ranked[0].move,other.move];
 }
 
-var aiLv4CompactTemplates=null;
+var aiLv3CompactTemplates=null;
 
-function aiLv4WinTemplates(){
-  if(aiLv4CompactTemplates)return aiLv4CompactTemplates;
-  aiLv4CompactTemplates=[0,1].map(function(parity){
+function aiLv3WinTemplates(){
+  if(aiLv3CompactTemplates)return aiLv3CompactTemplates;
+  aiLv3CompactTemplates=[0,1].map(function(parity){
     var stars=new Map(),hex=hexC(parity,0),unique=new Set(),templates=[];
     function vertex(p){return Math.round(2*p.x/R)+","+Math.round(p.y/R3h);}
     for(var c=parity-2;c<=parity+2;c++)for(var r=-2;r<=2;r++)for(var t=0;t<6;t++){
@@ -3425,10 +3753,10 @@ function aiLv4WinTemplates(){
     });
     return templates;
   });
-  return aiLv4CompactTemplates;
+  return aiLv3CompactTemplates;
 }
 
-function aiLv4CompactPlan(c,r,points,pattern){
+function aiLv3CompactPlan(c,r,points,pattern){
   var tiles=pattern.cells.map(function(v){return {c:c+v[0],r:r+v[1],t:v[2]};});
   var member=new Set(tiles.map(function(v){return v.c+","+v.r+","+v.t;})),inside=new Set(),wallSet=new Set();
   tiles.forEach(function(v){
@@ -3443,7 +3771,7 @@ function aiLv4CompactPlan(c,r,points,pattern){
     tiles:tiles,compactFinish:true};
 }
 
-function aiLv4RevalueCompact(pen){
+function aiLv3RevalueCompact(pen){
   var members=new Set(),adjacency=new Map(),inside=new Set();
   pen.tiles.forEach(function(t){members.add(t.c+","+t.r+","+t.t);});
   var points=0;
@@ -3467,10 +3795,10 @@ function aiLv4RevalueCompact(pen){
   return {points:points,inside:inside};
 }
 
-function aiLv4NearFinishes(player,players,deadline){
+function aiLv3NearFinishes(player,players,deadline){
   var high=Math.max.apply(null,players.filter(function(p){return p!==player;}).map(function(p){return scores[p];}));
   var need=Math.max(2,Math.max(winTarget,high+1)-scores[player]);
-  var templates=aiLv4WinTemplates(),positions=new Map(),found=new Map();
+  var templates=aiLv3WinTemplates(),positions=new Map(),found=new Map();
   history.slice(-24).reverse().forEach(function(m){
     var e=m.edge,h=ptToHex((e.x1+e.x2)/2,(e.y1+e.y2)/2);
     for(var c=h.c-1;c<=h.c+1;c++)for(var r=h.r-1;r<=h.r+1;r++)positions.set(c+","+r,[c,r]);
@@ -3493,7 +3821,7 @@ function aiLv4NearFinishes(player,players,deadline){
         points+=(advMode?(code==="W"?3:code==="G"?2:1):1)+Number(berries);
       });
       if(points<need||pattern.outer.some(function(v){return getTile(c+v[0],r+v[1],v[2])==="T";}))return;
-      var plan=aiLv4CompactPlan(c,r,points,pattern);
+      var plan=aiLv3CompactPlan(c,r,points,pattern);
       if(!plan||found.has(plan.id)||plan.inside.some(function(k){return Boolean(fences[k]);}))return;
       var count=[0,0,0,0,0,0],open=0;
       plan.walls.forEach(function(key){if(fences[key])count[fences[key].pci]++;else open++;});
@@ -3506,9 +3834,9 @@ function aiLv4NearFinishes(player,players,deadline){
   return Array.from(found.values()).sort(function(a,b){return b.value-a.value;}).slice(0,7).map(function(row){return row.plan;});
 }
 
-var aiLv4Survey=null;
-function aiLv4RateTerrain(frontier,me,players,deadline){
-  if(!aiLv4Survey||aiLv4Survey.seed!==seed||aiLv4Survey.advanced!==advMode)return [];
+var aiLv3Survey=null;
+function aiLv3RateTerrain(frontier,me,players,deadline){
+  if(!aiLv3Survey||aiLv3Survey.seed!==seed||aiLv3Survey.advanced!==advMode)return [];
   var score=scores[me],top=0,leadFence=new Map();
   players.forEach(function(p){if(p!==me)top=Math.max(top,scores[p]);});
   for(var key in fences){
@@ -3518,14 +3846,14 @@ function aiLv4RateTerrain(frontier,me,players,deadline){
     leadFence.set(point.c+","+point.r,point);
   }
   var candidates=[];
-  var plansToCheck=aiLv4Survey.near||[],examined=new Set();
+  var plansToCheck=aiLv3Survey.near||[],examined=new Set();
   plansToCheck.forEach(function(p){
     aiCheckTime(deadline);
     if(examined.has(p.id))return;
     examined.add(p.id);
     if(p.tiles.some(function(t){return completedTris[t.c+","+t.r+","+t.t];}))return;
     if(p.inside.some(function(key){return Boolean(fences[key]);})){
-      var revised=p.compactFinish?aiLv4RevalueCompact(p):null;
+      var revised=p.compactFinish?aiLv3RevalueCompact(p):null;
       if(!revised)return;
       p=Object.assign({},p,{inside:Array.from(revised.inside),pts:revised.points});
     }
@@ -3542,7 +3870,7 @@ function aiLv4RateTerrain(frontier,me,players,deadline){
     var before=Math.max(0,other-walls[me]),risk=Math.min(3,traffic*0.17)+0.45*before;
     var yieldValue=p.pts/(open.length+0.3),finish=score+p.pts>=winTarget&&score+p.pts>top;
     var value=1.16*yieldValue+0.18*walls[me]-0.34*risk;
-    var continuing=aiLv4Survey.active===p.id&&walls[me]>0;
+    var continuing=aiLv3Survey.active===p.id&&walls[me]>0;
     var short=open.length<=3;
     var cleanFinish=p.compactFinish&&finish&&(top<=6||short)&&risk<(short?2.15:1.5)
       &&other<=Math.max(1,walls[me]+Number(short||top<4&&p.pts>=winTarget+2));
@@ -3616,14 +3944,14 @@ function aiLv4RateTerrain(frontier,me,players,deadline){
       return move&&move.edge;
     }).filter(Boolean);
     if(remaining.length!==row.open.length)return;
-    plans.push({harvest:true,lv4Survey:true,compactFinish:row.cleanFinish,id:row.plan.id,
+    plans.push({harvest:true,lv3Survey:true,compactFinish:row.cleanFinish,id:row.plan.id,
       inside:new Set(row.plan.inside),walls:row.walls,pts:row.plan.pts,houses:1,
       tiles:row.plan.tiles,gaps:remaining,value:row.value});
   });
   return plans;
 }
 
-function aiLv4FinishRoute(plans,moves,player,players){
+function aiLv3FinishRoute(plans,moves,player,players){
   var routes=plans.filter(function(p){return p.compactFinish;});
   if(!routes.length)return;
   var indexed=new Map(moves.map(function(m){return [m.edge.key,m];})),high=0;
@@ -3632,7 +3960,7 @@ function aiLv4FinishRoute(plans,moves,player,players){
     if(pen.tiles.some(function(v){return completedTris[v.c+","+v.r+","+v.t];}))return;
     var points=pen.pts;
     for(var key of pen.inside)if(fences[key]){
-      var revised=aiLv4RevalueCompact(pen);
+      var revised=aiLv3RevalueCompact(pen);
       if(!revised)return;
       points=revised.points;break;
     }
@@ -3643,7 +3971,7 @@ function aiLv4FinishRoute(plans,moves,player,players){
     var largest=0;
     players.forEach(function(p){if(p!==player)largest=Math.max(largest,count[p]);});
     if(count[player]+open.length<=largest||largest>Math.max(1,count[player]+Number(open.length<=3)))return;
-    var continuing=aiLv4Survey&&aiLv4Survey.active===pen.id&&count[player]>0;
+    var continuing=aiLv3Survey&&aiLv3Survey.active===pen.id&&count[player]>0;
     open.forEach(function(key){
       var move=indexed.get(key);
       if(!move)return;
@@ -3656,7 +3984,7 @@ function aiLv4FinishRoute(plans,moves,player,players){
   });
 }
 
-function aiLv4SharedPaddocks(actor,players,deadline){
+function aiLv3SharedPaddocks(actor,players,deadline){
   var cells=new Map(),positions=new Map(),seen=new Set(),found=[];
   function cell(c,r,t){
     var key=c+","+r+","+t,known=cells.get(key);
@@ -3737,17 +4065,17 @@ function aiLv4SharedPaddocks(actor,players,deadline){
 }
 
 function aiRankWithWinnerEvidence(moves,actor,players){
-  var ending=LV4_WINNER_POLICY.ending&&players.some(function(p){return scores[p]>=winTarget-3;});
-  var policy=LV4_WINNER_POLICY[ending?"ending":fci<16?"opening":"tactical"]||{};
+  var ending=LV3_WINNER_POLICY.ending&&players.some(function(p){return scores[p]>=winTarget-3;});
+  var policy=LV3_WINNER_POLICY[ending?"ending":fci<16?"opening":"tactical"]||{};
   if(!moves.length)return;
   var model=policy.model||[],motifs=policy.motifs||[];
-  var position=fci>=12?LV4_POSITION_VALUE:[];
-  var alternative=fci>=8?LV4_ALTERNATIVE_MODEL:[];
-  if(!model.length&&!position.length&&!alternative.length&&!LV4_LOSS_REVIEW.weights.length&&!motifs.some(function(value){return value>0;}))return;
+  var position=fci>=12?LV3_POSITION_VALUE:[];
+  var alternative=fci>=8?LV3_ALTERNATIVE_MODEL:[];
+  if(!model.length&&!position.length&&!alternative.length&&!LV3_LOSS_REVIEW.weights.length&&!motifs.some(function(value){return value>0;}))return;
   var top=moves.reduce(function(a,b){return b.rating>a.rating?b:a;});
-  var anchor=aiLv4PeerFeatures(top,actor,players,top.rating),traits=[7,6,5,8,9];
+  var anchor=aiLv3PeerFeatures(top,actor,players,top.rating),traits=[7,6,5,8,9];
   moves.forEach(function(move){
-    var vector=aiLv4PeerFeatures(move,actor,players,top.rating),prior=0;
+    var vector=aiLv3PeerFeatures(move,actor,players,top.rating),prior=0;
     for(var i=1;i<model.length;i++)prior+=model[i]*(vector[i]-anchor[i]);
     prior*=0.98;
     motifs.forEach(function(w,j){prior+=w*(vector[traits[j]]-anchor[traits[j]]);});
@@ -3763,16 +4091,16 @@ function aiRankWithWinnerEvidence(moves,actor,players){
     move.alternativePrior=Math.max(-1.45,Math.min(1.45,0.82*response));
     var replyCost=0;
     if(players.length===4&&winTarget===10&&!advMode&&fci>=4){
-      for(var j=0;j<LV4_LOSS_REVIEW.weights.length;j++)replyCost+=LV4_LOSS_REVIEW.weights[j]*vector[j+2];
+      for(var j=0;j<LV3_LOSS_REVIEW.weights.length;j++)replyCost+=LV3_LOSS_REVIEW.weights[j]*vector[j+2];
     }
     move.lossReviewPrior=Math.max(-1.5,Math.min(1.5,replyCost));
     move.rating+=move.winnerPrior+move.positionPrior+move.alternativePrior+move.lossReviewPrior;
   });
 }
 
-// Lv.4 distinguishes a safe lead from a lead that several rivals can
+// Lv.3 distinguishes a safe lead from a lead that several rivals can
 // overtake before the end of a four-seat round.
-function aiLv4Standing(player,gains,reply,players,lastInRound){
+function aiLv3Standing(player,gains,reply,players,lastInRound){
   var own=scores[player]+gains[player]+reply[player],opponents=[];
   players.forEach(function(p){if(p!==player)opponents.push(scores[p]+gains[p]+reply[p]);});
   if(!opponents.length)return own;
@@ -3788,7 +4116,7 @@ function aiLv4Standing(player,gains,reply,players,lastInRound){
 }
 
 // All one-fence closures, including pens outside red's current project.
-function aiLv4SharedCloser(regions,closer,proposed,players){
+function aiLv3SharedCloser(regions,closer,proposed,players){
   return !regions.some(function(region){
     var walls=region.analysis.colors;
     return walls[closer]+1-Number(closer===proposed)>=4&&players.every(function(p){
@@ -3797,20 +4125,20 @@ function aiLv4SharedCloser(regions,closer,proposed,players){
   });
 }
 
-function aiLv4SettledPeerGift(closer,payout,players){
+function aiLv3SettledPeerGift(closer,payout,players){
   return closer===turnOrder[numP-1]&&players.some(function(p){return scores[p]>=winTarget;})&&
-    aiLv3PaysPeer(closer,payout,players);
+    aiLv2PaysPeer(closer,payout,players);
 }
 
-function aiLv4ClosureMarket(closures,actor,players){
+function aiLv3ClosureMarket(closures,actor,players){
   var offers=new Map(),zero=[0,0,0,0,0,0];
   players.forEach(function(seat){
-    var list=[],base=aiLv3Standing(seat,zero,zero,players,false);
+    var list=[],base=aiLv2Standing(seat,zero,zero,players,false);
     closures.forEach(function(move){
       var pay=move.payouts.get(seat);
-      if(!pay[seat]||aiLv4SettledPeerGift(seat,pay,players))return;
-      if(!aiLv4SharedCloser(move.inspection.regions,seat,actor,players))return;
-      var value=aiLv3Standing(seat,zero,pay,players,false)-base;
+      if(!pay[seat]||aiLv3SettledPeerGift(seat,pay,players))return;
+      if(!aiLv3SharedCloser(move.inspection.regions,seat,actor,players))return;
+      var value=aiLv2Standing(seat,zero,pay,players,false)-base;
       list.push({move:move,value:value});
     });
     offers.set(seat,list.sort(function(a,b){return b.value-a.value;}));
@@ -3818,7 +4146,7 @@ function aiLv4ClosureMarket(closures,actor,players){
   return offers;
 }
 
-function aiLv4ClosingPrice(move,actor,players,offers){
+function aiLv3ClosingPrice(move,actor,players,offers){
   if(!move.payouts)return 0;
   function margin(gains){
     var high=-Infinity;
@@ -3841,7 +4169,7 @@ function aiLv4ClosingPrice(move,actor,players,offers){
   return Math.max(-3.5,Math.min(4.5,0.68*cost+0.8*swing));
 }
 
-function aiLv4CaptureSwing(move,actor,players){
+function aiLv3CaptureSwing(move,actor,players){
   if(!move.payouts)return 0;
   var gain=move.payouts.get(actor);
   if(!gain[actor])return 0;
@@ -3857,9 +4185,9 @@ function aiLv4CaptureSwing(move,actor,players){
   return Math.min(6,best);
 }
 
-function aiLv4Bait(player,partner,gains,delta,players,ends){
+function aiLv3Bait(player,partner,gains,delta,players,ends){
   if(!delta[player]||!delta[partner])return 0;
-  var base=aiLv3Bait(player,partner,gains,delta,players,ends);
+  var base=aiLv2Bait(player,partner,gains,delta,players,ends);
   if(base)return base;
   var own=scores[player]+gains[player],ally=scores[partner]+gains[partner];
   var high=ally,nextHigh=ally+delta[partner],otherHigh=0;
@@ -3878,7 +4206,7 @@ function aiLv4Bait(player,partner,gains,delta,players,ends){
   return leverage*(overtakes?1.26:0.74)+0.24*Math.min(3,delta[partner]);
 }
 
-function aiLv4BorrowWalls(plans,moves,player,players){
+function aiLv3BorrowWalls(plans,moves,player,players){
   var candidates=new Map(moves.map(function(m){return [m.edge.key,m];}));
   plans.forEach(function(pen){
     if(pen.tiles.length>9||pen.pts<2)return;
@@ -3906,7 +4234,7 @@ function aiLv4BorrowWalls(plans,moves,player,players){
   });
 }
 
-function aiLv4ShareGates(plans,moves,actor,players,market){
+function aiLv3ShareGates(plans,moves,actor,players,market){
   var options=new Map(moves.map(function(m){return [m.edge.key,m];}));
   var rivals=players.filter(function(p){return p!==actor;});
   var high=Math.max.apply(null,rivals.map(function(p){return scores[p];}));
@@ -3934,7 +4262,7 @@ function aiLv4ShareGates(plans,moves,actor,players,market){
       if(market){
         var gain=walls.map(function(n){return n===top?pen.pts:0;});
         var zero=[0,0,0,0,0,0];
-        var incentive=aiLv3Standing(closer,zero,gain,players,false)-aiLv3Standing(closer,zero,zero,players,false);
+        var incentive=aiLv2Standing(closer,zero,gain,players,false)-aiLv2Standing(closer,zero,zero,players,false);
         if(incentive<=0)return;
         // An independent pen remains an alternative after red places a wall.
         var alternative=market.get(closer).find(function(row){
@@ -3967,7 +4295,7 @@ function aiLv4ShareGates(plans,moves,actor,players,market){
 }
 
 // Verify two immediate small captures on the board *after* the setup fence.
-function aiLv4OnePointRoutes(moves,actor,players,deadline){
+function aiLv3OnePointRoutes(moves,actor,players,deadline){
   var rivals=players.filter(function(p){return p!==actor;});
   if(scores[actor]!==winTarget-1||rivals.some(function(p){return scores[p]>=winTarget;}))return;
   var zero=[0,0,0,0,0,0];
@@ -3986,7 +4314,7 @@ function aiLv4OnePointRoutes(moves,actor,players,deadline){
       rivals.forEach(function(p){
         var alternate=payout.get(p);
         if(alternate[p]<=0)return;
-        if(aiLv3Standing(p,zero,alternate,players,false)<=aiLv3Standing(p,zero,zero,players,false))return;
+        if(aiLv2Standing(p,zero,alternate,players,false)<=aiLv2Standing(p,zero,zero,players,false))return;
         if(wins(alternate))allies++;
         else dangers++;
       });
@@ -4002,7 +4330,7 @@ function aiLv4OnePointRoutes(moves,actor,players,deadline){
         var check=inspectFence(edge),proposed=curP();
         if(check.reason||check.regions.length!==1||check.regions[0].tiles.length>6||
            !rivals.some(function(p){return check.regions[0].analysis.colors[p]>Number(p===proposed);}))continue;
-        if(!aiLv4SharedCloser(check.regions,actor,proposed,players))continue;
+        if(!aiLv3SharedCloser(check.regions,actor,proposed,players))continue;
         var pay=aiPayouts(check.regions,players,proposed);
         if(!wins(pay.get(actor)))continue;
         var value=1+0.27*choice.aid;
@@ -4015,7 +4343,7 @@ function aiLv4OnePointRoutes(moves,actor,players,deadline){
   }
 }
 
-function aiLv4CompactForks(moves,actor,players,deadline){
+function aiLv3CompactForks(moves,actor,players,deadline){
   var proposals=moves.filter(function(move){
     return !move.payouts&&move.followUpEdges&&new Set(move.followUpEdges).size>=2;
   });
@@ -4032,7 +4360,7 @@ function aiLv4CompactForks(moves,actor,players,deadline){
           var gain=close.payouts.get(actor);
           if(!gain[actor]||gain[actor]>4||close.inspection.regions.some(function(r){return r.tiles.length>6;}))return;
           // All projected red enclosures must obey the common-fence rule.
-          if(!aiLv4SharedCloser(close.inspection.regions,actor,curP(),players))return;
+          if(!aiLv3SharedCloser(close.inspection.regions,actor,curP(),players))return;
           var high=-Infinity,before=-Infinity;
           players.forEach(function(p){if(p!==actor){
             before=Math.max(before,scores[p]);high=Math.max(high,scores[p]+gain[p]);
@@ -4064,7 +4392,7 @@ function aiLv4CompactForks(moves,actor,players,deadline){
   }
 }
 
-function aiLv4CooperativeCut(pen,targets,byKey,actor,deadline){
+function aiLv3CooperativeCut(pen,targets,byKey,actor,deadline){
   var partner=turnOrder[(fci+1)%numP];
   if(targets.includes(partner)||pen.gaps.length>3||pen.tiles.length>20)return;
   var interior=Array.from(pen.inside).filter(function(key){return byKey.has(key);}).slice(0,12);
@@ -4097,7 +4425,7 @@ function aiLv4CooperativeCut(pen,targets,byKey,actor,deadline){
   }
 }
 
-function aiLv4TwoFenceCut(pen,targets,byKey,vertex,actor,deadline){
+function aiLv3TwoFenceCut(pen,targets,byKey,vertex,actor,deadline){
   if(pen.gaps.length<2||pen.tiles.length<7||pen.tiles.length>26)return;
   var interior=Array.from(pen.inside).filter(function(key){return byKey.has(key);}).slice(0,16).map(function(key){
     var move=byKey.get(key),edge=move.edge;
@@ -4134,7 +4462,7 @@ function aiLv4TwoFenceCut(pen,targets,byKey,vertex,actor,deadline){
 // building opportunities to measure what happens if everyone ignores the pen.
 // This is a plausible route, not a prediction that the intervening seats pass.
 
-function aiLv4HouseCut(pen){
+function aiLv3HouseCut(pen){
   var tiles=pen.tiles,index=new Map();
   function id(cell){return cell.c+","+cell.r+","+cell.t;}
   tiles.forEach(function(cell,i){index.set(id(cell),i);});
@@ -4174,7 +4502,7 @@ function aiLv4HouseCut(pen){
   return [];
 }
 
-function aiLv4EarlyInterceptions(frontier,pens,actor,players,bound){
+function aiLv3EarlyInterceptions(frontier,pens,actor,players,bound){
   if(players.some(function(p){return scores[p]>=winTarget;}))return;
   var byKey=new Map(frontier.moves.map(function(m){return [m.edge.key,m];}));
   var routes=[];
@@ -4205,7 +4533,7 @@ function aiLv4EarlyInterceptions(frontier,pens,actor,players,bound){
         var edge=keys[i];
         if(isEdgeBlocked(edge))continue;
         var inspection=inspectFence(edge);
-        if(inspection.reason||!aiLv4SharedCloser(inspection.regions,owner,owner,players))continue;
+        if(inspection.reason||!aiLv3SharedCloser(inspection.regions,owner,owner,players))continue;
         var before=scores.slice();
         var result=withAiMove(edge,function(){
           // Never assume a peer gift is available to the builder.
@@ -4235,7 +4563,7 @@ function aiLv4EarlyInterceptions(frontier,pens,actor,players,bound){
     ilCache={};
     try{
       var inspection=inspectFence(edge);
-      if(inspection.reason||!aiLv4SharedCloser(inspection.regions,seat,seat,players))return undefined;
+      if(inspection.reason||!aiLv3SharedCloser(inspection.regions,seat,seat,players))return undefined;
       return withAiMove(edge,fn);
     }finally{fci=turn;ilCache=cache;}
   }
@@ -4260,7 +4588,7 @@ function aiLv4EarlyInterceptions(frontier,pens,actor,players,bound){
 
   for(var threat of threats){
     if(performance.now()>=bound)break;
-    var pen=threat.pen,owner=threat.owner,houseCut=aiLv4HouseCut(pen);
+    var pen=threat.pen,owner=threat.owner,houseCut=aiLv3HouseCut(pen);
     var keys=new Set(houseCut.map(function(e){return e.key;}).concat(Array.from(pen.inside)));
     var effective=[];
     pen.gaps.forEach(function(gap){
@@ -4369,7 +4697,7 @@ function aiLv4EarlyInterceptions(frontier,pens,actor,players,bound){
   });
 }
 
-function aiLv4CutFinishPens(frontier,pens,players,actor,deadline){
+function aiLv3CutFinishPens(frontier,pens,players,actor,deadline){
   var byKey=new Map(frontier.moves.map(function(move){return [move.edge.key,move];}));
   var pairedDeadline=Math.min(deadline-25,performance.now()+120);
   pens.forEach(function(pen){
@@ -4385,8 +4713,8 @@ function aiLv4CutFinishPens(frontier,pens,players,actor,deadline){
     if(!targets.length)return;
     var threatening=targets.filter(function(p){return scores[p]+pen.pts>=winTarget;});
     if(threatening.length>0&&performance.now()<pairedDeadline){
-      aiLv4CooperativeCut(pen,threatening,byKey,actor,Math.min(pairedDeadline,performance.now()+45));
-      aiLv4TwoFenceCut(pen,threatening,byKey,frontier.vertex,actor,pairedDeadline);
+      aiLv3CooperativeCut(pen,threatening,byKey,actor,Math.min(pairedDeadline,performance.now()+45));
+      aiLv3TwoFenceCut(pen,threatening,byKey,frontier.vertex,actor,pairedDeadline);
     }
     if(pen.gaps.length>3)return;
     pen.inside.forEach(function(key){
@@ -4423,7 +4751,7 @@ function aiLv4CutFinishPens(frontier,pens,players,actor,deadline){
 
 // Some captures need three more walls. Red should price the two-turn
 // threat it creates by supplying the first wall without gaining control.
-function aiLv4PriceLargeGates(frontier,pens,actor,players,deadline){
+function aiLv3PriceLargeGates(frontier,pens,actor,players,deadline){
   var rivals=turnOrder.slice(fci%numP+1,numP).concat(turnOrder.slice(0,fci%numP));
   if(rivals.length<2||players.some(function(p){return scores[p]>=winTarget;}))return;
   var legal=new Map(frontier.moves.map(function(m){return [m.edge.key,m];}));
@@ -4453,10 +4781,10 @@ function aiLv4PriceLargeGates(frontier,pens,actor,players,deadline){
             for(var j=1;j<rivals.length;j++){
               var who=rivals[j],gain=possible.get(who);
               if(gain[who]<6||gain[actor]||margin(gain)>=0||
-                  !aiLv4SharedCloser(check.regions,who,curP(),players))continue;
+                  !aiLv3SharedCloser(check.regions,who,curP(),players))continue;
               if(j>1&&players.some(function(p){return scores[p]>=winTarget;})&&
                  !turnOrder.slice(fci%numP,numP).includes(who))continue;
-              var opportunity=aiLv3Standing(who,zero,gain,players,false)-aiLv3Standing(who,zero,zero,players,false);
+              var opportunity=aiLv2Standing(who,zero,gain,players,false)-aiLv2Standing(who,zero,zero,players,false);
               if(opportunity<=0)continue;
               // A neutral builder may act on a different enclosure. This
               // finding is an exposure estimate, never an inevitable loss.
@@ -4476,7 +4804,7 @@ function aiLv4PriceLargeGates(frontier,pens,actor,players,deadline){
   }
 }
 
-function aiLv4GuardSharedPairs(frontier,pens,actor,players,deadline){
+function aiLv3GuardSharedPairs(frontier,pens,actor,players,deadline){
   if(frontier.wallCount<4)return;
   var rivals=turnOrder.slice(fci%numP+1,numP).concat(turnOrder.slice(0,fci%numP));
   if(rivals.length<2)return;
@@ -4498,9 +4826,9 @@ function aiLv4GuardSharedPairs(frontier,pens,actor,players,deadline){
       if(walls[closer]>=4&&players.every(function(p){return p===closer||walls[p]===0;}))return;
       var gains=zero.slice();
       players.forEach(function(p){if(walls[p]===top)gains[p]=part.pts;});
-      var builderBenefit=builder===null||aiLv3Standing(builder,base,gains,players,false)>
-        aiLv3Standing(builder,base,zero,players,false);
-      if(aiLv3Standing(closer,base,gains,players,false)<=aiLv3Standing(closer,base,zero,players,false))return;
+      var builderBenefit=builder===null||aiLv2Standing(builder,base,gains,players,false)>
+        aiLv2Standing(builder,base,zero,players,false);
+      if(aiLv2Standing(closer,base,gains,players,false)<=aiLv2Standing(closer,base,zero,players,false))return;
       var margin=scores[actor]+base[actor]+gains[actor]-Math.max.apply(null,players.filter(function(p){return p!==actor;})
         .map(function(p){return scores[p]+base[p]+gains[p];}));
       // A quiet setup can incidentally prepare a profitable closure for
@@ -4554,7 +4882,7 @@ function aiLv4GuardSharedPairs(frontier,pens,actor,players,deadline){
   }
 }
 
-function aiLv4ForcedRoundReplies(moves,red,actor,players,later){
+function aiLv3ForcedRoundReplies(moves,red,actor,players,later){
   var zero=[0,0,0,0,0,0],ranked=[];
   moves.forEach(function(move){
     var first=move.payouts?move.payouts.get(actor):zero;
@@ -4576,9 +4904,9 @@ function aiLv4ForcedRoundReplies(moves,red,actor,players,later){
     .slice(0,4).map(function(row){return row.move;});
 }
 
-// Lv.4 searches policy variations while each rival retains its own Lv.3
-// ranking. Every branch uses the live game's enclosure and scoring rules.
-function aiLv4WorkerRun(message,send){
+// Lv.3 forecasts classic replies with Lv.1 and uses a bounded model for advanced rivals.
+// Every branch uses the live game's enclosure and scoring rules.
+function aiLv3WorkerRun(message,send){
   var actor=curP(),players=turnOrder.slice(0,numP),zero=[0,0,0,0,0,0],rootTurn=fci;
   var stop=performance.now()+Math.max(0,message.until-Date.now())-28;
   var tested=0,simulated=0,replies=new Map(),ratings=new Map(),continuations=new Map(),opponentSearch=new Map();
@@ -4586,21 +4914,21 @@ function aiLv4WorkerRun(message,send){
   var chase=rootMax>=winTarget-5?Math.max(0,Math.min(1,(rootMax-scores[actor]-1)/4)):0;
   function post(fields){send(Object.assign({request:message.request,tested:tested,simulated:simulated},fields));}
   var open=aiRankMoves(players,null,stop,true);
-  var rivalPlans=open.plans.filter(function(plan){return !plan.lv4Survey;});
+  var rivalPlans=open.plans.filter(function(plan){return !plan.lv3Survey;});
   var lookup=new Map(open.moves.map(function(m){return [m.edge.key,m];}));
   var roots=message.roots.map(function(key){return lookup.get(key);}).filter(Boolean);
   if(!roots.length){post({done:true});return;}
 
-  function rankBranch(plans,bound,lv4){
+  function rankBranch(plans,bound,lv3){
     aiCheckTime(bound);
     // The first four seats can revisit a position across scenarios. Preserve
     // those rankings when a deeper sequence is encountered only once.
-    if(fci-rootTurn>15)return aiRankMoves(players,plans,bound,lv4);
-    var id=(lv4?"4":"3")+(plans===null?"#":"@")+history.slice(rootTurn).map(function(m){return m.key;}).join(";");
+    if(fci-rootTurn>15)return aiRankMoves(players,plans,bound,lv3);
+    var id=(lv3?"4":"3")+(plans===null?"#":"@")+history.slice(rootTurn).map(function(m){return m.key;}).join(";");
     var known=ratings.get(id);
     if(known){ratings.delete(id);ratings.set(id,known);return known;}
-    var computed=aiRankMoves(players,plans,bound,lv4);
-    if(lv4&&plans!==null&&fci-rootTurn<=numP*3){
+    var computed=aiRankMoves(players,plans,bound,lv3);
+    if(lv3&&plans!==null&&fci-rootTurn<=numP*3){
       // The line should predict the policy red will actually use again when
       // it gets the turn back. Only rescore moves eligible for that rollout.
       var shortlist=computed.moves.slice(0,12);
@@ -4614,7 +4942,7 @@ function aiLv4WorkerRun(message,send){
   }
 
   function worth(){
-    var estimate=aiLv4Standing(actor,zero,zero,players,gameOver);
+    var estimate=aiLv3Standing(actor,zero,zero,players,gameOver);
     if(gameOver)return estimate>0?27:estimate===0?-24:-27;
     return Math.max(-21,Math.min(21,estimate));
   }
@@ -4646,8 +4974,8 @@ function aiLv4WorkerRun(message,send){
     var moves=node.moves,first=moves[0],selected=[],keys=new Set();
     function add(m){if(m&&!keys.has(m.edge.key)){selected.push(m);keys.add(m.edge.key);}}
     if(steps<4||near)first=aiRivalReply(players,bound,useNativeRanking?node:null)||first;
-    var learned=wide?aiLv4LearnedReplies(node,player,players):[];
-    var paced=steps<=7&&!near?aiLv3Pace(moves,player,players,bound):null;
+    var learned=wide?aiLv3LearnedReplies(node,player,players):[];
+    var paced=steps<=7&&!near&&aiIsIndependentLv2(player)?aiLv2Pace(moves,player,players,bound):null;
     var modelled=steps<=3&&(near||steps===1&&bound-performance.now()>1300)?knownPeerDecision(node):null;
     if(modelled)add(modelled);
     else add(paced);
@@ -4706,8 +5034,8 @@ function aiLv4WorkerRun(message,send){
     var strongest=-Infinity,result=base;
     scoring.forEach(function(move){
       var gains=move.payouts.get(next);
-      var incentive=aiLv3Standing(next,gains,zero,players,false)-aiLv3Standing(next,zero,zero,players,false);
-      var projected=aiLv4Standing(actor,gains,zero,players,false);
+      var incentive=aiLv2Standing(next,gains,zero,players,false)-aiLv2Standing(next,zero,zero,players,false);
+      var projected=aiLv3Standing(actor,gains,zero,players,false);
       if(incentive>strongest&&incentive>0){strongest=incentive;result=projected;}
       else if(incentive===strongest&&next!==actor)result=Math.min(result,projected);
     });
@@ -4725,7 +5053,7 @@ function aiLv4WorkerRun(message,send){
         if(!largest||!walls[p]||walls[p]+gaps<=largest)return;
         var urgency=0.56+0.11*Math.min(3,walls[p]-Math.min(walls[p],largest));
         var outlook=urgency*pen.pts/(gaps+0.85+0.48*Math.max(0,largest-walls[p]));
-        if(p===actor||!pen.lv4Survey||walls[p]>=walls[actor]){
+        if(p===actor||!pen.lv3Survey||walls[p]>=walls[actor]){
           potential.get(p).push({value:outlook,tiles:tiles,small:tiles.length<=6&&gaps<=3});
         }
       });
@@ -4764,7 +5092,7 @@ function aiLv4WorkerRun(message,send){
       else if(order===5)bonus=0.53*(m.cut||0)+0.42*(m.bait||0)-0.48*(m.replyRisk||0);
       else if(order===6){
         var xy=m.edge.key.split(","),h=Math.imul(+xy[0]*137+ +xy[1]*73+steps*173+(study+1)*891,0x45d9f3b);
-        bonus=2.1*(0.56+2*LV4_SCORING.explore)*(((h^(h>>>16))>>>0)/4294967296-0.5);
+        bonus=2.1*(0.56+2*LV3_SCORING.explore)*(((h^(h>>>16))>>>0)/4294967296-0.5);
       }
       if(order===0||order===1||order===4)bonus+=1.17*(m.finishRace||0);
       if(node&&node.visits){
@@ -4879,15 +5207,15 @@ function aiLv4WorkerRun(message,send){
         return {min:margin,max:margin,peerMin:margin,peerMax:margin};
       }
       var current=curP(),last=fci%numP===numP-1;
-      if(!isLv3AI(current))return null;
-      if(last)return aiLv4LastSeatResult(observer===undefined?actor:observer,players,bound);
+      if(!isLv2AI(current))return null;
+      if(last)return aiLv3LastSeatResult(observer===undefined?actor:observer,players,bound);
       var frontier=aiFrontier(bound);
       // At the last seat use the actual terminal picker (all eligible payouts
       // plus any quiet action). Earlier seats may also use harvest injections
       // or the raw fallback after a timeout. Enclose all these possibilities,
       // without relying on a timed tactical shortlist as a proof.
       if(!aiSharedCandidates(frontier,current).length)return null;
-      aiLv3Harvest(frontier,current,players,bound);
+      aiLv2Harvest(frontier,current,players,bound);
       aiClosingOptions(frontier,players,current);
       var legal=frontier.moves;
       if(!legal.length)return null;
@@ -4954,13 +5282,13 @@ function aiLv4WorkerRun(message,send){
         var outside=node.moves.slice(0,6).filter(function(move){
           return move.edge.key!==deferredEdge&&!move.payouts;
         });
-        var likely=aiLv4LearnedReplies(node,player,players);
+        var likely=aiLv3LearnedReplies(node,player,players);
         var other=likely.find(function(move){return outside.includes(move);})||outside[0];
         if(other)play(other,null,0.85);
       }
 
       var next=turnOrder[(fci+1)%numP],options=[],entries=forced?[forced]:node.moves;
-      var reference=aiLv3Standing(player,zero,zero,players,false),learned=null;
+      var reference=aiLv2Standing(player,zero,zero,players,false),learned=null;
       for(var i=0;i<entries.length;i++){
         aiCheckTime(bound);
         var move=entries[i],gain=move.payouts&&move.payouts.get(player);
@@ -4970,10 +5298,10 @@ function aiLv4WorkerRun(message,send){
           if(gain[player]===0){
             // A gift requires independent support from the rival policy. An
             // arbitrary legal giveaway is insufficient evidence against red.
-            if(!learned)learned=aiLv4LearnedReplies(node,player,players).slice(0,2);
+            if(!learned)learned=aiLv3LearnedReplies(node,player,players).slice(0,2);
             support=forced?1:move===usual?0.88:i<3&&move.rating>=usual.rating-1.5?0.72:
               learned.includes(move)?0.64:0;
-          }else if(aiLv3Standing(player,zero,gain,players,false)<=reference)support=0;
+          }else if(aiLv2Standing(player,zero,gain,players,false)<=reference)support=0;
           if(support)options.push({move:move,gain:gain,value:damage*support,weight:support});
         }
         if(offset>=numP-1||next===actor)continue;
@@ -4983,7 +5311,7 @@ function aiLv4WorkerRun(message,send){
           if(offset+2<numP&&later!==actor){
             var delayed=pairs[j].get(later),fall=exposure(delayed);
             if(fall>=4&&delayed[player]>=4&&delayed[later]>=4&&
-                aiLv3Standing(later,zero,delayed,players,false)>aiLv3Standing(later,zero,zero,players,false)){
+                aiLv2Standing(later,zero,delayed,players,false)>aiLv2Standing(later,zero,zero,players,false)){
               // An underdog may climb in the standings by sharing a pen even
               // when the highest-scoring beneficiary finishes ahead of them.
               var before=0,after=0;
@@ -4992,19 +5320,19 @@ function aiLv4WorkerRun(message,send){
                 if(scores[p]>scores[player])before++;
                 if(scores[p]+delayed[p]>scores[player]+delayed[player])after++;
               });
-              var willing=aiLv3Standing(player,zero,delayed,players,false)>reference||after<before;
+              var willing=aiLv2Standing(player,zero,delayed,players,false)>reference||after<before;
               if(willing&&fall*0.78>potential){
                 potential=fall*0.78;setupWeight=0.78;defer=move.followUpEdges[j];
               }
             }
           }
           var payout=pairs[j].get(next),swing=exposure(payout);
-          if(swing<2||payout[next]>0&&aiLv3Standing(next,zero,payout,players,false)<=
-              aiLv3Standing(next,zero,zero,players,false))continue;
+          if(swing<2||payout[next]>0&&aiLv2Standing(next,zero,payout,players,false)<=
+              aiLv2Standing(next,zero,zero,players,false))continue;
           // A builder with no prospective benefit is credible only if the
           // frozen rival policy rates its setup near its best choice. Stress-test
           // a newly opened shared enclosure at lower weight even in that tail.
-          var benefits=payout[player]>0&&aiLv3Standing(player,zero,payout,players,false)>reference;
+          var benefits=payout[player]>0&&aiLv2Standing(player,zero,payout,players,false)>reference;
           var credible=i<6&&move.rating>=usual.rating-2.25;
           if(!benefits&&!credible&&!(root.opensRivalShare>0))continue;
           var reliability=benefits?1:credible?0.78:0.55;
@@ -5063,7 +5391,7 @@ function aiLv4WorkerRun(message,send){
 
   function lateCashout(root,bound){
     var pending=turnOrder.slice(rootTurn%numP+1,numP),line=[];
-    if(pending.length<2||pending.some(function(p){return !aiIsIndependentLv3(p);}))return null;
+    if(pending.length<2||pending.some(function(p){return !aiIsIndependentLv2(p);}))return null;
     function target(player,gain){
       return gain&&gain[player]>0&&scores[player]+gain[player]>=winTarget&&marginAfter(gain,player)>0;
     }
@@ -5149,7 +5477,7 @@ function aiLv4WorkerRun(message,send){
       var rivals=[];
       players.forEach(function(p){
         if(p===actor)return;
-        var standing=aiLv3Standing(p,zero,zero,players,gameOver);
+        var standing=aiLv2Standing(p,zero,zero,players,gameOver);
         rivals[p]=gameOver?(standing>0?24:standing===0?-8:-24):Math.max(-19,Math.min(19,standing));
       });
       return {value:value,rivals:rivals,line:gameOver&&value===27&&retain
@@ -5176,7 +5504,7 @@ function aiLv4WorkerRun(message,send){
       }else{
         var rival=rankBranch(rivalPlans,bound,false);
         var variation=(study+step)%4;
-        var predicted=variation===0?aiLv4LearnedReplies(rival,p,players):[];
+        var predicted=variation===0?aiLv3LearnedReplies(rival,p,players):[];
         move=predicted[0]||rival.moves[0];
       }
       if(!move)return finish(worth());
@@ -5203,7 +5531,7 @@ function aiLv4WorkerRun(message,send){
     aiSharedCandidates(frontier,player).forEach(function(m){
       aiCheckTime(bound);
       var gain=m.payouts?m.payouts.get(player):zero;
-      var own=aiLv3Standing(player,gain,zero,players,true);
+      var own=(aiTier(player)===1?aiStanding:aiLv2Standing)(player,gain,zero,players,true);
       if(own>bestStanding){records.clear();bestStanding=own;}
       if(own===bestStanding){
         var key=players.map(function(p){return gain[p];}).join(",");
@@ -5223,7 +5551,7 @@ function aiLv4WorkerRun(message,send){
       if(!m.payouts)return;
       var reward=m.payouts.get(actor);
       if(!reward[actor])return;
-      var value=aiLv4Standing(actor,reward,zero,players,last);
+      var value=aiLv3Standing(actor,reward,zero,players,last);
       // The next capture can improve a setup forecast. A win before the rest
       // of the round has played still needs to be verified by the longer search.
       best=Math.max(best,0.32*base+0.68*Math.max(-21,Math.min(21,value)));
@@ -5255,7 +5583,7 @@ function aiLv4WorkerRun(message,send){
           }
           if(forcedEnd){
             var later=turnOrder.slice(fci%numP+1,numP);
-            aiLv4ForcedRoundReplies(replyList,actor,curP(),players,later).forEach(addThreat);
+            aiLv3ForcedRoundReplies(replyList,actor,curP(),players,later).forEach(addThreat);
             var cut=replyList.reduce(function(a,m){return !a||(m.cut||0)>(a.cut||0)?m:a;},null);
             if(cut&&cut.cut>=1.21)addThreat(cut);
           }else{
@@ -5429,88 +5757,89 @@ function aiLv4WorkerRun(message,send){
   post({done:true});
 }
 
-function aiLv3WorkerProgram(){
+function aiLv2WorkerProgram(){
   var dependencies=[
-    mixLayoutBits,balancedHexAt,getTile,curP,isLv3AI,isLv4AI,aiScoring,
-    hexC,hexV,eKey,aiLv4CellId,triEdges,rawTriEdges,getFenceColumns,floodFill,analyzeRegion,
+    mixLayoutBits,balancedHexAt,getTile,curP,aiTier,isLv2AI,isLv3AI,aiScoring,
+    aiLv1RankMoves,aiLv1RacePlans,aiLv1RaceIntent,aiLv1Choose,
+    hexC,hexV,eKey,aiLv3CellId,triEdges,rawTriEdges,getFenceColumns,floodFill,analyzeRegion,
     edgeDist,ptToHex,findEdge,findTriPair,isTreeEdge,isInsideCompleted,
     isEdgeBlocked,wouldBeIllegal,inspectFence,aiCheckTime,aiFrontier,
     aiPayouts,aiInterior,aiAfterFence,aiClosingOptions,aiPayoutTiles,
     aiScoringReserves,aiReservePayout,aiChainSwing,aiStanding,
-    aiLv3Standing,aiLv3Bait,aiPastures,aiOpenPens,aiPenForecast,aiCutPen,
+    aiLv2Standing,aiLv2Bait,aiPastures,aiOpenPens,aiPenForecast,aiCutPen,
     aiWallReuse,aiAllianceValue,aiScoringTactics,aiOneGapPens,aiPenThreats,
-    aiCreditCut,aiAssessPens,aiLv3PairedPens,aiLv3Harvest,aiRankMoves,withAiMove,
-    aiRacePlans,aiRaceIntent,aiRivalReply,aiLv3Endgame,aiLv3WorkerRun,aiLv4Standing,aiLv4WorkerRun,
-    aiLv4PeerFeatures,aiLv4PeerTacticalScore,aiLv4LearnedReplies,aiLv4RateTerrain,aiLv4SharedCloser,aiLv4SettledPeerGift,aiLv4ClosureMarket,aiLv4ClosingPrice,aiLv4CaptureSwing,aiLv4Bait,aiLv4BorrowWalls,
-    aiLv4HouseCut,aiLv4EarlyInterceptions,aiLv4CutFinishPens,aiLv4CooperativeCut,aiLv4TwoFenceCut,aiLv4FinishRoute,aiLv4RevalueCompact,aiLv4ShareGates,
-    aiLv3Pace,aiIsIndependentLv3,aiLv3PaysPeer,aiLv3PeerContext,aiLv3KeepsOwnStanding,aiLv3PeerDecision,
-    aiLv3PeerPlanAid,aiLv3ExtendPeerDecision,aiLv3PeerFilter,aiOpenFieldMove,aiSharedCandidates,aiRankWithWinnerEvidence,aiLv3ParallelBest,aiLv4LastSeatResult,aiLv4ForcedRoundReplies,aiLv4PriceLargeGates,aiLv4GuardSharedPairs,aiLv4OnePointRoutes,aiLv4CompactForks
+    aiCreditCut,aiAssessPens,aiLv2PairedPens,aiLv2Harvest,aiRankMoves,withAiMove,
+    aiRacePlans,aiRaceIntent,aiRivalReply,aiLv2Endgame,aiLv2WorkerRun,aiLv3Standing,aiLv3WorkerRun,
+    aiLv3PeerFeatures,aiLv3PeerTacticalScore,aiLv3LearnedReplies,aiLv3RateTerrain,aiLv3SharedCloser,aiLv3SettledPeerGift,aiLv3ClosureMarket,aiLv3ClosingPrice,aiLv3CaptureSwing,aiLv3Bait,aiLv3BorrowWalls,
+    aiLv3HouseCut,aiLv3EarlyInterceptions,aiLv3CutFinishPens,aiLv3CooperativeCut,aiLv3TwoFenceCut,aiLv3FinishRoute,aiLv3RevalueCompact,aiLv3ShareGates,
+    aiLv2Pace,aiIsIndependentLv2,aiLv2PaysPeer,aiLv2PeerContext,aiLv2KeepsOwnStanding,aiLv2PeerDecision,
+    aiLv2PeerPlanAid,aiLv2ExtendPeerDecision,aiLv2PeerFilter,aiOpenFieldMove,aiSharedCandidates,aiRankWithWinnerEvidence,aiLv2ParallelBest,aiLv3LastSeatResult,aiLv3ForcedRoundReplies,aiLv3PriceLargeGates,aiLv3GuardSharedPairs,aiLv3OnePointRoutes,aiLv3CompactForks
   ];
   var names={
-    R:R,R3:R3,R3h:R3h,AI_FRONTIER_LIMIT:AI_FRONTIER_LIMIT,
+    R:R,R3:R3,R3h:R3h,AI_FRONTIER_LIMIT:AI_FRONTIER_LIMIT,LV1_SCORING:LV1_SCORING,
     NB_EVEN:NB_EVEN,NB_ODD:NB_ODD,hexOffsets:hexOffsets,pairHexOffsets:pairHexOffsets,
-    HEX_LAYOUTS:HEX_LAYOUTS,FCOLORS_BASE:FCOLORS_BASE,LV4_PEER_MODEL:LV4_PEER_MODEL,LV4_PEER_TACTICAL_MODEL:LV4_PEER_TACTICAL_MODEL,LV4_WINNER_POLICY:LV4_WINNER_POLICY,LV4_LOSS_REVIEW:LV4_LOSS_REVIEW,LV4_POSITION_VALUE:LV4_POSITION_VALUE,LV4_ALTERNATIVE_MODEL:LV4_ALTERNATIVE_MODEL,AI_SHARED_CUT_MIN:AI_SHARED_CUT_MIN
+    HEX_LAYOUTS:HEX_LAYOUTS,FCOLORS_BASE:FCOLORS_BASE,LV3_PEER_MODEL:LV3_PEER_MODEL,LV3_PEER_TACTICAL_MODEL:LV3_PEER_TACTICAL_MODEL,LV3_WINNER_POLICY:LV3_WINNER_POLICY,LV3_LOSS_REVIEW:LV3_LOSS_REVIEW,LV3_POSITION_VALUE:LV3_POSITION_VALUE,LV3_ALTERNATIVE_MODEL:LV3_ALTERNATIVE_MODEL,AI_SHARED_CUT_MIN:AI_SHARED_CUT_MIN
   };
   var constants=Object.keys(names).map(function(key){return "var "+key+"="+JSON.stringify(names[key])+";";}).join("\n");
   var setup=[
-    "var seed,fci,scores,turnOrder,numP,numAI,numHuman,aiSlots,FCOLORS,advMode,winTarget;",
+    "var seed,fci,scores,turnOrder,numP,numAI,numHuman,aiSlots,aiLevelsByColor,FCOLORS,advMode,winTarget;",
     "var layoutSeed=null,layoutBits=0,layoutPhase=0;",
     "var aiRedTriangleEdges=null,redTriangleCache=new Array(4096);",
     "var layoutColumns=new Int32Array(1024),layoutRows=new Int32Array(1024),layoutHexes=new Array(1024);",
     "var selfPlay,online=false,gameOver=false,history,fences,completedTris,panX,panY,window={};",
-    "var AI_SCORING,LV3_SCORING,LV4_SCORING,aiLv4Survey,fenceColumns,indexedFences,indexedMoveCache;",
-    "var trianglePairs=new Map(),aiTrialGeometry=new Map(),aiLv3PairedTerrain=null,ilCache={},AI_TIME_UP={};",
+    "var AI_SCORING,LV2_SCORING,LV3_SCORING,aiLv3Survey,fenceColumns,indexedFences,indexedMoveCache;",
+    "var trianglePairs=new Map(),aiTrialGeometry=new Map(),aiLv2PairedTerrain=null,ilCache={},AI_TIME_UP={};",
     "self.onmessage=function(event){",
     "  var message=event.data,snapshot=message.board;",
     "  seed=snapshot.seed;fci=snapshot.fci;scores=snapshot.scores;turnOrder=snapshot.turnOrder;",
-    "  numP=turnOrder.length;aiSlots=snapshot.aiSlots;FCOLORS=snapshot.colors;",
+    "  numP=turnOrder.length;aiSlots=snapshot.aiSlots;aiLevelsByColor=snapshot.aiLevelsByColor;FCOLORS=snapshot.colors;",
     "  numAI=turnOrder.filter(function(p){return aiSlots[p];}).length;numHuman=numP-numAI;",
-    "  winTarget=snapshot.winTarget;advMode=snapshot.advMode;AI_SCORING=snapshot.normal;LV3_SCORING=snapshot.lv3;LV4_SCORING=snapshot.lv4;aiLv4Survey=snapshot.survey;",
+    "  winTarget=snapshot.winTarget;advMode=snapshot.advMode;AI_SCORING=snapshot.normal;LV2_SCORING=snapshot.lv2;LV3_SCORING=snapshot.lv3;aiLv3Survey=snapshot.survey;",
     "  history=snapshot.history;fences=snapshot.fences;completedTris=snapshot.completedTris;",
-    "  aiRedTriangleEdges=message.lv4?redTriangleCache:null;",
+    "  aiRedTriangleEdges=message.lv3?redTriangleCache:null;",
     "  window.innerWidth=snapshot.width;window.innerHeight=snapshot.height;panX=snapshot.panX;panY=snapshot.panY;",
     "  selfPlay={};gameOver=false;ilCache={};",
-    "  try{(message.lv4?aiLv4WorkerRun:aiLv3WorkerRun)(message,function(value){self.postMessage(value);});}",
+    "  try{(message.lv3?aiLv3WorkerRun:aiLv2WorkerRun)(message,function(value){self.postMessage(value);});}",
     "  catch(error){self.postMessage({request:message.request,done:true,error:error===AI_TIME_UP?'':String(error)});}",
     "};"
   ].join("\n");
   return constants+"\n"+dependencies.map(function(fn){return fn.toString();}).join("\n")+"\n"+setup;
 }
 
-var aiLv3WorkerPool=null,aiLv3WorkerId=0,aiLv3WorkerUrl=null;
+var aiLv2WorkerPool=null,aiLv2WorkerId=0,aiLv2WorkerUrl=null;
 
-function aiLv3ParallelStart(ranked,started,deadline,lv4,remembered,pace,reference,refine,priorMoves){
+function aiLv2ParallelStart(ranked,started,deadline,lv3,remembered,pace,reference,refine,priorMoves){
   if(typeof Worker!=="function"||ranked.length<2)return null;
-  if(aiLv3WorkerPool===null){
+  if(aiLv2WorkerPool===null){
     try{
-      var blob=new Blob([aiLv3WorkerProgram()],{type:"text/javascript"});
-      aiLv3WorkerUrl=URL.createObjectURL(blob);
+      var blob=new Blob([aiLv2WorkerProgram()],{type:"text/javascript"});
+      aiLv2WorkerUrl=URL.createObjectURL(blob);
       var count=Math.max(2,Math.min(7,(navigator.hardwareConcurrency||4)-1));
-      aiLv3WorkerPool=Array.from({length:count},function(){return {worker:null,request:null};});
+      aiLv2WorkerPool=Array.from({length:count},function(){return {worker:null,request:null};});
     }catch(error){
-      aiLv3WorkerPool=[];
+      aiLv2WorkerPool=[];
     }
   }
-  if(!aiLv3WorkerPool.length)return null;
-  var id=++aiLv3WorkerId,roots=[],used=new Set();
+  if(!aiLv2WorkerPool.length)return null;
+  var id=++aiLv2WorkerId,roots=[],used=new Set();
   function add(m){if(m&&!used.has(m.edge.key)){roots.push(m);used.add(m.edge.key);}}
-  if(lv4)ranked.filter(function(m){return m.closingWindow||m.resourceCutPlan;})
+  if(lv3)ranked.filter(function(m){return m.closingWindow||m.resourceCutPlan;})
     .sort(function(a,b){return (b.closingWindow||b.resourceCutPlan)-(a.closingWindow||a.resourceCutPlan);}).slice(0,2).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.earlyInterception>0;})
+  if(lv3)ranked.filter(function(m){return m.earlyInterception>0;})
     .sort(function(a,b){return b.earlyInterception-a.earlyInterception||b.rating-a.rating;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.payoutForecast&&m.payoutForecast.adjustment>0;})
+  if(lv3)ranked.filter(function(m){return m.payoutForecast&&m.payoutForecast.adjustment>0;})
     .sort(function(a,b){return b.payoutForecast.adjustment-a.payoutForecast.adjustment;}).slice(0,2).forEach(add);
-  if(lv4&&remembered)add(remembered);
-  if(lv4)ranked.filter(function(m){return m.claimAdjustment>0;}).slice(0,3).forEach(add);
-  if(lv4&&priorMoves)priorMoves.forEach(add);
-  if(lv4&&pace)add(pace);
-  if(lv4&&reference)add(reference);
-  if(lv4)ranked.filter(function(m){return m.finishRace>0;})
+  if(lv3&&remembered)add(remembered);
+  if(lv3)ranked.filter(function(m){return m.claimAdjustment>0;}).slice(0,3).forEach(add);
+  if(lv3&&priorMoves)priorMoves.forEach(add);
+  if(lv3&&pace)add(pace);
+  if(lv3&&reference)add(reference);
+  if(lv3)ranked.filter(function(m){return m.finishRace>0;})
     .sort(function(a,b){return b.finishRace-a.finishRace;}).slice(0,5).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.fastRace>0;})
+  if(lv3)ranked.filter(function(m){return m.fastRace>0;})
     .sort(function(a,b){return b.fastRace+(b.pairPace||0)+(b.raceTempo||0)-a.fastRace-(a.pairPace||0)-(a.raceTempo||0);})
     .slice(0,3).forEach(add);
-  if(lv4){
+  if(lv3){
     var player=curP(),rivals=turnOrder.slice(0,numP).filter(function(p){return p!==player;});
     var before=Math.max.apply(null,rivals.map(function(p){return scores[p];}));
     var captures=[];
@@ -5525,49 +5854,49 @@ function aiLv3ParallelStart(ranked,started,deadline,lv4,remembered,pace,referenc
     captures.sort(function(a,b){return b.margin-a.margin||b.move.rating-a.move.rating;});
     captures.slice(0,3).forEach(function(candidate){add(candidate.move);});
   }
-  if(lv4)["closingPrice","netCut","sharedPairBlock"].forEach(function(key){
+  if(lv3)["closingPrice","netCut","sharedPairBlock"].forEach(function(key){
     ranked.filter(function(m){return m[key]>0;}).sort(function(a,b){return b[key]-a[key];}).slice(0,3).forEach(add);
   });
-  if(lv4){
+  if(lv3){
     var timedPens=ranked.filter(function(m){return m.compactCutLoss>0||m.compactReserve>0;});
     timedPens.sort(function(a,b){
       return (b.compactCutLoss||0)+(b.compactReserve||0)-(a.compactCutLoss||0)-(a.compactReserve||0);
     });
     timedPens.slice(0,2).forEach(add);
   }
-  if(lv4)ranked.filter(function(m){return m.firstCaptureDefense>0;})
+  if(lv3)ranked.filter(function(m){return m.firstCaptureDefense>0;})
     .slice(0,2).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.captureSwing>0;})
+  if(lv3)ranked.filter(function(m){return m.captureSwing>0;})
     .sort(function(a,b){return b.captureSwing-a.captureSwing;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.onePointRoute>0;})
+  if(lv3)ranked.filter(function(m){return m.onePointRoute>0;})
     .sort(function(a,b){return b.onePointRoute-a.onePointRoute||b.rating-a.rating;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.borrowTurn>0;})
+  if(lv3)ranked.filter(function(m){return m.borrowTurn>0;})
     .sort(function(a,b){return b.borrowTurn-a.borrowTurn;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.sharedFuture>0;})
+  if(lv3)ranked.filter(function(m){return m.sharedFuture>0;})
     .sort(function(a,b){return b.sharedFuture-a.sharedFuture;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.compactFork>0;})
+  if(lv3)ranked.filter(function(m){return m.compactFork>0;})
     .sort(function(a,b){return b.compactFork-a.compactFork;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.deniesFinish>0;})
+  if(lv3)ranked.filter(function(m){return m.deniesFinish>0;})
     .sort(function(a,b){return b.deniesFinish-a.deniesFinish;}).slice(0,4).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.interruptsTakeover>0;})
+  if(lv3)ranked.filter(function(m){return m.interruptsTakeover>0;})
     .sort(function(a,b){return b.interruptsTakeover-a.interruptsTakeover;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.cutsFinishPen>0;})
+  if(lv3)ranked.filter(function(m){return m.cutsFinishPen>0;})
     .sort(function(a,b){return b.cutsFinishPen-a.cutsFinishPen;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.protectsLead>0;})
+  if(lv3)ranked.filter(function(m){return m.protectsLead>0;})
     .sort(function(a,b){return b.protectsLead-a.protectsLead;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.cooperativeCut>0;})
+  if(lv3)ranked.filter(function(m){return m.cooperativeCut>0;})
     .sort(function(a,b){return b.cooperativeCut-a.cooperativeCut;}).slice(0,4).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.twoFenceCut>0;})
+  if(lv3)ranked.filter(function(m){return m.twoFenceCut>0;})
     .sort(function(a,b){return b.twoFenceCut-a.twoFenceCut;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.winnerPrior>0;})
+  if(lv3)ranked.filter(function(m){return m.winnerPrior>0;})
     .sort(function(a,b){return b.winnerPrior-a.winnerPrior;}).slice(0,3).forEach(add);
-  if(lv4)ranked.filter(function(m){return m.alternativePrior>0;})
+  if(lv3)ranked.filter(function(m){return m.alternativePrior>0;})
     .sort(function(a,b){return b.alternativePrior-a.alternativePrior;}).slice(0,3).forEach(add);
-  ranked.slice(0,lv4?(fci<9?19:24):(fci<9?13:17)).forEach(add);
+  ranked.slice(0,lv3?(fci<9?19:24):(fci<9?13:17)).forEach(add);
   ["bait","harvest","defense","cut","reusedPoints","smallPoints"].forEach(function(feature){
     var m=ranked.reduce(function(a,b){return (b[feature]||0)>(a[feature]||0)?b:a;});
     if(m[feature])add(m);
-    if(lv4&&(feature==="defense"||feature==="cut")){
+    if(lv3&&(feature==="defense"||feature==="cut")){
       ranked.filter(function(x){return x[feature]>0;})
         .sort(function(a,b){return b[feature]-a[feature];}).slice(1,4).forEach(add);
     }
@@ -5580,22 +5909,22 @@ function aiLv3ParallelStart(ranked,started,deadline,lv4,remembered,pace,referenc
     var f=fences[key];
     fencesCopy[key]={key:key,pci:f.pci,color:f.color,x1:f.x1,y1:f.y1,x2:f.x2,y2:f.y2};
   });
-  var board={seed:seed,fci:fci,scores:scores,turnOrder:turnOrder.slice(0,numP),aiSlots:aiSlots,colors:FCOLORS,
+  var board={seed:seed,fci:fci,scores:scores,turnOrder:turnOrder.slice(0,numP),aiSlots:aiSlots,aiLevelsByColor:aiLevelsByColor,colors:FCOLORS,
     winTarget:winTarget,advMode:advMode,
-    normal:AI_SCORING,lv3:LV3_SCORING,lv4:LV4_SCORING,survey:lv4?aiLv4Survey:null,peerPlans:lv4?aiLv3LivePlans:null,history:historyCopy,fences:fencesCopy,completedTris:completedTris,
+    normal:AI_SCORING,lv2:LV2_SCORING,lv3:LV3_SCORING,survey:lv3?aiLv3Survey:null,peerPlans:lv3?aiLv2LivePlans:null,history:historyCopy,fences:fencesCopy,completedTris:completedTris,
     panX:panX,panY:panY,width:window.innerWidth,height:window.innerHeight};
-  var expires=Math.min(deadline-130,started+(lv4?AI_LV4_LIMIT_MS-500:2650));
+  var expires=Math.min(deadline-130,started+(lv3?AI_LV3_LIMIT_MS-500:2650));
   var until=Date.now()+Math.max(0,expires-performance.now());
   var session={id:id,expires:expires,forecast:null,stats:new Map(),pending:0,errors:0,
     rootKeys:roots.map(function(move){return move.edge.key;}),followups:new Map()};
-  aiLv3WorkerPool.forEach(function(slot,i){
-    var keys=roots.filter(function(_,index){return index%aiLv3WorkerPool.length===i;}).map(function(m){return m.edge.key;});
+  aiLv2WorkerPool.forEach(function(slot,i){
+    var keys=roots.filter(function(_,index){return index%aiLv2WorkerPool.length===i;}).map(function(m){return m.edge.key;});
     if(!keys.length)return;
     try{
       if(slot.request!==null&&slot.worker){
         slot.worker.terminate();slot.worker=null;slot.request=null;
       }
-      if(!slot.worker)slot.worker=new Worker(aiLv3WorkerUrl);
+      if(!slot.worker)slot.worker=new Worker(aiLv2WorkerUrl);
       slot.request=id;
       session.pending++;
       slot.worker.onmessage=function(event){
@@ -5606,9 +5935,9 @@ function aiLv3ParallelStart(ranked,started,deadline,lv4,remembered,pace,referenc
         if(data.forecastLine&&!session.forecast)session.forecast=data;
         if(data.key){
           var row=session.stats.get(data.key)||{values:[],immediate:null};
-          if(Number.isFinite(data.value)&&(!lv4||!Number.isFinite(data.immediate)))row.values.push(data.value);
+          if(Number.isFinite(data.value)&&(!lv3||!Number.isFinite(data.immediate)))row.values.push(data.value);
           if(Number.isFinite(data.immediate))row.immediate=data.immediate;
-          if(lv4&&typeof data.cycleSequence==="string"&&Number.isFinite(data.cycleMargin)){
+          if(lv3&&typeof data.cycleSequence==="string"&&Number.isFinite(data.cycleMargin)){
             if(!row.cycles)row.cycles=new Map();
             row.cycles.set(data.cycleSequence,data.cycleMargin);
             if(Number.isInteger(data.cycleOutcome)){
@@ -5616,22 +5945,22 @@ function aiLv3ParallelStart(ranked,started,deadline,lv4,remembered,pace,referenc
               row.terminalCycles.set(data.cycleSequence,data.cycleOutcome);
             }
           }
-          if(lv4&&data.finalBand)row.finalBand=data.finalBand;
-          if(lv4&&data.rivalCashout)row.rivalCashout=data.rivalCashout;
-          if(lv4&&data.lateCashout&&(!row.lateCashout||data.lateCashout.margin<row.lateCashout.margin))
+          if(lv3&&data.finalBand)row.finalBand=data.finalBand;
+          if(lv3&&data.rivalCashout)row.rivalCashout=data.rivalCashout;
+          if(lv3&&data.lateCashout&&(!row.lateCashout||data.lateCashout.margin<row.lateCashout.margin))
             row.lateCashout=data.lateCashout;
-          if(lv4&&data.coalitionReply&&(!row.coalitionReply||data.coalitionReply.severity>row.coalitionReply.severity))
+          if(lv3&&data.coalitionReply&&(!row.coalitionReply||data.coalitionReply.severity>row.coalitionReply.severity))
             row.coalitionReply=data.coalitionReply;
-          if(lv4&&data.followup&&Number.isFinite(data.value)){
-            aiLv4RecordFollowup(session.followups,data.followup.prefix,data.followup.move,1,data.value);
+          if(lv3&&data.followup&&Number.isFinite(data.value)){
+            aiLv3RecordFollowup(session.followups,data.followup.prefix,data.followup.move,1,data.value);
           }
-          if(lv4&&typeof data.replyGroup==="string"&&Number.isFinite(data.value)){
+          if(lv3&&typeof data.replyGroup==="string"&&Number.isFinite(data.value)){
             if(!row.replyGroups)row.replyGroups=new Map();
             var group=row.replyGroups.get(data.replyGroup)||{tests:0,wins:0,failed:0};
             group.tests++;group.wins+=Number(data.value>=27);group.failed+=Number(data.value<=-24);
             row.replyGroups.set(data.replyGroup,group);
           }
-          if(lv4&&data.forecastLine&&(!row.checked||data.checked)){
+          if(lv3&&data.forecastLine&&(!row.checked||data.checked)){
             row.forecastLine=data.forecastLine;
             row.checked=Boolean(data.checked);
           }
@@ -5643,8 +5972,8 @@ function aiLv3ParallelStart(ranked,started,deadline,lv4,remembered,pace,referenc
         slot.worker.terminate();slot.worker=null;slot.request=null;
         session.pending--;session.errors++;
       };
-      slot.worker.postMessage({request:id,roots:keys,board:board,until:until,lane:i,lv4:Boolean(lv4),
-      searchMs:lv4?AI_LV4_LIMIT_MS:AI_THINK_LIMIT_MS,refine:Boolean(refine)});
+      slot.worker.postMessage({request:id,roots:keys,board:board,until:until,lane:i,lv3:Boolean(lv3),
+      searchMs:lv3?AI_LV3_LIMIT_MS:AI_THINK_LIMIT_MS,refine:Boolean(refine)});
     }catch(error){
       if(slot.request===id)session.pending--;
       if(slot.worker)slot.worker.terminate();
@@ -5654,9 +5983,9 @@ function aiLv3ParallelStart(ranked,started,deadline,lv4,remembered,pace,referenc
   return session;
 }
 
-function aiLv3ParallelStop(session){
+function aiLv2ParallelStop(session){
   if(!session)return;
-  aiLv3WorkerPool.forEach(function(slot){
+  aiLv2WorkerPool.forEach(function(slot){
     if(slot.request!==session.id)return;
     slot.worker.terminate();
     slot.worker=null;slot.request=null;
@@ -5665,7 +5994,7 @@ function aiLv3ParallelStop(session){
 }
 
 
-function aiLv3ParallelBest(session,ranked,preferred){
+function aiLv2ParallelBest(session,ranked,preferred){
   if(session.forecast){
     var planned=ranked.find(function(m){return m.edge.key===session.forecast.key;});
     if(planned)return {move:planned,line:session.forecast.forecastLine,plies:session.forecast.plies};
@@ -5689,10 +6018,9 @@ function aiLv3ParallelBest(session,ranked,preferred){
   return chosen;
 }
 
-var aiLv4Line=null;
-var aiLv4Followups=null;
+var aiLv3Memories=[];
 
-function aiLv4RecordFollowup(archive,prefix,key,count,total){
+function aiLv3RecordFollowup(archive,prefix,key,count,total){
   var moves=archive.get(prefix);
   if(!moves){
     if(archive.size>=320)return;
@@ -5703,17 +6031,17 @@ function aiLv4RecordFollowup(archive,prefix,key,count,total){
   moves.set(key,result);
 }
 
-function aiLv4StoredMoves(ranked){
-  if(!aiLv4Followups||aiLv4Followups.seed!==seed||fci-aiLv4Followups.turn!==numP)return [];
-  var played=history.slice(aiLv4Followups.turn).map(function(move){return move.key;});
-  var exact=aiLv4Followups.lines.get(played.join(";"));
+function aiLv3StoredMoves(ranked,aiLv3Followups){
+  if(!aiLv3Followups||aiLv3Followups.seed!==seed||fci-aiLv3Followups.turn!==numP)return [];
+  var played=history.slice(aiLv3Followups.turn).map(function(move){return move.key;});
+  var exact=aiLv3Followups.lines.get(played.join(";"));
   var byKey=new Map(ranked.map(function(move){return [move.edge.key,move];}));
   var reused=Array.from(exact||[]).filter(function(entry){return byKey.has(entry[0]);})
     .sort(function(a,b){return b[1].total/(b[1].count+2)-a[1].total/(a[1].count+2);})
     .slice(0,4).map(function(entry){return byKey.get(entry[0]);});
   if(reused.length)return reused;
   var close=new Map();
-  aiLv4Followups.lines.forEach(function(moves,prefix){
+  aiLv3Followups.lines.forEach(function(moves,prefix){
     var earlier=prefix.split(";");
     if(earlier.length!==played.length||earlier[0]!==played[0])return;
     var differences=earlier.reduce(function(total,key,index){return total+Number(key!==played[index]);},0);
@@ -5729,7 +6057,7 @@ function aiLv4StoredMoves(ranked){
     .slice(0,2).map(function(entry){return byKey.get(entry[0]);});
 }
 
-function aiLv4CompactCashouts(ranked,closures,actor,players,deadline){
+function aiLv3CompactCashouts(ranked,closures,actor,players,deadline){
   if(!closures||!closures.length||players.some(function(p){return scores[p]>=winTarget;}))return;
   var rivals=players.filter(function(p){return p!==actor;});
   var zero=[0,0,0,0,0,0],cuts=new Map(),banks=[];
@@ -5767,13 +6095,13 @@ function aiLv4CompactCashouts(ranked,closures,actor,players,deadline){
     var now=margin(own),gateRisk=0,cutRisk=0;
     function exposure(rival,gain,total){
       var loss=Math.max(0,now-margin(total));
-      var incentive=aiLv3Standing(rival,zero,gain,players,false)-aiLv3Standing(rival,zero,zero,players,false);
+      var incentive=aiLv2Standing(rival,zero,gain,players,false)-aiLv2Standing(rival,zero,zero,players,false);
       var weight=incentive>0?1:gain.some(function(x){return x>0;})?0.3:initial>=0?0.6:0.38;
       var seats=(turnOrder.indexOf(rival)-fci%numP+numP)%numP;
       return loss*weight/(1+0.09*(seats-1));
     }
     rivals.forEach(function(p){
-      if(!aiLv4SharedCloser(bank.inspection.regions,p,actor,players))return;
+      if(!aiLv3SharedCloser(bank.inspection.regions,p,actor,players))return;
       var pay=bank.payouts.get(p);
       gateRisk=Math.max(gateRisk,exposure(p,pay,pay));
     });
@@ -5785,7 +6113,7 @@ function aiLv4CompactCashouts(ranked,closures,actor,players,deadline){
       var cut=examine(key);
       if(!cut)continue;
       rivals.forEach(function(p){
-        if(!aiLv4SharedCloser(cut.regions,p,actor,players))return;
+        if(!aiLv3SharedCloser(cut.regions,p,actor,players))return;
         var paid=cut.pay.get(p),total=paid.slice(),parts=aiCutPen(pen,key,p);
         var remaining=parts.find(function(part){return part.gaps.length;});
         var endsBeforeRed=turnOrder.indexOf(p)>fci%numP&&players.some(function(i){return scores[i]+paid[i]>=winTarget;});
@@ -5809,7 +6137,7 @@ function aiLv4CompactCashouts(ranked,closures,actor,players,deadline){
       var claimed=footprint(outer),swallowed=true;
       for(var tile of tiles)if(!claimed.has(tile)){swallowed=false;break;}
       if(swallowed)rivals.forEach(function(p){
-        if(!aiLv4SharedCloser(outer.inspection.regions,p,actor,players))return;
+        if(!aiLv3SharedCloser(outer.inspection.regions,p,actor,players))return;
         var pay=outer.payouts.get(p);
         cutRisk=Math.max(cutRisk,exposure(p,pay,pay));
       });
@@ -5843,10 +6171,10 @@ function aiLv4CompactCashouts(ranked,closures,actor,players,deadline){
 
 // Evaluate the final reply on the updated board. The wider interval keeps
 // every eligible reply. The narrower one covers the deterministic settled
-// Lv.3 choice and its timeout fallback.
-function aiLv4LastSeatResult(observer,players,bound){
+// Lv.2 choice and its timeout fallback.
+function aiLv3LastSeatResult(observer,players,bound){
   var last=curP(),zero=[0,0,0,0,0,0];
-  if(!isLv3AI(last))return null;
+  if(!isLv2AI(last))return null;
   var frontier=aiFrontier(bound);
   function margin(move){
     var gain=move.payouts?move.payouts.get(last):zero,high=-Infinity;
@@ -5863,15 +6191,15 @@ function aiLv4LastSeatResult(observer,players,bound){
     low=Math.min(low,value);high=Math.max(high,value);
   });
   var band={min:low,max:high};
-  if(isLv4AI(last))return band;
-  // On a settled last turn Lv.3 skips its live plan and parallel search.
+  if(isLv3AI(last))return band;
+  // On a settled last turn Lv.2 skips its live plan and parallel search.
   // Its normal choice is the first legal move at the best terminal rank.
   // Sorting precedes the common-wall filter in the live picker; this also
   // preserves the nearest-edge tie break in a disconnected position.
   var fallback=legal[0];
   frontier.moves.forEach(function(move){
     var gain=move.payouts?move.payouts.get(last):zero;
-    move.rating=aiLv3Standing(last,gain,zero,players,true);
+    move.rating=aiLv2Standing(last,gain,zero,players,true);
   });
   frontier.moves.sort(function(a,b){return b.rating-a.rating;});
   var choices=aiSharedCandidates(frontier,last);
@@ -5883,15 +6211,15 @@ function aiLv4LastSeatResult(observer,players,bound){
   return band;
 }
 
-function aiLv4AuditPenultimate(moves,actor,players,bound){
+function aiLv3AuditPenultimate(moves,actor,players,bound){
   var last=turnOrder[numP-1];
-  if(fci%numP!==numP-2||!isLv3AI(last)||isLv4AI(last))return;
+  if(fci%numP!==numP-2||!isLv2AI(last)||isLv3AI(last))return;
   var zero=[0,0,0,0,0,0];
   for(var i=0;i<moves.length&&performance.now()<bound;i++){
     var move=moves[i],gain=move.payouts?move.payouts.get(actor):zero;
     if(!players.some(function(p){return scores[p]+gain[p]>=winTarget;}))continue;
     try{
-      var band=withAiMove(move,function(){return aiLv4LastSeatResult(actor,players,bound);});
+      var band=withAiMove(move,function(){return aiLv3LastSeatResult(actor,players,bound);});
       if(!band)continue;
       move.lastSeatFinish=band;
       if(band.min>0)return;
@@ -5902,7 +6230,7 @@ function aiLv4AuditPenultimate(moves,actor,players,bound){
   }
 }
 
-function aiLv4AuditFirstCapture(ranked,actor,players,deadline){
+function aiLv3AuditFirstCapture(ranked,actor,players,deadline){
   var rivals=players.filter(function(p){return p!==actor;});
   var zero=[0,0,0,0,0,0];
   function margin(gain){
@@ -5919,7 +6247,7 @@ function aiLv4AuditFirstCapture(ranked,actor,players,deadline){
         // Endings are handled by the full-round solver. Evaluate only positions
         // in which the next rival can still pursue an ordinary capture.
         if(gameOver||players.some(function(p){return scores[p]>=winTarget;}))return null;
-        var rival=curP(),stand=aiLv3Standing(rival,zero,zero,players,false);
+        var rival=curP(),stand=aiLv2Standing(rival,zero,zero,players,false);
         var frontier=aiFrontier(deadline),options=[],base=margin(zero);
         var legal=new Set(aiSharedCandidates(frontier,rival));
         for(var reply of frontier.closing){
@@ -5927,7 +6255,7 @@ function aiLv4AuditFirstCapture(ranked,actor,players,deadline){
           if(!legal.has(reply)||!reply.inspection.regions.length)continue;
           var gain=aiPayouts(reply.inspection.regions,players,rival).get(rival);
           if(!gain[rival])continue;
-          var incentive=aiLv3Standing(rival,zero,gain,players,false)-stand;
+          var incentive=aiLv2Standing(rival,zero,gain,players,false)-stand;
           if(incentive>0)options.push({incentive:incentive,margin:margin(gain),edge:reply.edge.key});
         }
         options.sort(function(a,b){return b.incentive-a.incentive||a.margin-b.margin;});
@@ -5963,7 +6291,7 @@ function aiLv4AuditFirstCapture(ranked,actor,players,deadline){
 
 // Compare scoring claims in seat order. A rival that closes a pen can pay
 // a different seat; a later seat may still beat the player who crossed ten.
-function aiLv4ClaimLine(root,red,players,bound,stressPeerAid){
+function aiLv3ClaimLine(root,red,players,bound,stressPeerAid){
   var zero=[0,0,0,0,0,0],line=[],crossed=null,hasPeerAid=false,usedPeerAid=false;
   function difference(seat,gain){
     var highest=-Infinity;
@@ -5980,27 +6308,27 @@ function aiLv4ClaimLine(root,red,players,bound,stressPeerAid){
     var seat=curP(),last=fci%numP===numP-1;
     var frontier=aiFrontier(bound);
     aiClosingOptions(frontier,players,seat);
-    if(aiIsIndependentLv3(seat)&&!settled&&frontier.moves.length<=AI_FRONTIER_LIMIT){
+    if(aiIsIndependentLv2(seat)&&!settled&&frontier.moves.length<=AI_FRONTIER_LIMIT){
       frontier.independentPens=aiOpenPens(frontier,players,bound);
     }
     var legal=aiSharedCandidates(frontier,seat);
     if(!legal.length)return null;
-    // A settled final Lv.3 chooses the first legal move with its best terminal
+    // A settled final Lv.2 chooses the first legal move with its best terminal
     // rank, retaining frontier order among equal options just like the picker.
     var choice=null,best=-Infinity,aid=null,aidSwing=0;
     for(var move of legal){
       var gain=move.payouts?move.payouts.get(seat):zero;
-      var value=aiLv3Standing(seat,gain,zero,players,last);
+      var value=aiLv2Standing(seat,gain,zero,players,last);
       if(!(last&&settled)){
         // Compare the acting seat's own points and rank. A shared enclosure
         // that helps the stronger beneficiary is less attractive to its closer.
         value+=0.24*Math.max(-6,Math.min(6,difference(seat,gain)))+0.16*gain[seat];
         if(!move.payouts)value+=0.0001*(move.ownEnds||0);
       }
-      // Passing the independent peer filter means the acting Lv.3 has a
+      // Passing the independent peer filter means the acting Lv.2 has a
       // documented self-interest exception for this otherwise unpaid move.
       // Keep one such plausible denial even if its own immediate score is zero.
-      if(!usedPeerAid&&aiIsIndependentLv3(seat)&&!gain[seat]&&aiLv3PaysPeer(seat,gain,players)){
+      if(!usedPeerAid&&aiIsIndependentLv2(seat)&&!gain[seat]&&aiLv2PaysPeer(seat,gain,players)){
         var swing=difference(red,zero)-difference(red,gain);
         if(swing>=3&&swing>aidSwing){aid=move;aidSwing=swing;}
       }
@@ -6018,11 +6346,11 @@ function aiLv4ClaimLine(root,red,players,bound,stressPeerAid){
 }
 
 // Preserve the main line if the shared-payout alternative exceeds its slice.
-function aiLv4InspectClaim(move,actor,players,bound){
-  var result=aiLv4ClaimLine(move,actor,players,bound);
+function aiLv3InspectClaim(move,actor,players,bound){
+  var result=aiLv3ClaimLine(move,actor,players,bound);
   if(!result||!result.hasPeerAid)return result;
   try{
-    var other=aiLv4ClaimLine(move,actor,players,bound,true);
+    var other=aiLv3ClaimLine(move,actor,players,bound,true);
     if(other&&other.usedPeerAid){
       function score(r){
         return (r.terminal?20*Math.sign(r.margin):0)+Math.max(-8,Math.min(8,r.margin));
@@ -6035,7 +6363,7 @@ function aiLv4InspectClaim(move,actor,players,bound){
   return result;
 }
 
-function aiLv4AuditClaims(ranked,actor,players,bound,closures){
+function aiLv3AuditClaims(ranked,actor,players,bound,closures){
   var zero=[0,0,0,0,0,0],current=Math.max.apply(null,players.map(function(p){return scores[p];}));
   if(!ranked.length)return;
   // A low current score can conceal a near-winning shared pen. Count the
@@ -6043,7 +6371,7 @@ function aiLv4AuditClaims(ranked,actor,players,bound,closures){
   if(current<winTarget-4&&!(closures||ranked).some(function(move){
     if(!move.payouts)return false;
     return players.some(function(closer){
-      if(closer===actor||!aiLv4SharedCloser(move.inspection.regions,closer,actor,players))return false;
+      if(closer===actor||!aiLv3SharedCloser(move.inspection.regions,closer,actor,players))return false;
       var gain=move.payouts.get(closer);
       return players.some(function(p){return p!==actor&&gain[p]>=3&&scores[p]+gain[p]>=winTarget-2;});
     });
@@ -6068,7 +6396,7 @@ function aiLv4AuditClaims(ranked,actor,players,bound,closures){
   var results=[];
   for(var move of candidates){
     try{
-      var result=aiLv4InspectClaim(move,actor,players,bound);
+      var result=aiLv3InspectClaim(move,actor,players,bound);
       if(result){move.finishAudit=result;results.push(move);}
     }catch(error){if(error!==AI_TIME_UP)throw error;break;}
   }
@@ -6104,7 +6432,7 @@ function aiLv4AuditClaims(ranked,actor,players,bound,closures){
   ranked.sort(function(a,b){return b.rating-a.rating;});
 }
 
-function aiLv4AvoidEndingBehind(ranked,actor,players){
+function aiLv3AvoidEndingBehind(ranked,actor,players){
   if(players.some(function(p){return scores[p]>=winTarget;}))return ranked;
   var safer=ranked.filter(function(move){
     if(!move.payouts||move.lastSeatFinish&&move.lastSeatFinish.max>0)return true;
@@ -6117,7 +6445,7 @@ function aiLv4AvoidEndingBehind(ranked,actor,players){
   return safer.length?safer:ranked;
 }
 
-function aiLv4ScreenFinishes(ranked,allMoves,actor,players,deadline){
+function aiLv3ScreenFinishes(ranked,allMoves,actor,players,deadline){
   var threats=[],swings=[];
   var initial=scores.slice();
   function imminent(player,gain){
@@ -6136,11 +6464,11 @@ function aiLv4ScreenFinishes(ranked,allMoves,actor,players,deadline){
   allMoves.forEach(function(move){
     if(!move.payouts)return;
     players.forEach(function(closer){
-      if(closer===actor||!aiLv4SharedCloser(move.inspection.regions,closer,actor,players))return;
+      if(closer===actor||!aiLv3SharedCloser(move.inspection.regions,closer,actor,players))return;
       if(players.some(function(p){return scores[p]>=winTarget;})&&
          !turnOrder.slice(fci%numP+1,numP).includes(closer))return;
       var gain=move.payouts.get(closer);
-      if(aiLv4SettledPeerGift(closer,gain,players))return;
+      if(aiLv3SettledPeerGift(closer,gain,players))return;
       if(gain[closer]>0)players.forEach(function(p){
         if(p!==actor&&gain[p]>0&&imminent(p,gain))threats.push({move:move,closer:closer,player:p,points:gain[p]});
       });
@@ -6177,8 +6505,8 @@ function aiLv4ScreenFinishes(ranked,allMoves,actor,players,deadline){
           var inspect=fences[e.key]||isInsideCompleted(e)?null:inspectFence(e);
           available=inspect&&!inspect.reason&&inspect.regions.length?aiPayouts(inspect.regions,players,curP()):null;
           if(available)players.forEach(function(p){
-            if(!aiLv4SharedCloser(inspect.regions,p,curP(),players)||
-                aiLv4SettledPeerGift(p,available.get(p),players))available.set(p,zero);
+            if(!aiLv3SharedCloser(inspect.regions,p,curP(),players)||
+                aiLv3SettledPeerGift(p,available.get(p),players))available.set(p,zero);
           });
           gainsByEdge.set(e.key,available);
         }
@@ -6203,7 +6531,7 @@ function aiLv4ScreenFinishes(ranked,allMoves,actor,players,deadline){
   }
 }
 
-function aiLv4KeepCounterplay(candidates,ranked,actor,players){
+function aiLv3KeepCounterplay(candidates,ranked,actor,players){
   if(!candidates.length)return ranked;
   var selected=new Set(candidates),rivals=players.filter(function(p){return p!==actor;});
   var high=Math.max.apply(null,rivals.map(function(p){return scores[p];}));
@@ -6221,7 +6549,7 @@ function aiLv4KeepCounterplay(candidates,ranked,actor,players){
   return ranked.filter(function(move){return selected.has(move);});
 }
 
-function aiLv4AllianceExposure(ranked,actor,players){
+function aiLv3AllianceExposure(ranked,actor,players){
   var closures=ranked.filter(function(move){return move.payouts;});
   var closureTiles=new Map(closures.map(function(move){return [move,aiPayoutTiles(move.inspection.regions)];}));
   closures.forEach(function(move){
@@ -6238,7 +6566,7 @@ function aiLv4AllianceExposure(ranked,actor,players){
         if(other===move||move.inside.has(other.edge.key)||other.inside.has(move.edge.key))return;
         var reward=other.payouts.get(ally);
         if(!reward[ally]||score+reward[ally]<=own+reward[actor]||
-           ending&&ally===turnOrder[numP-1]&&aiLv3PaysPeer(ally,reward,players))return;
+           ending&&ally===turnOrder[numP-1]&&aiLv2PaysPeer(ally,reward,players))return;
         var solo=other.inspection.regions.some(function(region){
           var walls=region.analysis.colors;
           return walls[ally]>=3&&players.every(function(p){return p===ally||walls[p]===Number(p===actor);});
@@ -6253,7 +6581,7 @@ function aiLv4AllianceExposure(ranked,actor,players){
   });
 }
 
-function aiLv4FirstReplies(row){
+function aiLv3FirstReplies(row){
   var moves=new Map();
   if(!row||!row.replyGroups)return moves;
   row.replyGroups.forEach(function(group,sequence){
@@ -6266,7 +6594,7 @@ function aiLv4FirstReplies(row){
   return moves;
 }
 
-function aiLv4RoundSummary(row){
+function aiLv3RoundSummary(row){
   if(!row||!row.cycles||!row.cycles.size)return null;
   var margins=Array.from(row.cycles.values()).sort(function(a,b){return a-b;});
   var sum=0,ahead=0;
@@ -6285,7 +6613,7 @@ function aiLv4RoundSummary(row){
 
 // Replay the same adverse opponent sequences on red's actual finalists. A
 // missing line supplies no credit. Earlier simulations nominate the replies.
-function aiLv4AvoidLateCashout(session,chosen,options,actor,players,bound){
+function aiLv3AvoidLateCashout(session,chosen,options,actor,players,bound){
   var threat=(session.stats.get(chosen.move.edge.key)||{}).lateCashout;
   var rivals=players.filter(function(p){return p!==actor;});
   if(!threat||scores[actor]<=Math.max.apply(null,rivals.map(function(p){return scores[p];})))return chosen;
@@ -6333,7 +6661,7 @@ function aiLv4AvoidLateCashout(session,chosen,options,actor,players,bound){
   return chosen;
 }
 
-function aiLv4CompareCoalition(session,chosen,options,actor,players,bound){
+function aiLv3CompareCoalition(session,chosen,options,actor,players,bound){
   var incumbent=chosen,opponents=players.filter(function(p){return p!==actor;});
   var zero=[0,0,0,0,0,0];
   var witnesses=Array.from(session.stats.values()).map(function(row){return row.coalitionReply;})
@@ -6425,10 +6753,10 @@ function aiLv4CompareCoalition(session,chosen,options,actor,players,bound){
   return chosen;
 }
 
-var LV4_REPLY_CALIBRATION={"checkedThrough":680,"trainedThrough":570,"weights":[[0.347754,0.020503,-0.014637,0.068463,-0.455734,-0.403335,-0.101398,-0.257581,-0.087961,0.312962],[-0.884724,-0.055536,0.040607,-0.09075,-0.028094,-0.014149,-0.087873,0.036077,0.217659,-0.0977],[0.53697,0.035033,-0.02597,0.022288,0.483829,0.417484,0.189271,0.221504,-0.129698,-0.215262]]};
+var LV3_REPLY_CALIBRATION={"checkedThrough":680,"trainedThrough":570,"weights":[[0.347754,0.020503,-0.014637,0.068463,-0.455734,-0.403335,-0.101398,-0.257581,-0.087961,0.312962],[-0.884724,-0.055536,0.040607,-0.09075,-0.028094,-0.014149,-0.087873,0.036077,0.217659,-0.0977],[0.53697,0.035033,-0.02597,0.022288,0.483829,0.417484,0.189271,0.221504,-0.129698,-0.215262]]};
 
 // Rebuild each rival's ranking on the changed board. Outside a settled last
-// seat these are short policy forecasts. The full game still uses normal Lv.3.
+// seat these are short policy forecasts. The full game still uses normal Lv.2.
 // Price only the immediately acting seat's self-interested scoring reply.
 // Count every equally attractive legal offer, including declining to pay red.
 // Later receipts remain in the forecast for diagnosis, not as extra root credit.
@@ -6438,8 +6766,8 @@ function aiRedSupportedShare(choice, moves, seat, red, players) {
   if (!gain[red]) return 0;
   var last = fci % numP === numP - 1;
   var settles = last && players.some(function(p){return scores[p] + gain[p] >= winTarget;});
-  var utility = aiLv3Standing(seat,gain,zero,players,last);
-  var quiet = aiLv3Standing(seat,zero,zero,players,last);
+  var utility = aiLv2Standing(seat,gain,zero,players,last);
+  var quiet = aiLv2Standing(seat,zero,zero,players,last);
   // An opening or denial that gives the closer no immediate score can still
   // occur in real play. Only a provably better terminal rank justifies
   // pricing one of these unpaid choices as income for red.
@@ -6447,7 +6775,7 @@ function aiRedSupportedShare(choice, moves, seat, red, players) {
   var floor = gain[red];
   for (var m of moves) {
     var other = m.payouts ? m.payouts.get(seat) : zero;
-    if (aiLv3Standing(seat,other,zero,players,last) >= utility - 0.15) {
+    if (aiLv2Standing(seat,other,zero,players,last) >= utility - 0.15) {
       floor = Math.min(floor,other[red]);
       if (floor <= 0) return 0;
     }
@@ -6513,10 +6841,10 @@ function aiRedPayoutLine(root, red, players, bound, varyReply) {
       }) || options.find(function(m) { return m !== choice && m.rating >= ceiling - 0.55; });
       if (other) { choice = other; alternateChoice = other; }
     }
-    if (aiIsIndependentLv3(seat)) {
+    if (aiIsIndependentLv2(seat)) {
       // Apply the live policy's final review on the altered board; an initial
       // frontier filter alone does not verify every peer's future opportunity.
-      var verified = aiLv3VerifiedChoice(choice, options, seat, players, bound, node.peerPlans);
+      var verified = aiLv2VerifiedChoice(choice, options, seat, players, bound, node.peerPlans);
       aiCheckTime(bound);
       if (!verified.move) return null;
       choice = verified.move;
@@ -6540,7 +6868,7 @@ function aiRedPayoutLine(root, red, players, bound, varyReply) {
 // A greedy closure, a ranked reply and a competitive alternative answer
 // different questions. Keep the adverse evidence even when red is ahead.
 function aiRedReviewMove(move, red, players, bound) {
-  if (!move.finishAudit) move.finishAudit = aiLv4InspectClaim(move, red, players, bound);
+  if (!move.finishAudit) move.finishAudit = aiLv3InspectClaim(move, red, players, bound);
   if (move.payoutForecast) return;
   var normal = aiRedPayoutLine(move, red, players, bound, false);
   if (!normal) return;
@@ -6579,7 +6907,7 @@ function aiRedReviewMove(move, red, players, bound) {
 }
 
 function aiRedPayoutAudit(ranked, red, players, bound) {
-  if (!aiRedFeedbackActive() || !isLv4AI(red) || !ranked.length) return;
+  if (!aiRedFeedbackActive() || !isLv3AI(red) || !ranked.length) return;
   var high = Math.max.apply(null,players.map(function(p){return scores[p];}));
   if (high >= winTarget || high < winTarget - 6 && !ranked.some(function(m){
     return m.unansweredRivalPen || m.reusedPoints >= 4;
@@ -6638,13 +6966,13 @@ function aiRedEscape(chosen, options, stats) {
   var losing = audit && audit.terminal && audit.margin < 0 || forecast && forecast.loss;
   var danger = move.unansweredRivalPen || move.advancedRivalPen || move.openRivalWindow;
   if (!losing && !danger) return chosen;
-  var current = aiLv4RoundSummary(stats.get(move.edge.key));
+  var current = aiLv3RoundSummary(stats.get(move.edge.key));
   var best = null, high = -Infinity;
   for (var other of options) {
     if (other === chosen || other.outcomeClass !== 2) continue;
     var alt = other.move, probe = alt.finishAudit, pay = alt.payoutForecast;
     if (!probe || probe.aidUnchecked || !pay || pay.exposed || probe.terminal && probe.margin <= 0) continue;
-    var cycle = aiLv4RoundSummary(stats.get(alt.edge.key));
+    var cycle = aiLv3RoundSummary(stats.get(alt.edge.key));
     if (!cycle || !cycle.count) continue;
     var wins = probe.terminal && probe.margin > 0 && pay.win;
     var floor = Math.min(probe.margin, pay.supportedMargin, cycle.lower);
@@ -6669,9 +6997,9 @@ function aiRedEscape(chosen, options, stats) {
   return best;
 }
 
-function aiRedFeedbackActive(){return numP===4&&numAI===4&&winTarget===10&&!advMode&&turnOrder.slice(0,numP).filter(aiIsIndependentLv3).length===3;}
+function aiRedFeedbackActive(){return numP===4&&numAI===4&&winTarget===10&&!advMode&&turnOrder.slice(0,numP).some(isLv3AI)&&turnOrder.slice(0,numP).filter(aiIsIndependentLv2).length===3;}
 
-var LV4_RESELECTED_COMPARISON={"schema":1,"checkedThrough":680,"trainedThrough":640,"weights":[0.66466,0.71471,0.39708,0.00918,0.11001,0.1577],"review":{"training":{"maps":49,"pairs":117,"loss":0.24869,"agreement":0.90646},"holdout":{"maps":8,"pairs":20,"loss":0.25239,"agreement":0.91667},"incumbent":{"maps":8,"pairs":20,"loss":0.24748,"agreement":0.91667},"accepted":false}};
+var LV3_RESELECTED_COMPARISON={"schema":1,"checkedThrough":680,"trainedThrough":640,"weights":[0.66466,0.71471,0.39708,0.00918,0.11001,0.1577],"review":{"training":{"maps":49,"pairs":117,"loss":0.24869,"agreement":0.90646},"holdout":{"maps":8,"pairs":20,"loss":0.25239,"agreement":0.91667},"incumbent":{"maps":8,"pairs":20,"loss":0.24748,"agreement":0.91667},"accepted":false}};
 function aiRedComparisonFeatures(cycle, before, gain, red, remaining) {
   const rivals = before.map((_, seat) => seat).filter(seat => seat !== red);
   const rival = Math.max(...rivals.map(seat => before[seat]));
@@ -6757,7 +7085,7 @@ function aiRedMatchedReply(chosen, options, stats) {
   return best;
 }
 
-function aiLv4Select(session,ranked,preferred,pace,lv3Reference,actor,players,matchDeadline){
+function aiLv3Select(session,ranked,preferred,pace,lv2Reference,actor,players,matchDeadline){
   var useReplyFeedback=aiRedFeedbackActive();
   var lookup=new Map(ranked.map(function(m){return [m.edge.key,m];}));
   var chosen=null,max=-Infinity,zero=[0,0,0,0,0,0];
@@ -6770,7 +7098,7 @@ function aiLv4Select(session,ranked,preferred,pace,lv3Reference,actor,players,ma
   var finalists=[];
   session.stats.forEach(function(row,key){
     var move=lookup.get(key);
-    var cycle=aiLv4RoundSummary(row),band=move&&move.lastSeatFinish||row.finalBand;
+    var cycle=aiLv3RoundSummary(row),band=move&&move.lastSeatFinish||row.finalBand;
     if(!move||!cycle&&!band&&!row.rivalCashout&&!row.lateCashout&&!row.values.length&&!Number.isFinite(row.immediate))return;
     var values=row.values.length?row.values.slice().sort(function(a,b){return a-b;}):[row.immediate||0];
     var sum=values.reduce(function(total,x){return total+x;},0);
@@ -6783,7 +7111,7 @@ function aiLv4Select(session,ranked,preferred,pace,lv3Reference,actor,players,ma
     if(width>0&&(!row.checked||failures>0)){
       var uniqueWins=0,uniqueRisk=0;
       row.replyGroups.forEach(function(group){uniqueWins+=group.wins/group.tests;uniqueRisk+=group.failed/group.tests;});
-      var firsts=aiLv4FirstReplies(row),firstWins=0,firstRisk=0;
+      var firsts=aiLv3FirstReplies(row),firstWins=0,firstRisk=0;
       firsts.forEach(function(reply){firstWins+=reply.wins/reply.tests;firstRisk+=reply.failed/reply.tests;});
       var firstWeight=firsts.size?0.27:0;
       confidence=0.39*confidence+(0.61-firstWeight)*(uniqueWins+0.32)/(width+1.65)+
@@ -6792,7 +7120,7 @@ function aiLv4Select(session,ranked,preferred,pace,lv3Reference,actor,players,ma
         firstWeight*(firstRisk+0.27)/(firsts.size+1.15);
     }
     var near=Number.isFinite(row.immediate)?Math.max(-14,Math.min(14,row.immediate)):0;
-    var stability=Math.max(0.18,Math.min(0.37,0.24+(LV4_SCORING.risk-1.45)*0.2));
+    var stability=Math.max(0.18,Math.min(0.37,0.24+(LV3_SCORING.risk-1.45)*0.2));
     stability*=1-0.6*chase;
     var merit=(0.64-stability-0.1*chase)*(sum/values.length)+stability*stable+0.15*near+
       (13+12*chase)*confidence-(7-2.8*chase)*risk;
@@ -6806,14 +7134,14 @@ function aiLv4Select(session,ranked,preferred,pace,lv3Reference,actor,players,ma
       merit-=Math.max(0,5-4*confidence);
     }
     var raisesRivalLead=newHigh-rivalScore;
-    if(risk<0.74)merit+=Math.max(0,useful-raisesRivalLead)*(0.38+0.37*LV4_SCORING.capture);
+    if(risk<0.74)merit+=Math.max(0,useful-raisesRivalLead)*(0.38+0.37*LV3_SCORING.capture);
     var compactGain=Math.min(3,gain[actor],move.smallPoints||0),marginAfter=scores[actor]+gain[actor]-newHigh;
     if(risk<0.62&&near>=-10)merit+=0.95*(move.compactCutLoss||0)+0.72*(move.compactReserve||0);
     if(compactGain&&risk<0.58&&near>=-10&&(marginAfter>0||gain[actor]>raisesRivalLead)){
       merit+=compactGain*(marginAfter>0?0.84:0.5);
     }
     var donation=Math.max(0,raisesRivalLead-gain[actor]);
-    if(!row.checked)merit-=donation*(gain[actor]===0?0.77+0.52*LV4_SCORING.gift:0.6);
+    if(!row.checked)merit-=donation*(gain[actor]===0?0.77+0.52*LV3_SCORING.gift:0.6);
     if(!row.checked&&current<winTarget)merit-=0.88*(move.allianceExposure||0);
     merit+=Math.max(-6,Math.min(0,move.rating-leadRating))*(0.19+0.78/(3+values.length));
     merit+=0.72*(move.closingPrice||0)+0.48*Math.min(4,move.netCut||0)+0.82*(move.sharedPairBlock||0)-1.32*(move.opensRivalShare||0);
@@ -6844,7 +7172,7 @@ function aiLv4Select(session,ranked,preferred,pace,lv3Reference,actor,players,ma
     if(row.checked)merit+=failures>0?1.7:3.4;
     if(move===preferred)merit+=0.47;
     if(move===pace&&risk<0.4)merit+=1.12;
-    if(move===lv3Reference&&risk<0.61&&near>=-10)merit+=width<6?2.18:0.72;
+    if(move===lv2Reference&&risk<0.61&&near>=-10)merit+=width<6?2.18:0.72;
     if(values.length<3&&!row.checked)merit-=1.65;
     // The next red turn is evaluated against the strongest rival, whoever
     // that becomes after passive payouts. Longer simulations break close calls.
@@ -6915,8 +7243,8 @@ function aiLv4Select(session,ranked,preferred,pace,lv3Reference,actor,players,ma
     if(move.firstCaptureRegret&&!(band&&band.min>0)){
       merit-=3.6*move.firstCaptureRegret;
     }
-    if(useReplyFeedback&&outcomeClass===2&&cycle)merit+=aiRedComparisonCredit(LV4_RESELECTED_COMPARISON.weights,cycle,scores.slice(0,numP),gain,actor,numP-1-fci%numP);
-    if(useReplyFeedback&&outcomeClass===2)merit+=aiRedOutcomeCredit(LV4_REPLY_CALIBRATION,initialMargin,current,numP-1-fci%numP,cycle);
+    if(useReplyFeedback&&outcomeClass===2&&cycle)merit+=aiRedComparisonCredit(LV3_RESELECTED_COMPARISON.weights,cycle,scores.slice(0,numP),gain,actor,numP-1-fci%numP);
+    if(useReplyFeedback&&outcomeClass===2)merit+=aiRedOutcomeCredit(LV3_REPLY_CALIBRATION,initialMargin,current,numP-1-fci%numP,cycle);
     var option={move:move,line:row.forecastLine||null,samples:values.length,merit:merit,
       confidence:confidence,replyGroups:width,outcomeClass:outcomeClass};
     if(matchDeadline)finalists.push(option);
@@ -6935,9 +7263,9 @@ function aiLv4Select(session,ranked,preferred,pace,lv3Reference,actor,players,ma
       return own>=winTarget&&own===high;
     });
     if(guaranteedDraw&&guaranteedDraw!==chosen.move){
-      var row=session.stats.get(chosen.move.edge.key),cycle=aiLv4RoundSummary(row);
+      var row=session.stats.get(chosen.move.edge.key),cycle=aiLv3RoundSummary(row);
       var credibleWin=finalists.some(function(option){
-        var probe=session.stats.get(option.move.edge.key),outcomes=aiLv4RoundSummary(probe);
+        var probe=session.stats.get(option.move.edge.key),outcomes=aiLv3RoundSummary(probe);
         return outcomes&&(outcomes.terminalWins>0||outcomes.count>=3&&outcomes.lead>=0.25)||
           option.move.finishAudit&&option.move.finishAudit.terminal&&option.move.finishAudit.margin>0;
       });
@@ -6949,9 +7277,9 @@ function aiLv4Select(session,ranked,preferred,pace,lv3Reference,actor,players,ma
   }
   if(chosen&&bestClass===2&&matchDeadline&&performance.now()<matchDeadline){
     if(useReplyFeedback&&current>=winTarget-5)chosen=aiRedMatchedReply(chosen,finalists,session.stats);
-    var compared=aiLv4AvoidLateCashout(session,chosen,finalists,actor,players,Math.min(matchDeadline,performance.now()+85));
+    var compared=aiLv3AvoidLateCashout(session,chosen,finalists,actor,players,Math.min(matchDeadline,performance.now()+85));
     if(compared!==chosen)chosen=compared;
-    else chosen=aiLv4CompareCoalition(session,chosen,finalists,actor,players,matchDeadline);
+    else chosen=aiLv3CompareCoalition(session,chosen,finalists,actor,players,matchDeadline);
   }
   if (useReplyFeedback && matchDeadline && current < winTarget) {
     return aiRedEscape(chosen,finalists,session.stats);
@@ -6961,11 +7289,11 @@ function aiLv4Select(session,ranked,preferred,pace,lv3Reference,actor,players,ma
 
 // Store the alternatives as they looked before anyone responded. The game
 // log can then distinguish observed payouts from counterfactual estimates.
-function aiLv4DecisionAlternatives(stats,ranked,chosen){
+function aiLv3DecisionAlternatives(stats,ranked,chosen){
   var byKey=new Map(ranked.map(function(move){return [move.edge.key,move];}));
   var options=[];
   stats.forEach(function(row,key){
-    var move=byKey.get(key),cycle=aiLv4RoundSummary(row);
+    var move=byKey.get(key),cycle=aiLv3RoundSummary(row);
     if(!move||!cycle)return;
     options.push({edge:key,mean:Math.round(100*cycle.mean)/100,lower:cycle.lower,
       sequences:cycle.count,taken:key===chosen.edge.key});
@@ -6977,7 +7305,7 @@ function aiLv4DecisionAlternatives(stats,ranked,chosen){
   return options.slice(0,4);
 }
 
-function aiLv4CriticalDecisions(actor,players,moves,finalScores){
+function aiLv3CriticalDecisions(actor,players,moves,finalScores){
   var rivals=players.filter(function(p){return p!==actor;});
   function gap(s){return s[actor]-Math.max.apply(null,rivals.map(function(p){return s[p];}));}
   if(!rivals.length||gap(finalScores)>0)return [];
@@ -7005,13 +7333,15 @@ function aiLv4CriticalDecisions(actor,players,moves,finalScores){
   return decisions.slice(0,3);
 }
 
-async function aiLv4Move(){
+async function aiLv3Move(){
   var actor=curP(),turn=fci,ticket={},cache=ilCache,started=performance.now(),wasOnline=online;
-  var deadline=started+AI_LV4_LIMIT_MS-140;
+  var deadline=started+AI_LV3_LIMIT_MS-140;
   var players=turnOrder.slice(0,numP),ranked=[],best=null,parallel=null,nativeSearch=null,selection=null;
   var remembered=null,pace=null,reference=null,confirmedLine=false;
   var roundsOfSearch={stats:new Map(),errors:0},explored=new Set(),extraCandidates=0,refined=false;
   var followups=new Map(),reusedSearch=0,nativeReference=false;
+  var memory=aiLv3Memories[actor]||(aiLv3Memories[actor]={});
+  aiLv3Survey=memory.survey;
   pendingAiTurn=ticket;
   function valid(){
     return pendingAiTurn===ticket&&turn===fci&&cache===ilCache&&curP()===actor&&online===wasOnline&&
@@ -7050,17 +7380,17 @@ async function aiLv4Move(){
     }
   }
   try{
-    if(!aiLv4Survey||aiLv4Survey.seed!==seed)aiLv4Survey={seed:seed,advanced:advMode,near:[]};
-    var quick=turn>=4?aiLv4NearFinishes(actor,players,started+195):[];
-    aiLv4Survey.near=quick.concat(aiLv4SharedPaddocks(actor,players,started+355));
+    if(!aiLv3Survey||aiLv3Survey.seed!==seed)memory.survey=aiLv3Survey={seed:seed,advanced:advMode,near:[]};
+    var quick=turn>=4?aiLv3NearFinishes(actor,players,started+195):[];
+    aiLv3Survey.near=quick.concat(aiLv3SharedPaddocks(actor,players,started+355));
     var root=aiRankMoves(players,null,Math.min(deadline-750,started+2600),true);
-    aiLv4AuditPenultimate(root.moves,actor,players,Math.min(deadline-750,performance.now()+650));
-    ranked=aiLv4AvoidEndingBehind(root.moves,actor,players);
-    aiLv4AuditFirstCapture(ranked,actor,players,Math.min(deadline,performance.now()+130));
-    aiLv4CompactCashouts(ranked,root.closures,actor,players,Math.min(deadline,performance.now()+45));
-    aiLv4AuditClaims(ranked,actor,players,Math.min(deadline-650,performance.now()+700),root.closures);
+    aiLv3AuditPenultimate(root.moves,actor,players,Math.min(deadline-750,performance.now()+650));
+    ranked=aiLv3AvoidEndingBehind(root.moves,actor,players);
+    aiLv3AuditFirstCapture(ranked,actor,players,Math.min(deadline,performance.now()+130));
+    aiLv3CompactCashouts(ranked,root.closures,actor,players,Math.min(deadline,performance.now()+45));
+    aiLv3AuditClaims(ranked,actor,players,Math.min(deadline-650,performance.now()+700),root.closures);
     aiRedPayoutAudit(ranked,actor,players,Math.min(deadline-650,performance.now()+1000));
-    if(!ranked.length)throw new Error("No legal Lv.4 move on turn "+(turn+1));
+    if(!ranked.length)throw new Error("No legal Lv.3 move on turn "+(turn+1));
     best=ranked[0];
     var finalSeat=turn%numP===numP-1;
     var locked=finalSeat&&players.some(function(p){return scores[p]>=winTarget;});
@@ -7073,8 +7403,8 @@ async function aiLv4Move(){
     }
     if(direct)best=direct;
     if(!direct&&!locked){
-      aiLv4AllianceExposure(ranked,actor,players);
-      aiLv4ScreenFinishes(ranked,root.closures||root.moves,actor,players,Math.min(deadline-550,performance.now()+295));
+      aiLv3AllianceExposure(ranked,actor,players);
+      aiLv3ScreenFinishes(ranked,root.closures||root.moves,actor,players,Math.min(deadline-550,performance.now()+295));
       var candidates=ranked.filter(function(move){return move.deniesFinish===1;});
       if(!candidates.length){
         var dangerLimit=scores[actor]>=winTarget-1?2.1:3.15;
@@ -7082,7 +7412,7 @@ async function aiLv4Move(){
           return move.cutFinishGap>0&&move.cutFinishGap<=2&&move.cutsFinishPen>=dangerLimit;
         });
       }
-      candidates=aiLv4KeepCounterplay(candidates,ranked,actor,players);
+      candidates=aiLv3KeepCounterplay(candidates,ranked,actor,players);
       // Urgent defensive moves get an early search slot. A cash-out or a
       // different interruption can still be evaluated over the same round.
       if(candidates.length<ranked.length){
@@ -7094,7 +7424,7 @@ async function aiLv4Move(){
         var levelThree=aiRivalReply(players,Math.min(deadline-400,performance.now()+410));
         if(levelThree)reference=candidates.find(function(m){return m.edge.key===levelThree.edge.key;});
       }catch(error){if(error!==AI_TIME_UP)throw error;}
-      var line=aiLv4Line;
+      var line=memory.line;
       if(line&&line.seed===seed&&turn>=line.turn&&turn-line.turn<line.moves.length){
         var played=history.slice(line.turn);
         confirmedLine=played.every(function(m,i){return m.key===line.moves[i];});
@@ -7102,11 +7432,11 @@ async function aiLv4Move(){
           remembered=candidates.find(function(m){return m.edge.key===line.moves[turn-line.turn];});
         }
       }
-      if(!remembered)aiLv4Line=null;
+      if(!remembered)memory.line=null;
 
-      try{pace=aiLv3Pace(candidates,actor,players,Math.min(deadline-350,performance.now()+130));}
+      try{pace=aiLv2Pace(candidates,actor,players,Math.min(deadline-350,performance.now()+130));}
       catch(error){if(error!==AI_TIME_UP)throw error;}
-      var priorMoves=aiLv4StoredMoves(candidates);
+      var priorMoves=aiLv3StoredMoves(candidates,memory.followups);
       reusedSearch=priorMoves.length;
       if(!remembered&&!reusedSearch&&turn>=numP&&turn<=numP*8&&candidates.length>=5&&
           players.every(function(p){return scores[p]<winTarget-1;})){
@@ -7114,20 +7444,20 @@ async function aiLv4Move(){
           var nativeStart=performance.now();
           var nativeDeadline=Math.min(deadline-4000,started+3600);
           var standard=aiRankMoves(players,null,Math.min(nativeDeadline,nativeStart+330),false).moves;
-          nativeSearch=aiLv3ParallelStart(standard,nativeStart,nativeDeadline,false);
+          nativeSearch=aiLv2ParallelStart(standard,nativeStart,nativeDeadline,false);
           while(nativeSearch&&nativeSearch.pending>0&&!nativeSearch.forecast&&performance.now()<nativeSearch.expires){
             await new Promise(function(resolve){setTimeout(resolve,Math.min(34,Math.max(1,nativeSearch.expires-performance.now())));});
             if(!valid())return;
           }
           if(nativeSearch&&standard.length){
-            var proposal=aiLv3ParallelBest(nativeSearch,standard,standard[0]);
+            var proposal=aiLv2ParallelBest(nativeSearch,standard,standard[0]);
             var legal=proposal&&candidates.find(function(move){return move.edge.key===proposal.move.edge.key;});
             if(legal){reference=legal;nativeReference=true;}
           }
         }catch(error){if(error!==AI_TIME_UP)throw error;}
-        finally{aiLv3ParallelStop(nativeSearch);nativeSearch=null;}
+        finally{aiLv2ParallelStop(nativeSearch);nativeSearch=null;}
       }
-      parallel=aiLv3ParallelStart(candidates,started,deadline,true,remembered,pace,reference,false,priorMoves);
+      parallel=aiLv2ParallelStart(candidates,started,deadline,true,remembered,pace,reference,false,priorMoves);
       await aiRedReviewShortlist(candidates,parallel,actor,players,valid);
       if(!valid())return;
       while(parallel){
@@ -7137,89 +7467,89 @@ async function aiLv4Move(){
         }
         parallel.stats.forEach(retainRow);
         parallel.followups.forEach(function(moves,prefix){
-          moves.forEach(function(row,key){aiLv4RecordFollowup(followups,prefix,key,row.count,row.total);});
+          moves.forEach(function(row,key){aiLv3RecordFollowup(followups,prefix,key,row.count,row.total);});
         });
         roundsOfSearch.errors+=parallel.errors;
         parallel.rootKeys.forEach(function(key){explored.add(key);});
         if(refined||performance.now()+650>=parallel.expires)break;
         var untested=ranked.filter(function(move){return !explored.has(move.edge.key);});
         if(untested.length>=2){
-          aiLv3ParallelStop(parallel);
-          parallel=aiLv3ParallelStart(untested,started,deadline,true,null,null,null);
+          aiLv2ParallelStop(parallel);
+          parallel=aiLv2ParallelStart(untested,started,deadline,true,null,null,null);
           if(parallel)extraCandidates+=parallel.rootKeys.length;
         }else{
           if(performance.now()+5000>=parallel.expires||roundsOfSearch.stats.size<2)break;
           var testedMoves=ranked.filter(function(move){return roundsOfSearch.stats.has(move.edge.key);});
-          var preliminary=aiLv4Select(roundsOfSearch,testedMoves,remembered||best,pace,reference,actor,players);
+          var preliminary=aiLv3Select(roundsOfSearch,testedMoves,remembered||best,pace,reference,actor,players);
           if(!preliminary||preliminary.confidence>=0.42)break;
           var shortlist=[preliminary.move].concat(testedMoves.filter(function(move){return move!==preliminary.move;}).slice(0,8));
-          aiLv3ParallelStop(parallel);
-          parallel=aiLv3ParallelStart(shortlist,started,deadline,true,null,null,null,true);
+          aiLv2ParallelStop(parallel);
+          parallel=aiLv2ParallelStart(shortlist,started,deadline,true,null,null,null,true);
           refined=Boolean(parallel);
         }
       }
       if(roundsOfSearch.stats.size){
         var compared=ranked.filter(function(move){return roundsOfSearch.stats.has(move.edge.key);});
-        var matchDeadline=Math.min(started+AI_LV4_LIMIT_MS-210,performance.now()+145);
-        selection=aiLv4Select(roundsOfSearch,compared,remembered||best,pace,reference,actor,players,matchDeadline);
+        var matchDeadline=Math.min(started+AI_LV3_LIMIT_MS-210,performance.now()+145);
+        selection=aiLv3Select(roundsOfSearch,compared,remembered||best,pace,reference,actor,players,matchDeadline);
         if(selection){
           best=selection.move;
           // Workers can promote a root beyond the front-loaded coverage. Use
           // the reserved final slice on the actual selection and retain only
           // alternatives with full, independently supported reply evidence.
           if(best.claimAuditNeeded&&!best.finishAudit){
-            var finalBound=Math.min(started+AI_LV4_LIMIT_MS-90,performance.now()+230);
-            try{best.finishAudit=aiLv4InspectClaim(best,actor,players,finalBound);}
+            var finalBound=Math.min(started+AI_LV3_LIMIT_MS-90,performance.now()+230);
+            try{best.finishAudit=aiLv3InspectClaim(best,actor,players,finalBound);}
             catch(error){if(error!==AI_TIME_UP)throw error;}
             var match=best.finishAudit,witness=roundsOfSearch.stats.get(best.edge.key);
-            var ownCycle=aiLv4RoundSummary(witness);
+            var ownCycle=aiLv3RoundSummary(witness);
             if(match&&match.terminal&&match.margin<0&&selection.outcomeClass===2&&
                 (!ownCycle||ownCycle.terminalWins===0)){
               var safer=ranked.find(function(move){
                 if(move===best||!move.finishAudit||move.finishAudit.aidUnchecked)return false;
                 var audit=move.finishAudit,row=roundsOfSearch.stats.get(move.edge.key);
                 if(!audit.terminal||audit.margin<=0||!row||row.rivalCashout)return false;
-                var cycle=aiLv4RoundSummary(row);
+                var cycle=aiLv3RoundSummary(row);
                 return cycle&&cycle.terminalWins>0&&cycle.terminalWins>cycle.terminalLosses;
               });
               if(safer){
-                var reassessed=aiLv4Select(roundsOfSearch,[safer],null,null,null,actor,players);
+                var reassessed=aiLv3Select(roundsOfSearch,[safer],null,null,null,actor,players);
                 if(reassessed&&reassessed.outcomeClass>=2){selection=reassessed;best=safer;}
               }
             }
           }
-          if(selection.line)aiLv4Line={seed:seed,turn:turn,moves:selection.line};
+          if(selection.line)memory.line={seed:seed,turn:turn,moves:selection.line};
         }
       }
     }
   }catch(error){
     if(error!==AI_TIME_UP)throw error;
   }finally{
-    aiLv3ParallelStop(nativeSearch);
-    aiLv3ParallelStop(parallel);
+    aiLv2ParallelStop(nativeSearch);
+    aiLv2ParallelStop(parallel);
   }
   if(!valid())return;
   if(!best)best=aiSharedFallbackMove();
-  if(!best)throw new Error("No timed Lv.4 fallback move on turn "+(turn+1));
+  if(!best)throw new Error("No timed Lv.3 fallback move on turn "+(turn+1));
   var think=AI_MIN_THINK_MS-(performance.now()-started);
   if(think>0)await new Promise(function(resolve){setTimeout(resolve,think);});
   if(!valid())return;
   var actualPrefix=best.edge.key+";";
-  aiLv4Followups={seed:seed,turn:turn,lines:new Map(Array.from(followups).filter(function(entry){
+  memory.followups={seed:seed,turn:turn,lines:new Map(Array.from(followups).filter(function(entry){
     return entry[0].startsWith(actualPrefix);
   }))};
   function payout(m){return m.payouts?m.payouts.get(actor)[actor]:0;}
   function number(value){return Math.round((value||0)*100)/100;}
   var stats=Array.from(roundsOfSearch.stats.values());
-  var testedReplies=Array.from(aiLv4FirstReplies(roundsOfSearch.stats.get(best.edge.key))).sort(function(a,b){
+  var testedReplies=Array.from(aiLv3FirstReplies(roundsOfSearch.stats.get(best.edge.key))).sort(function(a,b){
     return b[1].tests-a[1].tests;
   }).slice(0,11).map(function(reply){return [reply[0],reply[1].tests,reply[1].wins,reply[1].failed];});
-  if(aiLv4Survey&&best.raceId)aiLv4Survey.active=best.raceId;
+  if(aiLv3Survey&&best.raceId)aiLv3Survey.active=best.raceId;
   var decision={
-    level:LV4_AI_LEVEL,red:true,capture:payout(best),sharedFence:best.sharedFence,
+    level:aiLevel(actor),red:FCOLORS[actor]===FCOLORS_BASE[0],capture:payout(best),sharedFence:best.sharedFence,
     payoutForecast:best.payoutForecast||null,
     escapeReview:selection&&selection.escapeReview||null,
-    replyAlternatives:aiLv4DecisionAlternatives(roundsOfSearch.stats,ranked,best),
+    replyAlternatives:aiLv3DecisionAlternatives(roundsOfSearch.stats,ranked,best),
     lossReviewPrior:number(best.lossReviewPrior),
     available:ranked.reduce(function(max,m){return Math.max(max,payout(m));},0),
     risk:number(best.replyRisk),defense:number(best.defense),exposure:number(best.exposure),
@@ -7236,7 +7566,7 @@ async function aiLv4Move(){
     extraCandidates:extraCandidates,
     refined:refined,
     reusedSearch:reusedSearch,
-    futureBranches:aiLv4Followups.lines.size,
+    futureBranches:memory.followups.lines.size,
     compactRace:number(best.fastRace),
     pairedRace:number(best.pairPace),
     raceTempo:number(best.raceTempo),
@@ -7263,8 +7593,8 @@ async function aiLv4Move(){
     winningRouteWalls:best.finishWalls||0,
     winningRoutePoints:best.finishPoints||0,
     keptWinningRoute:Boolean(best.finishContinues),
-    supportsLv3Choice:best===reference,
-    nativeLv3Reference:nativeReference,
+    supportsLv2Choice:best===reference,
+    nativeLv2Reference:nativeReference,
     closingPrice:number(best.closingPrice),closeBeforeRivals:number(best.closeBeforeRivals),
     largeGateRisk:number(best.largeGateRisk),largeGateFinisher:best.largeGateFinisher??null,
     closingMarginSwing:number(best.closingMarginSwing),netCut:number(best.netCut),
@@ -7276,7 +7606,7 @@ async function aiLv4Move(){
     forecastLinePlies:selection&&selection.line?selection.line.length:0,
     estimatedWin:number(selection&&selection.confidence),
     matchedReply:selection&&selection.matchedReply||null,
-    nextTurnMargin:aiLv4RoundSummary(roundsOfSearch.stats.get(best.edge.key)),
+    nextTurnMargin:aiLv3RoundSummary(roundsOfSearch.stats.get(best.edge.key)),
     finalMarginRange:best.lastSeatFinish||(roundsOfSearch.stats.get(best.edge.key)||{}).finalBand||null,
     rivalCashout:(roundsOfSearch.stats.get(best.edge.key)||{}).rivalCashout||null,
     lateCashout:(roundsOfSearch.stats.get(best.edge.key)||{}).lateCashout||null,
@@ -7290,7 +7620,7 @@ async function aiLv4Move(){
     continuedOwnPlan:best===remembered
   };
   if(selfPlay&&numP===4){
-    var expertChoice=aiLv4PeerTrainingChoice(ranked,best,actor,players);
+    var expertChoice=aiLv3PeerTrainingChoice(ranked,best,actor,players);
     if(expertChoice)decision.peerChoice=expertChoice;
   }
   pendingAiTurn=null;
@@ -7299,14 +7629,15 @@ async function aiLv4Move(){
 
 async function aiMove(){
   if(!isAITurn()||gameOver||(online&&(!isHost||lobbyActive)))return;
-  if(isLv4AI(curP()))return aiLv4Move();
-  return aiLv3Move();
+  if(aiTier(curP())===1)return aiLv1Move();
+  if(isLv3AI(curP()))return aiLv3Move();
+  return aiLv2Move();
 }
 
-async function aiLv3Move(){
+async function aiLv2Move(){
   if(!isAITurn()||gameOver||(online&&(!isHost||lobbyActive)))return;
   var ticket={},turn=fci,cache=ilCache,player=curP(),started=performance.now(),wasOnline=online;
-  var requiresPeerAudit=aiIsIndependentLv3(player)&&turnOrder.slice(0,numP).some(function(p){return p!==player&&aiIsIndependentLv3(p);});
+  var requiresPeerAudit=aiIsIndependentLv2(player)&&turnOrder.slice(0,numP).some(function(p){return p!==player&&aiIsIndependentLv2(p);});
   var auditDeadline=started+AI_THINK_LIMIT_MS-45;
   var deadline=requiresPeerAudit?auditDeadline-140:started+AI_THINK_LIMIT_MS-70;
   pendingAiTurn=ticket;
@@ -7314,7 +7645,7 @@ async function aiLv3Move(){
   function valid(){
     var current=pendingAiTurn===ticket&&turn===fci&&cache===ilCache&&player===curP()&&online===wasOnline&&
       isAITurn()&&!gameOver&&(!online||isHost&&!lobbyActive);
-    if(!current)aiLv3ParallelStop(parallel);
+    if(!current)aiLv2ParallelStop(parallel);
     return current;
   }
   function yieldTurn(delay){return new Promise(function(resolve){setTimeout(resolve,delay);});}
@@ -7322,7 +7653,7 @@ async function aiLv3Move(){
   function rounded(n){return Math.round((n||0)*100)/100;}
 
   var players=turnOrder.slice(0,numP),policy=aiScoring(player),ranked=[],best=null;
-  var positionValue=aiLv3Standing,contenders=[],peerPlans;
+  var positionValue=aiLv2Standing,contenders=[],peerPlans;
   var examined=0,verified=0,deepest=0,jointBranches=0,jointForecast=null,rollouts=0,exactBranches=0,proved=0,sameGamePlan=false,paced=false,parallel=null,parallelBranches=0;
   var zero=[0,0,0,0,0,0],standing=positionValue(player,zero,zero,players,false);
 
@@ -7361,7 +7692,7 @@ async function aiLv3Move(){
   function evaluate(m,depth,plans,checkReply){
     var forecast=outlook(m,1,depth,plans,checkReply);
     var value=policy.forecast*forecast+(1-policy.forecast)*(m.rating-standing);
-    value+=policy.explore*aiLv3Noise(m,turn);
+    value+=policy.explore*aiLv2Noise(m,turn);
     return {move:m,value:value};
   }
 
@@ -7373,7 +7704,7 @@ async function aiLv3Move(){
     var last=turn%numP===numP-1,settled=last&&players.some(function(p){return scores[p]>=winTarget;});
     var winner=last&&!settled?ranked.find(function(m){return m.won;}):null;
     if(winner)best=winner;
-    var plan=aiLv3LivePlans[player];
+    var plan=aiLv2LivePlans[player];
     if(!settled&&plan&&plan.seed===seed){
       var distance=turn-plan.turn;
       var matches=distance>=0&&distance<plan.line.length&&history
@@ -7381,9 +7712,9 @@ async function aiLv3Move(){
       if(matches){
         var planned=ranked.find(function(m){return m.edge.key===plan.line[distance];});
         if(planned&&(!winner||planned.won)){best=planned;sameGamePlan=true;}
-      }else aiLv3LivePlans[player]=null;
+      }else aiLv2LivePlans[player]=null;
     }
-    if(!sameGamePlan&&!settled&&!winner)parallel=aiLv3ParallelStart(ranked,started,deadline);
+    if(!sameGamePlan&&!settled&&!winner)parallel=aiLv2ParallelStart(ranked,started,deadline);
     if(!sameGamePlan&&!settled&&!winner&&ranked.length<=AI_FRONTIER_LIMIT){
       var candidates=[],seen=new Set();
       function consider(m){
@@ -7432,7 +7763,7 @@ async function aiLv3Move(){
           await yieldTurn(0);
           if(!valid())return;
           try{
-            checked.push(aiLv3JointRank([focus[i]],player,players,root.plans,opponentDeadline,1)[0]);
+            checked.push(aiLv2JointRank([focus[i]],player,players,root.plans,opponentDeadline,1)[0]);
           }catch(error){
             if(error===AI_TIME_UP)break;
             throw error;
@@ -7459,7 +7790,7 @@ async function aiLv3Move(){
               await yieldTurn(0);
               if(!valid())return;
               try{
-                var value=aiLv3RolloutValue(candidate.original.move,player,players,root.plans,limit,sample,
+                var value=aiLv2RolloutValue(candidate.original.move,player,players,root.plans,limit,sample,
                   fci<12?12:numP*7);
                 if(Number.isFinite(value)){candidate.paths.push(value);rollouts++;}
               }catch(error){
@@ -7474,7 +7805,7 @@ async function aiLv3Move(){
           });
           if(complete){
             shortlistForRollout.sort(function(a,b){
-              return aiLv3CombineForecast(b,policy,standing)-aiLv3CombineForecast(a,policy,standing);
+              return aiLv2CombineForecast(b,policy,standing)-aiLv2CombineForecast(a,policy,standing);
             });
             best=shortlistForRollout[0].original.move;
           }
@@ -7482,19 +7813,19 @@ async function aiLv3Move(){
       }
     }
   }catch(error){
-    if(error!==AI_TIME_UP){aiLv3ParallelStop(parallel);throw error;}
+    if(error!==AI_TIME_UP){aiLv2ParallelStop(parallel);throw error;}
   }
   if(best&&!sameGamePlan&&ranked.length&&performance.now()<deadline-100){
     try{
-      var one=aiLv3Pace(ranked,player,players,deadline-80);
+      var one=aiLv2Pace(ranked,player,players,deadline-80);
       if(one){best=one;paced=true;}
     }catch(error){if(error!==AI_TIME_UP)throw error;}
   }
   if(best&&!sameGamePlan&&ranked.length&&performance.now()<deadline-50){
-    var decisive=aiLv3Endgame(ranked,best,player,players,parallel?Math.min(deadline-60,started+1700):deadline-35);
+    var decisive=aiLv2Endgame(ranked,best,player,players,parallel?Math.min(deadline-60,started+1700):deadline-35);
     if(decisive){
       exactBranches=decisive.tested;proved=decisive.proved;best=decisive.move;
-      if(decisive.line)aiLv3LivePlans[player]={seed:seed,turn:turn,line:decisive.line};
+      if(decisive.line)aiLv2LivePlans[player]={seed:seed,turn:turn,line:decisive.line};
     }
   }
   if(parallel&&valid()&&!proved){
@@ -7502,21 +7833,21 @@ async function aiLv3Move(){
       await yieldTurn(Math.min(28,Math.max(1,parallel.expires-performance.now())));
       if(!valid())return;
     }
-    var preferred=aiLv3ParallelBest(parallel,ranked,best);
+    var preferred=aiLv2ParallelBest(parallel,ranked,best);
     if(preferred){
       best=preferred.move;
       if(preferred.line){
         proved=preferred.plies;
-        aiLv3LivePlans[player]={seed:seed,turn:turn,line:preferred.line};
+        aiLv2LivePlans[player]={seed:seed,turn:turn,line:preferred.line};
       }
     }
     parallelBranches=Array.from(parallel.stats.values()).reduce(function(total,row){return total+row.values.length;},0);
   }
-  aiLv3ParallelStop(parallel);
+  aiLv2ParallelStop(parallel);
   var peerAid=null;
   if(requiresPeerAudit){
-    var verifiedChoice=aiLv3VerifiedChoice(best,ranked,player,players,auditDeadline,peerPlans);
-    if(verifiedChoice.move!==best){aiLv3LivePlans[player]=null;proved=0;sameGamePlan=false;paced=false;}
+    var verifiedChoice=aiLv2VerifiedChoice(best,ranked,player,players,auditDeadline,peerPlans);
+    if(verifiedChoice.move!==best){aiLv2LivePlans[player]=null;proved=0;sameGamePlan=false;paced=false;}
     best=verifiedChoice.move;peerAid=verifiedChoice.aid;
   }else if(!best)best=aiSharedFallbackMove();
   if(!best)throw new Error("No timed AI fallback move on turn "+(turn+1));
@@ -7539,11 +7870,11 @@ async function aiLv3Move(){
     canCut:bestAvailable("cut"),canSmall:bestAvailable("smallPoints"),
     thinkMs:Math.round(performance.now()-started),examined:examined,verified:verified,plies:deepest
   };
-  decision.level=AI_LEVEL;
+  decision.level=aiLevel(player);
   if(peerAid)decision.peerAid=peerAid;
   decision.sharedFence=best.sharedFence;
   if(selfPlay&&numP===4){
-    var peerChoice=aiLv4PeerTrainingChoice(ranked,best,player,players);
+    var peerChoice=aiLv3PeerTrainingChoice(ranked,best,player,players);
     if(peerChoice)decision.peerChoice=peerChoice;
   }
   decision.bait=rounded(best.bait);decision.baitSeat=best.baitSeat===undefined?null:best.baitSeat;
@@ -7703,7 +8034,7 @@ function screenToWorld(sx,sy){
 }
 function overBar(e){ var sb=document.getElementById("sb"),bb=document.getElementById("bb");var y=e.clientY;return y<sb.offsetHeight||y>window.innerHeight-bb.offsetHeight; }
 function hasOverlay(){
-  if(lobbyActive)return true;
+  if(lobbyActive||levelsDialog.open)return true;
   if(gameOver&&!winDismissed)return true;
   // Generic check: any position:fixed element covering the screen with z-index >= 50
   var els=document.body.children;
@@ -7848,7 +8179,65 @@ window.addEventListener("touchend",function(e){
   if(!overBar(t))selectFenceAt(t.clientX,t.clientY);
 });
 
-var pendingChange=null,pendingCancel=null,prevHuman=numHuman,prevAI=numAI;
+var pendingChange=null,pendingCancel=null;
+// Edit a draft. A cancelled dialog must never change an AI already in play.
+var levelsDialog=document.getElementById("levelsDialog"),levelDraft;
+var applyLevels=document.getElementById("applyLevels");
+function closeLevels(resume){
+  if(!levelsDialog.open)return;
+  levelsDialog.close();
+  levelDraft=null;
+  if(resume&&!online)scheduleAI();
+}
+function openLevels(){
+  if(!numAI||(online&&!isHost)||levelsDialog.open)return;
+  if(!online){
+    clearTimeout(aiTimer);
+    pendingAiTurn=null;
+  }
+  levelDraft=aiLevelsByColor.slice();
+  var rows=document.getElementById("levelRows");
+  rows.replaceChildren();
+  FCOLORS_BASE.forEach(function(color,index){
+    if(!aiSlots[FCOLORS.indexOf(color)])return;
+    var name=FNAMES_BASE[index]+"色";
+    var row=document.createElement("div");
+    row.className="levelRow";
+    row.setAttribute("role","radiogroup");row.setAttribute("aria-label",name);
+    var label=document.createElement("div"),dot=document.createElement("i");
+    label.className="levelColor";dot.style.background=color;
+    label.append(dot,name);row.appendChild(label);
+    [LV1_AI_LEVEL,AI_LEVEL,LV3_AI_LEVEL].forEach(function(text,i){
+      var option=document.createElement("label"),radio=document.createElement("input");
+      radio.type="radio";radio.name="level"+index;radio.value=i+1;
+      radio.checked=levelDraft[index]===i+1;
+      radio.onchange=function(){
+        levelDraft[index]=i+1;
+        applyLevels.disabled=levelDraft.every(function(v,c){return v===aiLevelsByColor[c];});
+      };
+      var badge=document.createElement("span");badge.textContent=text;
+      option.append(radio,badge);row.appendChild(option);
+    });
+    rows.appendChild(row);
+  });
+  applyLevels.textContent=lobbyActive?"套用":"套用並重開";
+  applyLevels.disabled=true;
+  levelsDialog.showModal();
+}
+document.getElementById("btnLevels").onclick=openLevels;
+document.getElementById("cancelLevels").onclick=function(){closeLevels(true);};
+levelsDialog.oncancel=function(event){event.preventDefault();closeLevels(true);};
+levelsDialog.onclick=function(event){if(event.target===levelsDialog)closeLevels(true);};
+document.getElementById("levelForm").onsubmit=function(event){
+  event.preventDefault();
+  if(!levelDraft||applyLevels.disabled||(online&&!isHost))return;
+  aiLevelsByColor=levelDraft;
+  if(!online)localAiLevels=levelDraft.slice();
+  closeLevels(false);
+  if(online&&lobbyActive){broadcastLobbyRoster();updateSB();}
+  else resetGame();
+};
+
 function confirmChange(fn,cancelFn,msg){
   if(history.length>0){
     pendingChange=fn;pendingCancel=cancelFn||null;
@@ -7863,7 +8252,6 @@ document.getElementById("cfYes").addEventListener("click",function(){
 document.getElementById("cfNo").addEventListener("click",function(){
   document.getElementById("confirm").style.display="none";
   if(pendingCancel){ pendingCancel(); }
-  else{ numHuman=prevHuman;numAI=prevAI;document.getElementById("psel").value=numHuman;document.getElementById("aisel").value=numAI; }
   pendingChange=null;pendingCancel=null;
 });
 document.getElementById("psel").addEventListener("change",function(){
@@ -7882,24 +8270,20 @@ document.getElementById("psel").addEventListener("change",function(){
     }
     return;
   }
-  var oldH=numHuman,oldA=numAI;
-  numHuman=newVal;syncCounts("human");
-  confirmChange(function(){ prevHuman=numHuman;prevAI=numAI;resetGame(); },
-    function(){ numHuman=oldH;numAI=oldA;syncCounts();updateSB(); },
+  confirmChange(function(){ numHuman=newVal;syncCounts("human");resetGame(); },
+    function(){syncCounts();updateSB();},
     "修改人數就要重新開始遊戲，確定嗎？");
 });
 document.getElementById("aisel").addEventListener("change",function(){
-  var oldH=numHuman,oldA=numAI;
-  var newAI=parseInt(this.value);
+  var oldA=numAI,newAI=parseInt(this.value);
   if(online&&isHost){
     confirmChange(function(){ numAI=newAI;recalcOnlinePlayers(); },
       function(){ document.getElementById("aisel").value=oldA; },
       "修改人數就要重新開始遊戲，確定嗎？");
     return;
   }
-  numAI=newAI;syncCounts("ai");
-  confirmChange(function(){ prevHuman=numHuman;prevAI=numAI;resetGame(); },
-    function(){ numHuman=oldH;numAI=oldA;syncCounts();updateSB(); },
+  confirmChange(function(){ numAI=newAI;syncCounts("ai");resetGame(); },
+    function(){syncCounts();updateSB();},
     "修改人數就要重新開始遊戲，確定嗎？");
 });
 document.getElementById("winsel").addEventListener("change",function(){
@@ -7908,6 +8292,7 @@ document.getElementById("winsel").addEventListener("change",function(){
     winTarget=v;
     if(online&&isHost){
       broadcast({t:"winTarget",val:v});
+      if(lobbyActive)return;
     }
     resetGame();
   },function(){ winTarget=prev;document.getElementById("winsel").value=prev; },"修改分數就要重新開始遊戲，確定嗎？");
@@ -8016,6 +8401,9 @@ function syncCounts(src){
 }
 
 window.resetGame=function(snapshot){
+  closeLevels(false);
+  pendingAiTurn=null;aiLv2LivePlans=[];aiLv3Memories=[];aiLv3Survey=null;
+  clearTimeout(msgT);clearTimeout(msgT2);document.getElementById("msg").style.display="none";
   clearTimeout(aiTimer);aiReadyAt=0;cancelAiCamera();cancelHomePan();cancelRemotePan();
   pendingRoomMove=null;
   gameOver=false;winDismissed=false;finishedAt=null;fci=0;scores=[0,0,0,0,0,0];history=[];ilCache={};completedTris={};
@@ -8308,6 +8696,8 @@ function genReconnToken(){
 
 var cancelRoomDial=null;
 function closeRoomTransport(){
+  closeLevels(false);
+  aiLevelsByColor=localAiLevels.slice();
   clearRemoteAiTurns();
   online=false;clientReconnecting=false;reconnToken="";savedRoomCode="";
   if(cancelRoomDial)cancelRoomDial();
@@ -8442,7 +8832,7 @@ function showHostLobby(heading,description){
   var sep=document.createElement("div");sep.style.cssText="border-top:1px solid #eee;margin-bottom:14px";box.appendChild(sep);
   var msg=document.createElement("div");msg.style.cssText="font-size:14px;color:#333;line-height:1.6;margin-bottom:14px";
   msg.textContent="等每個人都進房間後，請按「開始遊戲」。";box.appendChild(msg);
-  var startBtn=document.createElement("button");startBtn.textContent="開始遊戲";
+  var startBtn=document.createElement("button");startBtn.id="hostLobbyStart";startBtn.textContent="開始遊戲";
   startBtn.style.cssText="padding:10px 28px;font-size:15px;border:none;border-radius:8px;background:#4CAF50;color:#fff;cursor:pointer;font-weight:bold";
   startBtn.onclick=function(){ hideLobbyOverlay();resetGame(); };
   box.appendChild(startBtn);
@@ -8595,7 +8985,8 @@ function broadcastIdxUpdates(){
   }
 }
 function broadcastLobbyRoster(name){
-  broadcast({t:"player_joined",name:name||"",numP:numP,numAI:numAI,turnOrder:turnOrder.slice(),aiSlots:aiSlots.slice()});
+  closeLevels(false);
+  broadcast({t:"player_joined",name:name||"",numP:numP,numAI:numAI,turnOrder:turnOrder.slice(),aiSlots:aiSlots.slice(),aiLevelsByColor:aiLevelsByColor.slice()});
 }
 function maxConnectionHumans(ci){
   var max=6-numP+connHumans[ci];
@@ -9010,6 +9401,7 @@ function unlockOnlineUI(){
 function roomSnapshot(){
   return {
     seed:seed,terrain:BALANCED_TERRAIN,numP:numP,numAI:numAI,aiSlots:aiSlots.slice(),advMode:advMode,
+    aiLevelsByColor:aiLevelsByColor.slice(),
     winTarget:winTarget,scores:scores.slice(),fci:fci,turnOrder:turnOrder.slice(0,numP),
     gameOver:gameOver,confirmMoves:true,
     log:history.map(function(h){
@@ -9020,6 +9412,7 @@ function roomSnapshot(){
 
 function applyRoomSnapshot(d){
   clearRemoteAiTurns();
+  aiLevelsByColor=normalizeAiLevels(d.aiLevelsByColor);
   seed=d.seed;numP=d.numP;numAI=d.numAI||0;numHuman=numP-numAI;
   if(d.advMode!==undefined)advMode=d.advMode;
   if(d.winTarget!==undefined)winTarget=d.winTarget;
@@ -9315,6 +9708,7 @@ function handleNetData(d){
     if(d.turnOrder)turnOrder=d.turnOrder.slice();
     else for(var p=0;turnOrder.length<numP;p++)if(!turnOrder.includes(p))turnOrder.push(p);
     if(d.aiSlots)aiSlots=d.aiSlots.slice();
+    if(d.aiLevelsByColor)aiLevelsByColor=normalizeAiLevels(d.aiLevelsByColor);
     if(remoteAiTurn&&(!isAITurn()||remoteAiTurn.player!==curP()||remoteAiTurn.turn!==fci))cancelRemoteAiTurn();
     updateSB();
   }

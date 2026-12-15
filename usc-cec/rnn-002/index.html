@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Annual Science Fair — RNN 002 影片製作手記</title>
+<meta name="description" content="從科展佈置到主播結語，跟著 RNN 002 的剪輯時間軸，比對原始參考圖、影片片段，以及 Midjourney 和 Dreamina 的生成提示詞。">
+<meta name="theme-color" content="#f7f8fa">
+<link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="style.css?v=3">
+<script defer src="data.js"></script>
+<script defer src="viewer.js?v=3"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="forward" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="picture" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m4 18 5-5 3 3 4-5 5 6"/></symbol>
+<symbol id="film" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path fill="currentColor" stroke="none" d="M10 8.3v7.4l6-3.7Z"/></symbol>
+<symbol id="paper" viewBox="0 0 24 24"><rect x="8" y="7" width="12" height="14" rx="2"/><path d="M15 4V3H4v13h1"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 0q3 3 0 6m3-9q6 6 0 12"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+</svg>
+<main id="main">
+ <article>
+ <div class="compare">
+  <figure>
+   <div id="gallery" role="group" aria-label="參考原圖"></div>
+   <figcaption><svg><use href="#picture"/></svg><b>參考原圖</b><span class="filename" id="original"></span></figcaption>
+  </figure>
+  <figure>
+   <div class="frame video">
+    <video id="player" playsinline controls preload="none" aria-label="影片片段" hidden></video>
+    <button id="play" aria-label="播放影片"><img id="poster" alt="" fetchpriority="high"><span class="play"><svg viewBox="0 0 24 24"><path d="M6 3.3v17.4q0 1 1.1.4L21 12.8q1.3-.8 0-1.6L7.1 2.9Q6 2.3 6 3.3" stroke="none" fill="currentColor"/></svg></span><span id="duration"></span></button>
+    <div hidden id="failure">影片讀取失敗<button id="retry">重新載入</button></div>
+   </div>
+   <figcaption><svg><use href="#film"/></svg><b id="videoLabel">生成影片</b><span class="filename" id="filename"></span><span class="platform" id="platform"></span></figcaption>
+  </figure>
+ </div>
+ <section class="copy">
+  <div class="row">
+   <h2 id="promptTitle">生成提示詞</h2><div id="spec"></div>
+   <button id="copy"><svg><use href="#paper"/></svg><span>複製提示詞</span></button>
+  </div>
+  <div id="prompt" aria-live="polite" lang="zh-Hant"></div>
+  <span class="sr" aria-live="polite" id="message"></span>
+ </section>
+ </article>
+</main>
+<nav aria-label="剪輯時間軸">
+ <div id="rail"><div id="track"></div></div>
+</nav>
+<dialog id="light" aria-label="檢視原圖">
+ <div class="lighttop"><span id="bigName"></span><button data-close aria-label="關閉原圖"><svg><use href="#cross"/></svg></button></div>
+ <img id="big" alt="">
+ <div class="lightfoot"><button id="bl" aria-label="上一張"><svg><use href="#back"/></svg></button><span id="bigCount"></span><button id="br" aria-label="下一張"><svg><use href="#forward"/></svg></button></div>
+</dialog>
+<noscript>請開啟 JavaScript 以操作時間軸。</noscript>
+</body>
+</html>
