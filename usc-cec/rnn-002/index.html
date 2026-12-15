@@ -7,9 +7,9 @@
 <meta name="description" content="從科展佈置到主播結語，跟著 RNN 002 的剪輯時間軸，比對原始參考圖、影片片段，以及 Midjourney 和 Dreamina 的生成提示詞。">
 <meta name="theme-color" content="#f7f8fa">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=12">
 <script defer src="data.js"></script>
-<script defer src="viewer.js?v=11"></script>
+<script defer src="viewer.js?v=12"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -24,12 +24,23 @@
 <symbol id="pauseVoice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 8.8v6.4M14 8.8v6.4" stroke-width="2.4"/></symbol>
 <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
 </svg>
+<template id="voiceTemplate">
+ <div class="voiceRow">
+  <a class="voiceFile" download></a>
+  <audio controls preload="metadata"></audio>
+  <span role="alert" hidden>語音檔無法播放，請點檔名下載。</span>
+ </div>
+</template>
 <main id="main">
  <article>
  <div class="compare">
   <figure>
    <figcaption><b>參考圖</b><span class="filename" id="original"></span></figcaption>
    <div id="gallery" role="group" aria-label="參考圖"></div>
+  </figure>
+  <figure id="voicePanel" hidden>
+   <figcaption><b>參考語音檔</b></figcaption>
+   <div id="voiceList"></div>
   </figure>
   <figure>
    <figcaption><b id="videoLabel">生成影片</b><span class="filename" id="filename"></span><span class="platform" id="platform"></span></figcaption>
@@ -46,12 +57,6 @@
    <button id="copy"><svg><use href="#paper"/></svg><span>複製提示詞</span></button>
   </div>
   <div id="prompt" aria-live="polite" lang="zh-Hant"></div>
-  <div id="voicePanel" hidden>
-   <a id="voiceFile" download></a>
-   <audio id="voice" controls preload="none" aria-label="參考音檔"></audio>
-   <button id="closeVoice" aria-label="關閉音檔" title="關閉音檔"><svg><use href="#cross"/></svg></button>
-   <span id="voiceError" role="alert" hidden>音檔無法播放，請點檔名下載。</span>
-  </div>
   <section id="outtakes" aria-labelledby="takesTitle" hidden>
    <div class="takeHeader">
     <h2 id="takesTitle">未使用片段</h2>

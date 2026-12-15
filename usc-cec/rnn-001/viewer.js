@@ -65,88 +65,80 @@ function connect(el,i){
  el.onmouseleave=el.onblur=()=>highlight(null);
 }
 function gallery(){
- const box=$('gallery'),rows=[],refs=clip.refs,n=refs.length;
+ const box=$('gallery'),refs=clip.refs,n=refs.length;
  box.replaceChildren();
- box.dataset.size=n;
  $('original').textContent=n===1?refs[0][2]:n+' 張';
- const aspect=refs.map(r=>ratios[r[1]]||16/9);
- let height=9/16;
- function photo(i){
-  const [tag,path,name]=refs[i];
+ refs.forEach(([tag,path,name],i)=>{
   const button=document.createElement('button');
   button.className='tile';button.title=tag+' · '+name;
   button.setAttribute('aria-label','放大原圖 '+tag);button.setAttribute('aria-haspopup','dialog');
-  button.style.flex=aspect[i]+' 1 0';
-  const img=new Image();img.alt=tag;img.decoding='async';img.style.aspectRatio=String(aspect[i]);
+  button.style.setProperty('--aspect',ratios[path]||16/9);
+  const img=new Image();img.alt=tag;img.decoding='async';
   img.src=(n===1||n===3&&i===0?'preview/':'tiles/')+path;
-  button.append(img);connect(button,i);return button;
- }
- function row(from,to){
-  const band=document.createElement('div');band.className='band';
-  for(let i=from;i<to;i++)band.append(photo(i));
-  box.append(band);
- }
- if(n===3){
-  box.append(photo(0));row(1,3);height=3/8;
- }else if(n<3){row(0,n);height=1/aspect.reduce((a,b)=>a+b,0)}
- else{
-  const sum=arr=>arr.reduce((a,b)=>a+b,0);
-  const half=sum(aspect)/2;let split=1;
-  for(let i=2;i<n;i++)if(Math.abs(sum(aspect.slice(0,i))-half)<Math.abs(sum(aspect.slice(0,split))-half))split=i;
-  row(0,split);row(split,n);
-  height=1/sum(aspect.slice(0,split))+1/sum(aspect.slice(split));
- }
- document.querySelector('article').style.setProperty('--ratio',(height+9/16).toFixed(4));
-}
-const voice=$('voice'),voicePanel=$('voicePanel');
-let activeVoice=null;
-function updateVoiceButton(button,playing){
- if(!button)return;
- const name=button.dataset.voice;
- const text=(playing?'暫停':'播放')+'音檔 '+name+'.mp3';
- button.title=text;
- button.setAttribute('aria-label',text);
- button.setAttribute('aria-pressed',String(playing));
- button.querySelector('use').setAttribute('href',playing?'#pauseVoice':'#listen');
-}
-function closeVoice(){
- if(!activeVoice)return;
- voice.pause();
- updateVoiceButton(activeVoice,false);
- activeVoice=null;
- voice.removeAttribute('src');
- voice.load();
- voicePanel.hidden=true;
- $('voiceFile').removeAttribute('href');
-}
-function playVoice(button){
- if(button===activeVoice&&!voice.paused){voice.pause();return}
- video.pause();
- if(button!==activeVoice||voice.error){
-  closeVoice();
-  activeVoice=button;
-  const file=button.dataset.voice+'.mp3';
-  voice.src='voice/'+encodeURIComponent(file);
-  voice.setAttribute('aria-label','參考音檔 '+file);
-  const link=$('voiceFile');
-  link.href=voice.src;link.download=file;link.textContent=file;link.title='下載 '+file;
-  voicePanel.hidden=false;
- }
- $('voiceError').hidden=true;
- voice.play().catch(e=>{
-  if(e.name!=='AbortError'&&activeVoice===button)$('voiceError').hidden=false;
+  button.append(img);connect(button,i);box.append(button);
  });
 }
-voice.onplay=()=>{video.pause();updateVoiceButton(activeVoice,true)};
-voice.onpause=voice.onended=()=>updateVoiceButton(activeVoice,false);
-voice.onerror=()=>{
- if(activeVoice){updateVoiceButton(activeVoice,false);$('voiceError').hidden=false}
-};
-video.addEventListener('play',()=>voice.pause());
-$('closeVoice').onclick=()=>{
- const button=activeVoice;
- closeVoice();button?.focus({preventScroll:true});
-};
+const voicePanel=$('voicePanel'),voiceList=$('voiceList'),voices=new Map();
+function pauseVoices(except){
+ for(const {audio} of voices.values())if(audio!==except)audio.pause();
+}
+function clearVoices(){
+ for(const {audio} of voices.values()){
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+ }
+ voices.clear();
+ voiceList.replaceChildren();
+ voicePanel.hidden=true;
+}
+// Build one persistent player per source, in order of first mention in the prompt.
+function createVoice(name){
+ const file=name+'.mp3';
+ const row=$('voiceTemplate').content.firstElementChild.cloneNode(true);
+ const link=row.querySelector('a'),audio=row.querySelector('audio'),error=row.querySelector('[role="alert"]');
+ const buttons=[];
+ link.href='voice/'+encodeURIComponent(file);link.download=file;
+ link.textContent=file;link.title='下載 '+file;link.setAttribute('aria-label',link.title);
+ audio.id='voice-'+voices.size;
+ audio.setAttribute('aria-label','參考語音檔 '+file);
+ audio.src=link.href;
+ function sync(){
+  const playing=!audio.paused&&!audio.ended&&!audio.error;
+  row.classList.toggle('playing',playing);
+  for(const button of buttons){
+   button.title=(playing?'暫停':'播放')+'音檔 '+file;
+   button.setAttribute('aria-label',button.title);
+   button.setAttribute('aria-pressed',String(playing));
+   button.querySelector('use').setAttribute('href',playing?'#pauseVoice':'#listen');
+  }
+ }
+ audio.onplay=()=>{video.pause();pauseVoices(audio);error.hidden=true;sync()};
+ audio.onpause=audio.onended=sync;
+ audio.onerror=()=>{if(audio.hasAttribute('src')){error.hidden=false;sync()}};
+ voiceList.append(row);voicePanel.hidden=false;
+ const entry={row,audio,buttons,sync,error};
+ voices.set(name,entry);
+ return entry;
+}
+function bindVoice(button,name){
+ const {row,audio,buttons,sync,error}=voices.get(name)||createVoice(name);
+ buttons.push(button);
+ button.classList.add('audio');
+ button.innerHTML=icon('listen');button.append(name);
+ button.setAttribute('aria-controls',audio.id);
+ button.onmouseenter=button.onfocus=()=>row.classList.add('linked');
+ button.onmouseleave=button.onblur=()=>row.classList.remove('linked');
+ button.onclick=()=>{
+  if(!audio.paused){audio.pause();return}
+  if(audio.error)audio.load();
+  audio.play().catch(e=>{
+   if(e.name!=='AbortError'&&e.name!=='NotAllowedError'&&row.isConnected)error.hidden=false;
+  });
+ };
+ sync();
+}
+video.addEventListener('play',()=>pauseVoices());
 function prompt(){
  const area=$('prompt');
  area.replaceChildren(); $('spec').replaceChildren();
@@ -172,24 +164,20 @@ function prompt(){
    connect(tag,i);
    area.append(tag);
   }else if(type==='media'){
-   tag.classList.add('audio');tag.dataset.voice=t;
-   tag.innerHTML=icon('listen');tag.append(t);
-   tag.setAttribute('aria-controls','voicePanel');
-   updateVoiceButton(tag,false);
-   tag.onclick=()=>playVoice(tag);
+   bindVoice(tag,t);
    area.append(tag);
   }
  }
 }
 function stop(){
  if(takeDialog.open)takeDialog.close();
- closeVoice();
+ clearVoices();
  ++attempt;
  video.pause();video.removeAttribute('src');video.load();video.hidden=true;
  $('play').hidden=false;$('failure').hidden=true;
 }
 async function playback(){
- voice.pause();
+ pauseVoices();
  const seq=++attempt;
  $('failure').hidden=true;
  video.src='clips/'+clip.id+'.mp4';
@@ -302,7 +290,7 @@ const outtakes=$('outtakes'), takeGrid=$('takeGrid'), moreTakes=$('moreTakes');
 const takeDialog=$('takeDialog'), takePlayer=$('takePlayer');
 let relatedTakes=[], expanded=false;
 function playTake(take){
- video.pause();voice.pause();
+ video.pause();pauseVoices();
  $('takeName').textContent=take.title+'.mp4';
  $('takeError').hidden=true;
  takePlayer.style.aspectRatio=String(take.ratio);
@@ -364,14 +352,14 @@ const mobileOS=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
  navigator.userAgentData?.platform==='Android'||
  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(mobileOS)filmLink.removeAttribute('target');
-filmLink.addEventListener('click',()=>{video.pause();voice.pause()});
+filmLink.addEventListener('click',()=>{video.pause();pauseVoices()});
 for(const d of [light,takeDialog])d.addEventListener('click',e=>{
  if(e.target!==d)return;
  const v=d.getBoundingClientRect();
  if(e.clientX<v.left||e.clientX>v.right||e.clientY<v.top||e.clientY>v.bottom)d.close();
 });
 document.addEventListener('keydown',e=>{
- if(takeDialog.open||e.altKey||e.ctrlKey||e.metaKey||e.target===video||e.target===voice)return;
+ if(takeDialog.open||e.altKey||e.ctrlKey||e.metaKey||e.target===video||voicePanel.contains(e.target))return;
  const offset=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
  if(light.open){if(offset){e.preventDefault();showImage(ref+offset)}return}
  const inRail=track.contains(e.target);
