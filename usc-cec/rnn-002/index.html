@@ -7,9 +7,9 @@
 <meta name="description" content="從科展佈置到主播結語，跟著 RNN 002 的剪輯時間軸，比對原始參考圖、影片片段，以及 Midjourney 和 Dreamina 的生成提示詞。">
 <meta name="theme-color" content="#f7f8fa">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <script defer src="data.js"></script>
-<script defer src="viewer.js?v=3"></script>
+<script defer src="viewer.js?v=4"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -20,7 +20,8 @@
 <symbol id="film" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path fill="currentColor" stroke="none" d="M10 8.3v7.4l6-3.7Z"/></symbol>
 <symbol id="paper" viewBox="0 0 24 24"><rect x="8" y="7" width="12" height="14" rx="2"/><path d="M15 4V3H4v13h1"/></symbol>
 <symbol id="ok" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
-<symbol id="sound" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 0q3 3 0 6m3-9q6 6 0 12"/></symbol>
+<symbol id="listen" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.5 7.5v9l7-4.5z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="pauseVoice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 8.8v6.4M14 8.8v6.4" stroke-width="2.4"/></symbol>
 <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
 </svg>
 <main id="main">
@@ -41,10 +42,16 @@
  </div>
  <section class="copy">
   <div class="row">
-   <h2 id="promptTitle">生成提示詞</h2><div id="spec"></div>
+   <h2 id="promptTitle"></h2><div id="spec"></div>
    <button id="copy"><svg><use href="#paper"/></svg><span>複製提示詞</span></button>
   </div>
   <div id="prompt" aria-live="polite" lang="zh-Hant"></div>
+  <div id="voicePanel" hidden>
+   <a id="voiceFile" download></a>
+   <audio id="voice" controls preload="none" aria-label="參考音檔"></audio>
+   <button id="closeVoice" aria-label="關閉音檔" title="關閉音檔"><svg><use href="#cross"/></svg></button>
+   <span id="voiceError" role="alert" hidden>音檔無法播放，請點檔名下載。</span>
+  </div>
   <span class="sr" aria-live="polite" id="message"></span>
  </section>
  </article>

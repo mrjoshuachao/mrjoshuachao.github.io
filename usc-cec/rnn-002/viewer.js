@@ -76,6 +76,75 @@ function gallery(){
  }
  document.querySelector('article').style.setProperty('--ratio',(height+9/16).toFixed(4));
 }
+const voice=$('voice'),voicePanel=$('voicePanel');
+let activeVoice=null;
+function updateVoiceButton(button,playing){
+ if(!button)return;
+ const name=button.dataset.voice;
+ const text=(playing?'暫停':'播放')+'音檔 '+name+'.mp3';
+ button.title=text;
+ button.setAttribute('aria-label',text);
+ button.setAttribute('aria-pressed',String(playing));
+ button.querySelector('use').setAttribute('href',playing?'#pauseVoice':'#listen');
+}
+function closeVoice(){
+ if(!activeVoice)return;
+ voice.pause();
+ updateVoiceButton(activeVoice,false);
+ activeVoice=null;
+ voice.removeAttribute('src');
+ voice.load();
+ voicePanel.hidden=true;
+ $('voiceFile').removeAttribute('href');
+}
+function playVoice(button){
+ if(button===activeVoice&&!voice.paused){voice.pause();return}
+ video.pause();
+ if(button!==activeVoice||voice.error){
+  closeVoice();
+  activeVoice=button;
+  const file=button.dataset.voice+'.mp3';
+  voice.src='voice/'+encodeURIComponent(file);
+  voice.setAttribute('aria-label','參考音檔 '+file);
+  const link=$('voiceFile');
+  link.href=voice.src;link.download=file;link.textContent=file;link.title='下載 '+file;
+  voicePanel.hidden=false;
+ }
+ $('voiceError').hidden=true;
+ voice.play().catch(e=>{
+  if(e.name!=='AbortError'&&activeVoice===button)$('voiceError').hidden=false;
+ });
+}
+voice.onplay=()=>{video.pause();updateVoiceButton(activeVoice,true)};
+voice.onpause=voice.onended=()=>updateVoiceButton(activeVoice,false);
+voice.onerror=()=>{
+ if(activeVoice){updateVoiceButton(activeVoice,false);$('voiceError').hidden=false}
+};
+video.addEventListener('play',()=>voice.pause());
+$('closeVoice').onclick=()=>{
+ const button=activeVoice;
+ closeVoice();button?.focus({preventScroll:true});
+};
+// Group each original audio tag with the words describing its use.
+// Work on a copy so the copied prompt always retains the source text.
+function annotatedTokens(tokens){
+ const parts=tokens.map(([type,text])=>[type,text]);
+ for(let i=0;i<parts.length;i++){
+  if(parts[i][0]!=='media')continue;
+  const before=parts[i-1],after=parts[i+1];
+  if(before?.[0]==='text'){
+   const prefix=before[1].match(/(?:(?:人類女|機器男)主播講話的聲音的音色要參考|(?:他講的話要|講話要|請)?嚴格(?:按照|依照)|先?按照)$/u)?.[0]||'';
+   parts[i][2]=prefix;
+   before[1]=before[1].slice(0,before[1].length-prefix.length);
+  }
+  if(after?.[0]==='text'){
+   const suffix=after[1].match(/^(?:這個音檔的內容(?:講話|說話)?|的音檔內容|的內容|但是不要按照這個音檔[^。\n]*)/u)?.[0]||'';
+   parts[i][3]=suffix;
+   after[1]=after[1].slice(suffix.length);
+  }
+ }
+ return parts;
+}
 function prompt(){
  const area=$('prompt');
  area.replaceChildren(); $('spec').replaceChildren();
@@ -83,33 +152,43 @@ function prompt(){
   const span=document.createElement('span');span.textContent=param;$('spec').append(span);
  }
  const still=!clip.tokens.length;
- $('promptTitle').textContent=still?'剪輯說明':'生成提示詞';
+ $('promptTitle').textContent=still?'剪輯說明':clip.platform+' 提示詞';
  $('copy').hidden=still;
  if(still){
   area.textContent='科展海報是靜態原圖，剪輯時以交叉淡化切入，再切回主播畫面。這一段沒有使用影片生成提示詞。';
   return;
  }
- for(const [type,t] of clip.tokens){
+ for(const [type,t,prefix='',suffix=''] of annotatedTokens(clip.tokens)){
   if(type==='text'){area.append(document.createTextNode(t));continue}
-  const img=type==='img';
-  const tag=document.createElement(img?'button':'span');
-  tag.className=img?'chip':'chip audio';
-  tag.innerHTML=icon(img?'picture':'sound');tag.append(document.createTextNode(t));
-  if(img){
+  const tag=document.createElement('button');
+  tag.className='chip';
+  if(type==='img'){
+   tag.innerHTML=icon('picture');tag.append(t);
    const i=clip.refs.findIndex(x=>x[0]===t);
    tag.title='查看原圖 '+clip.refs[i][2];
    tag.setAttribute('aria-label','查看參考圖 '+t);tag.setAttribute('aria-haspopup','dialog');
    connect(tag,i);
-  }else{tag.title='參考音檔 '+t}
-  area.append(tag);
+   area.append(tag);
+  }else if(type==='media'){
+   const note=document.createElement('span');
+   note.className='voiceNote';
+   tag.classList.add('audio');tag.dataset.voice=t;
+   tag.innerHTML=icon('listen');tag.append(t);
+   tag.setAttribute('aria-controls','voicePanel');
+   updateVoiceButton(tag,false);
+   tag.onclick=()=>playVoice(tag);
+   note.append(prefix,tag,suffix);area.append(note);
+  }
  }
 }
 function stop(){
+ closeVoice();
  ++attempt;
  video.pause();video.removeAttribute('src');video.load();video.hidden=true;
  $('play').hidden=false;$('failure').hidden=true;
 }
 async function playback(){
+ voice.pause();
  const seq=++attempt;
  $('failure').hidden=true;
  video.src='clips/'+clip.id+'.mp4';
@@ -181,7 +260,7 @@ for(const d of [light])d.addEventListener('click',e=>{
  if(e.clientX<v.left||e.clientX>v.right||e.clientY<v.top||e.clientY>v.bottom)d.close();
 });
 document.addEventListener('keydown',e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||e.target===video)return;
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target===video||e.target===voice)return;
  const offset=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
  if(light.open){if(offset){e.preventDefault();showImage(ref+offset)}return}
  const inRail=track.contains(e.target);
