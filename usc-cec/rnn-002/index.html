@@ -7,9 +7,9 @@
 <meta name="description" content="從科展佈置到主播結語，跟著 RNN 002 的剪輯時間軸，比對原始參考圖、影片片段，以及 Midjourney 和 Dreamina 的生成提示詞。">
 <meta name="theme-color" content="#f7f8fa">
 <link rel="icon" href="mark.svg">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <script defer src="data.js"></script>
-<script defer src="viewer.js?v=7"></script>
+<script defer src="viewer.js?v=8"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -65,7 +65,7 @@
 </main>
 <nav aria-label="剪輯時間軸">
  <div class="railArea"><div id="rail"><div id="track"></div></div></div>
- <button type="button" id="filmLink" aria-haspopup="dialog" title="年度科學展覽" aria-label="YouTube 完整影片《年度科學展覽》" data-film="kMsZhUzIf5I"><span>You</span><span>Tube</span></button>
+ <a id="filmLink" href="https://www.youtube.com/watch?v=kMsZhUzIf5I" target="_blank" rel="noopener noreferrer" title="年度科學展覽" aria-label="YouTube 完整影片《年度科學展覽》"><span>You</span><span>Tube</span></a>
 </nav>
 <dialog id="light" aria-label="檢視原圖">
  <div class="lighttop"><span id="bigName"></span><button data-close aria-label="關閉原圖"><svg><use href="#cross"/></svg></button></div>
@@ -76,13 +76,6 @@
  <div class="lighttop"><span id="takeName"></span><button data-close aria-label="關閉未收錄片段"><svg><use href="#cross"/></svg></button></div>
  <video id="takePlayer" controls playsinline preload="none" aria-label="未收錄片段"></video>
  <div id="takeError" role="alert" hidden>無法播放這支影片，請關閉後再試一次。</div>
-</dialog>
-<dialog id="filmDialog" aria-labelledby="filmName">
- <div class="lighttop">
-  <span id="filmName">年度科學展覽</span>
-  <button type="button" data-close aria-label="關閉完整影片"><svg><use href="#cross"/></svg></button>
- </div>
- <div id="filmFrame"></div>
 </dialog>
 <noscript>請開啟 JavaScript 以操作時間軸。</noscript>
 </body>

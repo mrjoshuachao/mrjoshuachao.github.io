@@ -177,7 +177,6 @@ function prompt(){
 }
 function stop(){
  if(takeDialog.open)takeDialog.close();
- if(filmDialog.open)filmDialog.close();
  closeVoice();
  ++attempt;
  video.pause();video.removeAttribute('src');video.load();video.hidden=true;
@@ -346,27 +345,20 @@ function orderTakes(name){
 }
 moreTakes.onclick=()=>{expanded=!expanded;renderTakes()};
 if('ResizeObserver' in window)new ResizeObserver(()=>renderTakes()).observe(takeGrid);
-// Create the embedded player only on demand. Closing it stops the stream.
-const filmDialog=$('filmDialog'),filmLink=$('filmLink'),filmFrame=$('filmFrame');
-filmLink.onclick=()=>{
- video.pause();voice.pause();
- const frame=document.createElement('iframe');
- frame.title=filmLink.title;
- frame.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
- frame.allowFullscreen=true;
- frame.referrerPolicy='strict-origin-when-cross-origin';
- frame.src='https://www.youtube-nocookie.com/embed/'+filmLink.dataset.film+'?autoplay=1&playsinline=1&rel=0';
- filmFrame.replaceChildren(frame);
- filmDialog.showModal();
-};
-filmDialog.addEventListener('close',()=>filmFrame.replaceChildren());
-for(const d of [light,takeDialog,filmDialog])d.addEventListener('click',e=>{
+// Let mobile operating systems handle the direct YouTube link as a native app link.
+const filmLink=$('filmLink');
+const mobileOS=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
+ navigator.userAgentData?.platform==='Android'||
+ (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+if(mobileOS)filmLink.removeAttribute('target');
+filmLink.addEventListener('click',()=>{video.pause();voice.pause()});
+for(const d of [light,takeDialog])d.addEventListener('click',e=>{
  if(e.target!==d)return;
  const v=d.getBoundingClientRect();
  if(e.clientX<v.left||e.clientX>v.right||e.clientY<v.top||e.clientY>v.bottom)d.close();
 });
 document.addEventListener('keydown',e=>{
- if(takeDialog.open||filmDialog.open||e.altKey||e.ctrlKey||e.metaKey||e.target===video||e.target===voice)return;
+ if(takeDialog.open||e.altKey||e.ctrlKey||e.metaKey||e.target===video||e.target===voice)return;
  const offset=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;
  if(light.open){if(offset){e.preventDefault();showImage(ref+offset)}return}
  const inRail=track.contains(e.target);

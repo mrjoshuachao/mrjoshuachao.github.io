@@ -226,14 +226,9 @@ nav{--cell-height:clamp(72px,11dvh,118px)}
 /* Last cell of the timeline, independent of the duration of individual shots. */
 nav{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 .railArea{position:relative;min-width:0;min-height:0}
-#filmLink{display:flex;align-items:center;justify-content:center;gap:0;aspect-ratio:2/1;height:var(--cell-height);width:calc(2 * var(--cell-height));background:#000;color:#fff;text-decoration:none;line-height:1;font-size:clamp(24px,3.4dvh,36px);font-weight:750;letter-spacing:-.05em;border-radius:3px}
+#filmLink{display:flex;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s;align-items:center;justify-content:center;gap:0;aspect-ratio:2/1;height:var(--cell-height);width:calc(2 * var(--cell-height));background:#000;color:#fff;text-decoration:none;line-height:1;font-size:clamp(24px,3.4dvh,36px);font-weight:750;letter-spacing:-.05em;border-radius:3px}
 #filmLink:focus-visible{outline:3px solid white;outline-offset:-5px}
 #filmLink:hover{background:#1a1a1a}
-#filmDialog{width:min(94vw,1440px,145dvh);max-width:96vw;max-height:98dvh;background:transparent;color:white;box-shadow:none}
-#filmName{font-size:15px;font-weight:600}
-#filmDialog button{background:#1b2636;border-color:#ffffff6e}
-#filmFrame{width:100%;aspect-ratio:16/9;background:black;overflow:hidden;border-radius:8px}
-#filmFrame iframe{border:0;display:block;width:100%;height:100%}
 @media(max-width:700px),(pointer:coarse) and (max-height:520px) and (max-width:980px){
  nav{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:4px;align-items:stretch}
  #filmLink{width:100%;height:auto;aspect-ratio:1/2;flex-direction:column;font-size:17px;line-height:1.04}
