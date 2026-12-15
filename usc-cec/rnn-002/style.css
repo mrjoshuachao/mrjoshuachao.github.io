@@ -47,7 +47,8 @@ h2{font-size:17px;letter-spacing:.015em}
 nav{background:#fff;box-shadow:0 -1px 0 var(--rule);padding:0 var(--edge) max(13px,env(safe-area-inset-bottom));min-width:0;user-select:none}
 #rail{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#b6c3d0 transparent;overscroll-behavior:contain;padding:4px 0}
 #track{display:flex;gap:1px;height:var(--strip);min-width:100%}
-.cut{background:var(--sky);height:100%;min-width:17px;position:relative;flex:var(--frames) 0 0;white-space:nowrap;font:650 12px/1 "Helvetica Neue",Arial,sans-serif;color:#122e47;border-radius:2px;transition:filter .12s}
+.cut,#filmLink{font:650 12px/1 "Helvetica Neue",Arial,sans-serif}
+.cut{background:var(--sky);height:100%;min-width:17px;position:relative;flex:var(--frames) 0 0;white-space:nowrap;color:#122e47;border-radius:2px;transition:filter .12s}
 .cut.sound{background:var(--peach)}
 .cut span{position:absolute;transform:rotate(-90deg);pointer-events:none}
 .cut[aria-current="true"]{box-shadow:inset 0 0 0 2px #102236;z-index:1}
@@ -148,7 +149,8 @@ nav{--cell-height:clamp(72px,11dvh,118px)}
  nav .railArea::after{bottom:0;background:linear-gradient(to top,rgba(255,255,255,.97),rgba(255,255,255,.62) 40%,rgba(255,255,255,0))}
  nav.above .railArea::before,nav.below .railArea::after{opacity:1}
  #track{width:100%;flex-direction:column;gap:2px;height:auto;padding:5px 0 0}
- .cut{flex:none;min-height:42px;height:clamp(42px,calc(26px + var(--frames) * .19px),123px);font-size:11px;min-width:0;width:100%;border-radius:3px}
+ .cut,#filmLink{font-size:11px}
+ .cut{flex:none;min-height:42px;height:clamp(42px,calc(26px + var(--frames) * .19px),123px);min-width:0;width:100%;border-radius:3px}
  .cut span{transform:none}
  .cut[aria-current=true]:before{width:4px;height:100%;left:0;top:0;border-radius:2px}
  article{display:block;width:calc(100% - 2 * var(--edge));padding:calc(15px + env(safe-area-inset-top)) env(safe-area-inset-right) calc(24px + env(safe-area-inset-bottom)) 0;max-width:520px;min-height:0}
@@ -226,10 +228,10 @@ nav{--cell-height:clamp(72px,11dvh,118px)}
 /* Last cell of the timeline, independent of the duration of individual shots. */
 nav{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:6px}
 .railArea{position:relative;min-width:0;min-height:0}
-#filmLink{display:flex;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s;align-items:center;justify-content:center;gap:0;aspect-ratio:2/1;height:var(--cell-height);width:calc(2 * var(--cell-height));background:#000;color:#fff;text-decoration:none;line-height:1;font-size:clamp(24px,3.4dvh,36px);font-weight:750;letter-spacing:-.05em;border-radius:3px}
+#filmLink{display:flex;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s;align-items:center;justify-content:center;gap:0;aspect-ratio:2/1;height:var(--cell-height);width:calc(2 * var(--cell-height));background:#000;color:#fff;text-decoration:none;border-radius:3px}
 #filmLink:focus-visible{outline:3px solid white;outline-offset:-5px}
 #filmLink:hover{background:#1a1a1a}
 @media(max-width:700px),(pointer:coarse) and (max-height:520px) and (max-width:980px){
  nav{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:4px;align-items:stretch}
- #filmLink{width:100%;height:auto;aspect-ratio:1/2;flex-direction:column;font-size:17px;line-height:1.04}
+ #filmLink{width:100%;height:auto;aspect-ratio:1/2;flex-direction:column}
 }

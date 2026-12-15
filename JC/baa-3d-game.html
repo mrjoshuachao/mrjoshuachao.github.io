@@ -2423,7 +2423,9 @@ function createPasture(){
     if(e.ctrlKey||e.metaKey){
       lastScroll=-Infinity;
       magnify(Math.exp(-clamp(dy*.009,-.44,.44)),e.clientX,e.clientY);
-    }else if(e.shiftKey||e.altKey||padWheel(e)){
+    }else if(padWheel(e)){
+      swipeView(dx,-dy);
+    }else if(e.shiftKey||e.altKey){
       swipeView(dx,dy);
     }else{
       magnify(Math.exp(-clamp(dy*.00185,-.44,.44)),e.clientX,e.clientY);
