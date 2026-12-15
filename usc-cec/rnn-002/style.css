@@ -103,6 +103,15 @@ figcaption{height:var(--caption);padding-bottom:6px}
 .chip{font-size:.78em}
 .chip:is(.linked,:hover,:focus-visible,[aria-pressed=true]){border-color:#f468a3;background:#ffc9de}
 nav{padding:12px var(--edge) max(10px,env(safe-area-inset-bottom))}
+/* Keep scroll hints over the clips only, clear of the fixed YouTube link. */
+.railArea{position:relative;min-width:0;min-height:0;--rail-fade:rgba(255,255,255,.97),rgba(255,255,255,.62) 40%,rgba(255,255,255,0)}
+nav .railArea::before,nav .railArea::after{
+ content:"";position:absolute;z-index:3;pointer-events:none;
+ width:min(9%,52px);opacity:0;transition:opacity .14s ease
+}
+nav .railArea::before{inset:0 auto 0 0;background:linear-gradient(to right,var(--rail-fade))}
+nav .railArea::after{inset:0 0 0 auto;background:linear-gradient(to left,var(--rail-fade))}
+nav.can-scroll-back .railArea::before,nav.can-scroll-forward .railArea::after{opacity:1}
 #rail{scrollbar-width:none}
 #rail::-webkit-scrollbar,main::-webkit-scrollbar{display:none}
 nav{--cell-height:clamp(72px,11dvh,118px)}
@@ -143,11 +152,9 @@ nav{--cell-height:clamp(72px,11dvh,118px)}
  main{grid-column:2;grid-row:1;container-type:normal}
  nav{position:relative;grid-column:1;grid-row:1;min-height:0;padding:env(safe-area-inset-top) 4px max(4px,env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));border-right:1px solid var(--rule)}
  #rail{overflow-y:auto;overflow-x:hidden;height:100%;padding:0}
- nav .railArea::before,nav .railArea::after{content:"";position:absolute;left:0;right:0;z-index:3;pointer-events:none;
-  height:clamp(28px,8dvh,52px);opacity:0;transition:opacity .14s ease}
- nav .railArea::before{top:0;background:linear-gradient(to bottom,rgba(255,255,255,.97),rgba(255,255,255,.62) 40%,rgba(255,255,255,0))}
- nav .railArea::after{bottom:0;background:linear-gradient(to top,rgba(255,255,255,.97),rgba(255,255,255,.62) 40%,rgba(255,255,255,0))}
- nav.above .railArea::before,nav.below .railArea::after{opacity:1}
+ nav .railArea::before,nav .railArea::after{width:auto;height:clamp(28px,8dvh,52px)}
+ nav .railArea::before{inset:0 0 auto;background:linear-gradient(to bottom,var(--rail-fade))}
+ nav .railArea::after{inset:auto 0 0;background:linear-gradient(to top,var(--rail-fade))}
  #track{width:100%;flex-direction:column;gap:2px;height:auto;padding:5px 0 0}
  .cut,#filmLink{font-size:11px}
  .cut{flex:none;min-height:42px;height:clamp(42px,calc(26px + var(--frames) * .19px),123px);min-width:0;width:100%;border-radius:3px}
@@ -227,7 +234,6 @@ nav{--cell-height:clamp(72px,11dvh,118px)}
 @container (max-width:260px){#takeGrid{--columns:2}}
 /* Last cell of the timeline, independent of the duration of individual shots. */
 nav{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:6px}
-.railArea{position:relative;min-width:0;min-height:0}
 #filmLink{display:flex;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .15s;align-items:center;justify-content:center;gap:0;aspect-ratio:2/1;height:var(--cell-height);width:calc(2 * var(--cell-height));background:#000;color:#fff;text-decoration:none;border-radius:3px}
 #filmLink:focus-visible{outline:3px solid white;outline-offset:-5px}
 #filmLink:hover{background:#1a1a1a}

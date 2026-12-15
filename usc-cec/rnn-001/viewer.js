@@ -14,10 +14,14 @@ const video=$('player'),main=$('main'),rail=$('rail'),track=$('track'),light=$('
 let current=-1,clip,ref=0,attempt=0,resetCopy;
 const hashIndex=()=>{const m=/^#shot-(\d{1,2})$/.exec(location.hash);return m&&+m[1]>=1&&+m[1]<=cuts.length?Number(m[1])-1:0};
 const nav=rail.closest('nav');
+const horizontalRail=()=>getComputedStyle(track).flexDirection==='row';
 function syncFades(){
- const y=rail.scrollTop, max=rail.scrollHeight-rail.clientHeight;
- nav.classList.toggle('above',y>1);
- nav.classList.toggle('below',max-y>1);
+ const horizontal=horizontalRail();
+ const offset=horizontal?rail.scrollLeft:rail.scrollTop;
+ const limit=horizontal?rail.scrollWidth-rail.clientWidth:rail.scrollHeight-rail.clientHeight;
+ // Allow for fractional scroll offsets and Safari overscroll at the ends.
+ nav.classList.toggle('can-scroll-back',limit>1&&offset>1);
+ nav.classList.toggle('can-scroll-forward',limit>1&&limit-offset>1);
 }
 rail.addEventListener('scroll',syncFades,{passive:true});
 if('ResizeObserver' in window){
@@ -26,10 +30,12 @@ if('ResizeObserver' in window){
 }
 function reveal(force=false){
  const b=buttons[current];if(!b)return;
- const horizontal=getComputedStyle(track).flexDirection==='row';
+ const horizontal=horizontalRail();
  const bounds=b.getBoundingClientRect(), view=rail.getBoundingClientRect();
  if(horizontal){
-  if(force||bounds.left<view.left+1||bounds.right>view.right-1)rail.scrollLeft+=(bounds.left+bounds.right-view.left-view.right)/2;
+  const inset=Math.min(52,view.width*.09);
+  if(force||bounds.left<view.left+inset||bounds.right>view.right-inset)
+   rail.scrollLeft+=(bounds.left+bounds.right-view.left-view.right)/2;
  }else{
   const inset=Math.min(52,view.height*.09);
   if(force||bounds.top<view.top+inset||bounds.bottom>view.bottom-inset)
