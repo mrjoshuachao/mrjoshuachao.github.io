@@ -269,6 +269,40 @@ body.browsing #pasture3d{cursor:grab}
 @media(max-width:1180px){#viewNote>span{display:none}#viewNote{padding:6px}}
 @media(max-height:520px) and (hover:hover) and (min-width:700px){#viewNote{display:flex;bottom:12px;padding:5px}#viewNote>span{display:none}}
 @media(any-hover:none){#viewNote #glideMode,#camHelp .glideHelp{display:none}}
+#piecePose{display:flex;flex-direction:column;gap:2px;background:#e8eddc;border-radius:12px;padding:2px}
+#piecePose[hidden]{display:none}
+#viewTools #piecePose .dockBtn{display:flex;flex-direction:column;border-radius:10px;gap:3px;width:34px;height:43px;padding:3px;font-size:12px;line-height:1}
+#viewTools #piecePose .icon{width:19px;height:19px;stroke-width:1.8}
+#piecePose .dockBtn:hover{background:#d8e3c8}
+#piecePose .dockBtn[aria-pressed=true]{background:#2b634b;color:#fffdf1;box-shadow:0 1px 2px #2f512a33}
+@media(max-width:720px){
+  #viewTools #piecePose .dockBtn{width:29px;height:38px;font-size:11px}
+  #viewTools #piecePose .icon{width:17px;height:17px}
+}
+@media(max-height:610px) and (min-height:521px){
+  #viewTools .dockBtn{height:31px}
+  #viewTools #piecePose .dockBtn{height:35px;gap:1px}
+}
+@media(max-height:520px){
+  #piecePose{flex-direction:row}
+  #viewTools #piecePose .dockBtn{height:34px;gap:1px}
+}
+@media(max-width:540px) and (max-height:520px){
+  #viewTools{bottom:124px}
+}
+@media(max-width:720px) and (min-height:521px) and (max-height:600px){
+  #viewTools{top:calc(50% - 16px)}
+  #viewTools #piecePose .dockBtn{height:26px}
+  #viewTools #piecePose .icon{display:none}
+}
+@media(min-width:541px) and (max-height:520px){
+  #viewTools{display:grid;grid-template-columns:repeat(2,35px);gap:2px;bottom:auto;top:50%;transform:translateY(-50%)}
+  #viewTools .dockBtn{width:35px;height:32px}
+  #viewTools #dragMode{grid-column:1/-1;width:100%;height:31px;flex-direction:row;gap:6px}
+  #viewTools #dragMode .icon{display:block;width:18px;height:18px}
+  #viewTools #piecePose{grid-row:5;grid-column:1/-1;justify-content:center}
+  #viewTools #piecePose .dockBtn{width:33px;height:36px}
+}
 </style></head><body>
 <canvas id="pasture3d" tabindex="0" aria-label="Baa! 立體牧場。單指拖曳平移，雙指上下滑調俯角，左右滑旋轉，捏合縮放，點同一條邊兩次放柵欄。"></canvas>
 <nav id="viewTools" aria-label="視角">
@@ -278,12 +312,17 @@ body.browsing #pasture3d{cursor:grab}
 <button class="dockBtn" id="orbitLeft" title="往左旋轉" aria-label="往左旋轉"></button>
 <button class="dockBtn" id="orbitRight" title="往右旋轉" aria-label="往右旋轉"></button>
 <button class="dockBtn" id="viewTop" title="俯視／斜視" aria-label="俯視或斜視"></button><hr>
+<div id="piecePose" role="group" aria-label="整張地圖的積木擺法">
+<button type="button" class="dockBtn" data-pose="stand" aria-pressed="true" title="全部積木站立" aria-label="站，全部積木站立"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5 11 2 19 5v14l-6 3-8-3zM5 5l8 3 6-3M13 8v14"/></svg>站</button>
+<button type="button" class="dockBtn" data-pose="flat" aria-pressed="false" title="全部積木平躺" aria-label="躺，全部積木平躺"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 15 5l7 3v5l-13 6-7-3zM2 11l7 3 13-6M9 14v5"/></svg>躺</button>
+</div>
 <button class="dockBtn" id="viewReset" title="重設視角和距離" aria-label="重設視角"></button>
 </nav>
 <aside id="playControls"><button class="dockBtn" id="autoPause" title="暫停電腦" aria-label="暫停電腦"></button></aside>
 <aside id="viewNote"><span id="dragNote">拖曳平移 · 雙指轉動</span><button id="glideMode" class="dockBtn" aria-pressed="false" aria-keyshortcuts="M">免按滑移</button><button id="camGuide" class="dockBtn" title="操作說明" aria-label="操作說明"></button></aside>
 <dialog id="camHelp"><h2>探索牧場</h2>
 <p>開局有 24 塊三角形草地。每放一段柵欄，從兩側的三角形沿共邊向外補 3 層。遇到向外突出的尖角，就補一塊三角形，讓它變成 120°。草地外緣可以立柵欄，邊界本身不算圍牆。</p>
+<p><b>積木擺法</b>　點「站」或「躺」切換整座牧場。平躺時圖案朝上，厚度和草地底板相同。</p>
 <p><b>觸控板</b>　單指按住拖曳移動地圖。雙指上下滑切換側視與俯視，左右滑旋轉，捏合或張開縮放。</p>
 <p class="glideHelp"><b>免按滑移</b>　點「免按滑移」或按 M，單指輕滑就能移動地圖。點一下棋盤或按 Esc 結束，這一下不會放柵欄。</p>
 <p><b>滑鼠</b>　左鍵拖曳移動地圖，右鍵或 Shift 加拖曳轉動視角，滾輪在游標處縮放。</p>
@@ -1729,51 +1768,41 @@ function buildFarm(code,small=false){
       fill(ramp(74,35,179,347,'#4cba55','#1c9b49','#0c733e'));
       fill(ramp(86,45,157,264,'#57b95a','#39ab4f','#249849'),
         'M-15 -11 H480 V172 Q441 219 365 184 Q348 166 341 145 Q294 167 256 136 Q206 173 158 143 Q146 183 97 181 Q19 213 -20 162Z');
-      for(const [x,y,r] of [[133,193,20],[86,230,26],[143,260,24],
-          [231,178,21],[296,172,25],[261,231,23],[358,275,17],[394,237,20]]){
-        const fruit=ctx.createRadialGradient(x-r*.35,y-r*.47,0,x,y,r*1.24);
-        fruit.addColorStop(0,"#ff7450");fruit.addColorStop(.5,"#fb3631");fruit.addColorStop(1,"#c31e25");
-        ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fruit;ctx.fill();
-      }
     }
     ctx.restore();
   }
   const sideColor={H:'#94532f',T:'#09633b',R:'#209449'}[code];
-  return woodBlock({kind:code,sideColor,path,width,height,depth,paint,small,grain:"vertical",bevel:.018});
+  const block=woodBlock({kind:code,sideColor,path,width,height,depth,paint,small,grain:"vertical",bevel:.018});
+  if(code==='R'){
+    const art=block.userData,position=block.attributes.position;
+    // Find actual ridge peaks once for each mesh resolution. Leave enough
+    // space between neighbouring paint marks and the two rounded edges.
+    art.crowns=[[-.143,.066],[.0,-.084],[.138,.050]].map(([x,z])=>{
+      const peak=new THREE.Vector3(x,-Infinity,z);
+      for(let i=0;i<position.count;i++){
+        const px=position.getX(i),py=position.getY(i);
+        if(Math.abs(px-x)<.043&&py>peak.y)peak.set(px,py,z);
+      }
+      return peak;
+    });
+    art.face=[[133,193,20],[86,230,26],[143,260,24],[231,178,21],
+      [296,172,25],[261,231,23],[358,275,17],[394,237,20]].map(([x,y,r])=>
+        new THREE.Vector3((x/w-.5)*width,(1-y/h)*height+.018,r*width/w));
+  }
+  return block;
 }
 
-function buildRail(color,small=false){
-  const path=`M68 0 L146 0 Q173 0 173 120 L173 139 Q173 206 191 206
-    L809 206 Q827 206 827 139 L827 120 Q827 0 854 0 L932 0
-    Q960 0 960 120 L960 150 Q960 206 974 206 Q1000 206 1000 317
-    L1000 646 Q1000 759 974 759 Q960 759 960 815 L960 884
-    Q960 1000 932 1000 L854 1000 Q827 1000 827 884 L827 828
-    Q827 759 809 759 L191 759 Q173 759 173 828 L173 884
-    Q173 1000 146 1000 L68 1000 Q40 1000 40 884 L40 815
-    Q40 759 26 759 Q0 759 0 646 L0 317 Q0 206 26 206
-    Q40 206 40 150 L40 120 Q40 0 68 0 Z`;
-  function paint(ctx){
-    // Two colour fields meet at the rail joint. Let the grain show through
-    // their highlights, including on the white and charcoal sets.
-    const mix=(dest,amount)=>'#'+new THREE.Color(color).lerp(new THREE.Color(dest),amount).getHexString();
-    const black=color.toLowerCase()==='#2c2c2c';
-    const lighter=mix('#fff6db',black?.025:.12);
-    const darker=mix('#211620',.26);
-    ctx.fillStyle=paintRamp(ctx,0,196,0,495,lighter,color,darker);
-    ctx.fillRect(-10,-10,1020,510);
-    ctx.fillStyle=paintRamp(ctx,0,495,0,794,color,darker);
-    ctx.fillRect(-10,495,1020,525);
-    for(const x of [106,894]){
-      ctx.fillStyle=paintRamp(ctx,x-62,0,x+62,0,lighter,color,darker);
-      ctx.fillRect(x-64,-12,128,1024);
-      ctx.fillStyle=black?lighter:mix('#4b261e',.42);
-      for(const y of [346,618]){
-        ctx.beginPath();ctx.ellipse(x,y,12,53,0,0,2*Math.PI);ctx.fill();
-      }
-    }
-  }
-  return woodBlock({kind:"rail",small,path,width:.963,height:.216,depth:.075,bevel:.009,
-    paint,grain:"horizontal",sideColor:color});
+function buildRail(color){
+  // Two square ends and four long faces. Keep the tips clear where strips
+  // meet at 60 degrees, including the translucent placement preview.
+  const side=Math.fround(.09),length=.84;
+  const g=new THREE.BoxGeometry(length,side,side);
+  g.translate(0,side/2,0);
+  const position=g.getAttribute('position');
+  g.setAttribute('grainCoord',position);
+  g.setAttribute('coverage',new THREE.BufferAttribute(new Float32Array(position.count),1));
+  g.userData={kind:'rail',sideColor:color,depth:side};
+  return g;
 }
 
 function paintToyMeadow(ctx,variation){
@@ -1859,10 +1888,9 @@ function createPasture(){
   sun.shadow.bias=-.00028;sun.shadow.blurSamples=10;
   sun.shadow.normalBias=.008;
   sun.shadow.camera.near=.12;sun.shadow.camera.far=65;
-  const fill=new T.DirectionalLight(0xdce9ff,1.01);
-  fill.position.set(4,4,-5);
-  const bounce=new T.DirectionalLight(0xfff4eb,.51);
-  bounce.position.set(1,1,3);scene.add(bounce);
+  const fill=new T.DirectionalLight(0xdce9ff,.88);
+  const bounce=new T.DirectionalLight(0xfff4eb,.41);
+  scene.add(bounce);
   scene.add(hemi,sun,sun.target,fill);
   const modelCache=new Map(),batches=new Map();
   const axis=new T.Vector3(0,1,0),rotation=new T.Quaternion(),point=new T.Vector3(),scale3=new T.Vector3();
@@ -1894,13 +1922,87 @@ function createPasture(){
   })();
   const aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   const tint=new T.Color();
+  // Stamp directly into the wood shader. All measurements are in the
+  // block's local space, including its three separate curved ridges.
+  function printBerries(shader,art){
+    shader.uniforms.crownMarks={value:art.crowns};
+    shader.uniforms.faceMarks={value:art.face};
+    shader.uniforms.halfThickness={value:art.depth*.5};
+    const axes=`
+      varying vec3 berryOrigin;
+      varying mat3 berryAxes;
+    `;
+    shader.vertexShader=axes+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      mat4 berryModel=modelViewMatrix*instanceMatrix;
+      berryOrigin=berryModel[3].xyz;
+      berryAxes=mat3(berryModel);
+    `);
+    shader.fragmentShader=axes+`
+      uniform vec3 crownMarks[3];
+      uniform vec3 faceMarks[8];
+      uniform float halfThickness;
+      // Compare the fragment and stamp centre on the same view-depth
+      // plane. Using the same scale for x and y keeps a true circular edge.
+      vec2 discOffset(vec3 p,vec3 c){
+        return p.xy*(c.z/p.z)-c.xy;
+      }
+      vec3 shoulder(vec3 mark, float scale){
+        vec3 c=berryOrigin+berryAxes*mark;
+        float slope=dot(berryAxes[0]/scale,normalize(-c));
+        // A shallow recess keeps the circle inside the visible silhouette.
+        return c-berryAxes[1]*(.063*abs(slope));
+      }
+      vec2 crownDot(vec3 p,vec3 c,vec3 a,vec3 b,float scale){
+        float cosine=dot(berryAxes[1]/scale,normalize(-c));
+        if(cosine<.025)return vec2(4.);
+        float room=min(length(discOffset(a,c)),length(discOffset(b,c)));
+        float r=min(.41*room,.045*scale*smoothstep(.025,.56,cosine));
+        return discOffset(p,c)/max(r,.00001);
+      }
+      vec3 berryPrint(vec3 base,vec3 p,float face,float side){
+        vec2 closest=vec2(4.);
+        float scale=length(berryAxes[1]);
+        if(face>.5){
+          vec3 n=normalize(berryAxes[2])*side;
+          for(int i=0;i<8;i++){
+            vec3 stamp=faceMarks[i];
+            vec3 c=berryOrigin+berryAxes*vec3(stamp.xy,side*halfThickness);
+            float cosine=dot(n,normalize(-c));
+            // Let the dots recede at a grazing angle instead of overlapping.
+            float r=stamp.z*scale*min(1.,max(.0,cosine*1.12));
+            vec2 q=discOffset(p,c)/max(r,.00001);
+            if(dot(q,q)<dot(closest,closest))closest=q;
+          }
+        }else{
+          // Continue the top print over its rounded lip without clipping.
+          // Keep space between them when two peaks line up in projection.
+          vec3 a=shoulder(crownMarks[0],scale);
+          vec3 b=shoulder(crownMarks[1],scale);
+          vec3 c=shoulder(crownMarks[2],scale);
+          vec2 q0=crownDot(p,a,b,c,scale);
+          vec2 q1=crownDot(p,b,c,a,scale);
+          vec2 q2=crownDot(p,c,a,b,scale);
+          closest=dot(q0,q0)<dot(q1,q1)?q0:q1;
+          if(dot(q2,q2)<dot(closest,closest))closest=q2;
+        }
+        float d=length(closest);
+        float aa=clamp(.50*fwidth(d),.004,.76);
+        float highlight=1.-smoothstep(.0,1.34,length(closest-vec2(.29,.34)));
+        vec3 red=mix(vec3(.65,.009,.015),vec3(.99,.045,.033),1.-smoothstep(.5,1.14,d));
+        red+=vec3(.055,.104,.064)*highlight*highlight;
+        return mix(base,red,1.-smoothstep(1.-aa,1.+aa,d));
+      }
+    `+shader.fragmentShader.replace('// berry-print',
+        'pigment=berryPrint(pigment,-vViewPosition,paintAmount*step(vMapUv.y,.60),sign(plank.z));');
+  }
   function woodFinish(geom,key){
     const {print,kind,sideColor}=geom.userData;
     const table=kind==='table',hint=key.startsWith('hint');
     if(print)print.anisotropy=aniso;
     const mat=new T.MeshStandardMaterial({map:print||null,roughness:table?.70:.47,
       metalness:0,transparent:hint,opacity:hint?.58:1,depthWrite:!hint});
-    mat.customProgramCacheKey=()=>table?'table':'beech';
+    mat.customProgramCacheKey=()=>table?'table':kind==='R'?'fruitwood':'beech';
     mat.onBeforeCompile=shader=>{
       shader.uniforms.stencil={value:kind==='lamb'?1:kind==='H'?2:kind==='T'?3:kind==='R'?4:0};
       shader.uniforms.grainNoise={value:fibres};
@@ -1959,16 +2061,9 @@ function createPasture(){
             if(stencil>0.&&stencil<4.){
               // Carry the paint around the full thickness of the cut.
               pigment=ink.rgb;
-            }else if(stencil==4.){
-              // The small berry stamps also distinguish the two greens from above.
-              vec2 q=vec2(vMapUv.x,plank.z);
-              float d=min(length(q-vec2(.344,.04)),length(q-vec2(.41,-.067)));
-              d=min(d,length(q-vec2(.665,.082)));
-              float aa=clamp(fwidth(d)*.55,.002,.03);
-              vec3 berry=mix(vec3(1.,.114,.053),vec3(.74,.011,.016),smoothstep(.0,.066,d));
-              pigment=mix(pigment,berry,(1.-smoothstep(.055-aa,.055+aa,d))*step(.5,vMapUv.y));
             }
             pigment=mix(pigment,ink.rgb,painted);
+            // berry-print
           #endif
           float grain=woodGrain(plank);
           float strength=finish==0.?.34:mix(1.07,.83,painted);
@@ -1980,19 +2075,36 @@ function createPasture(){
           #include <roughnessmap_fragment>
           roughnessFactor=clamp(roughnessFactor-.045*finish-.045*painted+.13*grain,.31,.8);
         `).replace('#include <opaque_fragment>',`
-          // Satin varnish catches the window most strongly on the round-over.
+          // The broad window and the warm key share the same upper-right
+          // direction in the frame. Evaluate the varnish in reflected view
+          // space so curved edges and planes catch different parts of it.
           vec3 eye=normalize(vViewPosition);
           vec3 reflected=reflect(-eye,normal);
+          vec3 up=viewMatrix[1].xyz;
           float rim=pow(1.-clamp(dot(eye,normal),0.,1.),3.);
-          float pane=smoothstep(.58,.96,dot(reflected,normalize(vec3(-.68,.69,.55))));
+          float pane=smoothstep(.62,.99,dot(reflected,normalize(vec3(.71,.84,.46))));
           float glow=smoothstep(.31,.92,reflected.y);
-          outgoingLight+=vec3(1.,.95,.86)*finish*(.061*pane+.010*glow+
-            (.048+.29*glow)*rim)*(.98+.24*grain);
+          vec3 windowRay=reflect(normalize(vec3(.080,.067,-1.)),up);
+          vec3 delta=reflected-windowRay;
+          float shine=exp(-dot(delta,delta)*41.);
+          float sunlit=smoothstep(.19,.64,reflectedLight.directDiffuse.g/max(diffuseColor.g,.006));
+          float sheen=shine*(.25+.75*sunlit)*smoothstep(.55,.98,dot(normal,up));
+          vec3 warm=vec3(1.,.965,.88);
+          outgoingLight+=warm*finish*(.110*pane+.018*glow+
+            (.043+.29*glow)*rim)*(.98+.24*grain);
+          if(finish>0.){
+            // Keep the small red print saturated in the window reflection.
+            float inkSheen=stencil==4.?1.-.60*smoothstep(.1,.65,pigment.r-pigment.g):1.;
+            // Keep the face artwork legible when the print faces the window.
+            if(stencil>0.)inkSheen*=mix(1.,.24+.46*smoothstep(.04,.72,pigment.r),painted);
+            outgoingLight+=warm*sheen*(.50+.40*grain)*inkSheen;
+          }
           // Roll off bright varnish highlights to retain grain on white paint.
           vec3 bright=max(outgoingLight-.78,vec3(0.));
           outgoingLight-=bright-bright/(1.+4.35*bright);
           #include <opaque_fragment>
         `);
+      if(kind==='R')printBerries(shader,geom.userData);
     };
     return mat;
   }
@@ -2088,7 +2200,18 @@ function createPasture(){
     scene.fog.far=bookOpen?27:dist+range*.87;
     sky.set(0xf6e8d7);
     scene.fog.color.copy(sky);
-    sun.position.copy(center).add(point.set(-8,13,6).multiplyScalar(1.37));sun.target.position.copy(center);
+    // Hold the studio key above screen right as the board turns. A ground
+    // shadow gets foreshortened by the viewing angle. Compensate at the
+    // board centre while keeping the light's height and strength constant.
+    const sinPitch=Math.sin(above);
+    const groundScale=(dist*sinPitch+center.y)/(dist+center.y*sinPitch);
+    const shadowSlope=.435;
+    const reach=11.4/Math.hypot(groundScale,shadowSlope);
+    point.set(reach*groundScale,13,-reach*shadowSlope).applyAxisAngle(axis,angle);
+    sun.position.copy(center).addScaledVector(point,1.37);
+    sun.target.position.copy(center);
+    fill.position.set(-2.5,4.4,6.2).applyAxisAngle(axis,angle);
+    bounce.position.set(2.5,1,3).applyAxisAngle(axis,angle);
     const extent=bookOpen?1.5:Math.min(13,Math.max(1.8,span*Math.max(.98,.76*aspect)));
     Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent});
     sun.shadow.camera.updateProjectionMatrix();
@@ -2148,6 +2271,64 @@ function createPasture(){
       available&=~(1<<choice);
     }
   }
+  // Front and back carry the same print. Turn a piece onto its back or
+  // its front to mirror the original tile without a negative mesh scale.
+  const piecePose=document.getElementById('piecePose');
+  let laidFlat=false;
+  try{laidFlat=localStorage.getItem('baa3d-piece-pose')==='flat';}catch(e){}
+  function syncPose(){
+    for(const button of piecePose.querySelectorAll('button')){
+      button.setAttribute('aria-pressed',String((button.dataset.pose==='flat')===laidFlat));
+    }
+  }
+  syncPose();
+  piecePose.addEventListener('click',event=>{
+    const choice=event.target.closest('button[data-pose]');
+    if(!choice||bookOpen||currentTheme!=='sheep')return;
+    const flat=choice.dataset.pose==='flat';
+    if(laidFlat===flat)return;
+    laidFlat=flat;
+    try{localStorage.setItem('baa3d-piece-pose',choice.dataset.pose);}catch(e){}
+    syncPose();requestDraw();
+  });
+  // Width and centre of each print in the original 250 x 217 artwork,
+  // in tile-edge units relative to the centroid of the triangle.
+  const sheepPrint=[.471,-.026,-.01064,-PI/2];
+  const flatPrints={W:sheepPrint,G:sheepPrint,B:sheepPrint,
+    H:[.476,.002,.01530,0],T:[.436,.002,-.02661,PI],R:[.480,.020,.00732,0]};
+  function flatTransforms(geom,kind){
+    geom.computeBoundingBox();
+    const box=geom.boundingBox,mid=box.getCenter(new T.Vector3());
+    const [width,dx,dz,turn]=flatPrints[kind];
+    const size=width/(box.max.x-box.min.x);
+    const depth=tileDepth/(box.max.z-box.min.z);
+    return [false,true].map(mirror=>new T.Matrix4()
+      .makeTranslation(mirror?-dx:dx,0,dz)
+      .multiply(new T.Matrix4().makeRotationY(mirror?PI+turn:-turn))
+      .multiply(new T.Matrix4().makeRotationX(mirror?PI/2:-PI/2))
+      .scale(new T.Vector3(size,size,depth))
+      .multiply(new T.Matrix4().makeTranslation(-mid.x,-mid.y,-mid.z)));
+  }
+  function putPiece(kind,wool,small,id,c,r,t,tileAngle,x,z){
+    const key='piece:'+kind+(small?':small':'');
+    const builder=()=>wool?buildSheep(kind,small):buildFarm(kind,small);
+    if(laidFlat){
+      const pose=tilePrintPose(c,r,t),twist=pose>>1;
+      const angle=-(ROTS[t]+twist*120)*PI/180;
+      const slot=put(key,builder,null,x,tileDepth/2,z,angle,1);
+      const geom=modelCache.get(key),art=geom.userData;
+      if(!art.flat)art.flat=flatTransforms(geom,kind);
+      slot.multiply(art.flat[pose&1]);
+      contact(x,z,.62,.56,angle);
+      return;
+    }
+    // The upright farm blocks have their thickness along the tile base.
+    const angle=wool?headings.get(id):tileAngle+PI/2;
+    const size=wool?.379:kind==='H'?.404:kind==='T'?.484:.405;
+    put(key,builder,null,x,0,z,angle,size);
+    contact(x,z,kind==='T'?.44:.62,kind==='H'?.45:.37,angle);
+    if(wool&&!small)hoofShadows(x,z,angle,size);
+  }
   function showField(now){
     const land=revealedLand();
     placemat();
@@ -2156,6 +2337,7 @@ function createPasture(){
     const radius=range+.93;
     const bounds=hexBounds((centerX-radius)*R,(centerZ-radius)*R,(centerX+radius)*R,(centerZ+radius)*R);
     const sheep=currentTheme==='sheep';
+    if(piecePose.hidden===sheep)piecePose.hidden=!sheep;
     if(sheep)faceFlock(land);
     visitHexDifference(bounds,null,(c,r)=>{
       const h=hexC(c,r),hx=h.x/R,hz=h.y/R;
@@ -2171,21 +2353,18 @@ function createPasture(){
         const kind=getTile(c,r,t);
 
         const design=sheep?hash%6:kind;
+        const tileAngle=PI-t*rad60;
         const tile=put('tile:'+currentTheme+':'+design,()=>makeTile(currentTheme,design),
-          null,x,-tileDepth*.5,z,PI-t*rad60,1);
+          null,x,-tileDepth*.5,z,tileAngle,1);
         tile.done=completedTris[id]?1:0;
         tile.flash=flashes.has(id)?1-clamp((now-flashes.get(id))/1300,0,1):0;
         put('under',()=>shadowPlane,shadeMat,x,-tileDepth+.001,z,0,1.28,1,1.28,false);
         if(!sheep||kind==='E')continue;
         const wool=isSheepTile(kind);
-        const angle=wool?headings.get(id):(((hash>>>12)&1023)/1023-.5)*1.56;
-        const size=wool?.379:kind==='H'?.404:kind==='T'?.484:.405;
         // Reduce only the unseen fine cuts when the face is small on screen.
         const depth=-point.copy(sphere.center).applyMatrix4(camera.matrixWorldInverse).z;
         const small=.50*height*dist<116*span*depth;
-        put('piece:'+kind+(small?':small':''),()=>wool?buildSheep(kind,small):buildFarm(kind,small),null,x,0,z,angle,size);
-        contact(x,z,kind==='T'?.44:.62,kind==='H'?.45:.37,angle);
-        if(wool&&!small)hoofShadows(x,z,angle,size);
+        putPiece(kind,wool,small,id,c,r,t,tileAngle,x,z);
       }
     });
     function rail(e,color,hint){
@@ -2193,9 +2372,8 @@ function createPasture(){
       sphere.center.set(x,.1,z);
       if(!frustum.intersectsSphere(sphere)||Math.hypot(x-centerX,z-centerZ)>radius)return;
 
-      const small=height/span<165;
-      put((hint?'hint':'rail')+color+(small?':small':''),()=>buildRail(color,small),null,x,hint?.028:.002,z,angle,1,1,1,!hint);
-      if(!hint)contact(x,z,1.37,.112,angle);
+      put((hint?'hint':'rail')+color,()=>buildRail(color),null,x,hint?.028:.002,z,angle,1,1,1,!hint);
+      if(!hint)contact(x,z,1.16,.111,angle);
       if(hint){
         put('guide',()=>new T.BoxGeometry(1,.008,.068),guideMat,x,.005,z,angle,.99,1,1,false);
       }
@@ -2579,6 +2757,12 @@ var artworkTransforms=ROTS.map(function(rot){
   }
   return transforms;
 });
+// The SVG and the flat wooden pieces share a deterministic print layout.
+function tilePrintPose(col,row,i){
+  var rotation=((col*1277+row*8713+i*3571)>>>0)%3;
+  var mirror=(col*5231+row*9137+i*2741)&1;
+  return rotation*2+mirror;
+}
 // Each character identifies the artwork, rotation and reflection of one triangle.
 function hexAppearance(col,row){
   var key="",land=revealedLand();
@@ -2589,9 +2773,7 @@ function hexAppearance(col,row){
       var styles=sheepVariants.filter(function(a){return a[0]===tile;});
       if(styles.length)tile=styles[((col*3571+row*7393+i*991)>>>0)%styles.length];
     }
-    var rotation=((col*1277+row*8713+i*3571)>>>0)%3;
-    var mirror=(col*5231+row*9137+i*2741)&1;
-    key+=String.fromCharCode(65+artworkTiles.indexOf(tile)*6+rotation*2+mirror);
+    key+=String.fromCharCode(65+artworkTiles.indexOf(tile)*6+tilePrintPose(col,row,i));
   }
   return key;
 }

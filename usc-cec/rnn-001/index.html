@@ -9,7 +9,7 @@
 <link rel="icon" href="mark.svg">
 <link rel="stylesheet" href="style.css?v=9">
 <script defer src="data.js"></script>
-<script defer src="viewer.js?v=9"></script>
+<script defer src="viewer.js?v=10"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -54,7 +54,7 @@
   </div>
   <section id="outtakes" aria-labelledby="takesTitle" hidden>
    <div class="takeHeader">
-    <h2 id="takesTitle">未收錄片段</h2>
+    <h2 id="takesTitle">未使用片段</h2>
     <button type="button" id="moreTakes" hidden aria-controls="takeGrid" aria-expanded="false"><span id="takesText"></span><svg aria-hidden="true"><use href="#forward"/></svg></button>
    </div>
    <div id="takeGrid"></div>
@@ -73,8 +73,8 @@
  <div class="lightfoot"><button id="bl" aria-label="上一張"><svg><use href="#back"/></svg></button><span id="bigCount"></span><button id="br" aria-label="下一張"><svg><use href="#forward"/></svg></button></div>
 </dialog>
 <dialog id="takeDialog" aria-labelledby="takeName">
- <div class="lighttop"><span id="takeName"></span><button data-close aria-label="關閉未收錄片段"><svg><use href="#cross"/></svg></button></div>
- <video id="takePlayer" controls playsinline preload="none" aria-label="未收錄片段"></video>
+ <div class="lighttop"><span id="takeName"></span><button data-close aria-label="關閉未使用片段"><svg><use href="#cross"/></svg></button></div>
+ <video id="takePlayer" controls playsinline preload="none" aria-label="未使用片段"></video>
  <div id="takeError" role="alert" hidden>無法播放這支影片，請關閉後再試一次。</div>
 </dialog>
 <noscript>請開啟 JavaScript 以操作時間軸。</noscript>

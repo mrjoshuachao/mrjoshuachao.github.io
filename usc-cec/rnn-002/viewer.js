@@ -315,7 +315,7 @@ function renderTakes(){
   b.type='button';b.className='take';
   const length=clock(take.seconds);
   b.title=take.title+'.mp4 · '+length;
-  b.setAttribute('aria-label','播放未收錄片段 '+b.title);
+  b.setAttribute('aria-label','播放未使用片段 '+b.title);
   b.setAttribute('aria-haspopup','dialog');
   const img=new Image(256,144);
   img.alt='';img.decoding='async';img.loading='lazy';img.fetchPriority='low';
