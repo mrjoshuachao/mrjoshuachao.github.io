@@ -1,0 +1,88 @@
+function flashMove(i){flash=i;let card=$('#reader');card.innerHTML=reader(lesson());halt()}
+function prevNext(i,n,fn){return `<div class="row carousel">${ib('ChevronLeft','上一張',`${fn}(${(i-1+n)%n})`)}<span>${i+1} / ${n}</span>${ib('ChevronRight','下一張',`${fn}(${(i+1)%n})`)}</div>`}
+function reader(l){
+ let p=l.kana?l.r[flash]:l.pairs[flash],n=(l.r||l.pairs).length
+ const label=l.kana?p.h:p[0],sound=l.kana?p.h:readVoice(p)
+ return `<div class="studyfront">${l.kana?`<div class="pair"><div><b lang="ja">${p.h}</b>${day===14?'':'平假名'}</div>${p.k!==p.h?`<div><b lang="ja">${p.k}</b>片假名</div>`:''}</div><strong class="reading">${p.r}</strong>`:`<div class="word" lang="ja">${htm(label)}</div><p lang="ja">${htm(p[2])}</p><strong class="reading">${htm(p[1])}</strong>`}
+ ${voice(sound,'聽發音','btn')}${l.kana?`<div class="hint">${icon('Lightbulb')}<div>${kanaData(p.h)?.memo||l.tip}<small>聯想只幫忙記憶，實際讀音請聽示範。</small></div></div>`:''}</div>
+ ${prevNext(flash,n,'flashMove')}
+ <div class="row chips">${range(n).map(i=>btn(l.kana?l.r[i].h:l.pairs[i][0],`flashMove(${i})`,flash===i?'chip chosen':'chip')).join('')}</div>`
+}
+function readPage(){
+ let l=lesson(),ps=l.passage
+ return titlebar()+`<div class="stack"><div class="row split"><h1>${l.kana?'聽音跟讀':l.focus}</h1><span class="muted">約 12 分鐘</span></div>
+ <div class="cols"><section id="reader" class="panel reader">${reader(l)}</section>
+ <div class="stack">${panel(l.kana?'發音筆記':l.title,`<div class="eyebrow">${l.stage}${l.kana?'':` · 第 ${l.no} 課`}</div>
+ ${!l.kana?`<h3>${l.goal}</h3>`:''}<p>${l.tip}</p><div class="notice">${l.kana?'先聽三遍，每次跟讀一遍。按箭頭換字，練完後遮住羅馬字，再試一次。':l.action}</div>
+ ${l.sprint?`<p>${ext(links.jf,'官方題型範例')}　${ext(links.book,'官方練習集')}</p>`:''}
+ ${sources(l)}`,'BookOpenText')}
+ ${l.kana?panel("練習順序",`<p>先說出讀音，再跟著示範寫平假名和片假名。覺得相像的字，可以到五十音表單獨慢練。</p>${btn('下一步，練習手寫','finishRead()','btn','','ArrowRight')}`,'PencilLine'):
+ panel("今日詞語",l.pairs.map(p=>`<div class="vocab"><b lang="ja">${htm(p[0])}<small>${htm(p[2])}</small></b><span>${htm(p[1])}</span>${voice(readVoice(p))}</div>`).join('')+
+ `<details><summary>本課全部 ${l.full.length} 組詞語</summary>${l.full.map(p=>`<div class="vocab"><b lang="ja">${htm(p[0])}<small>${htm(p[2])}</small></b><span>${htm(p[1])}</span>${voice(readVoice(p))}</div>`).join('')}</details>`,'Headphones')}
+ </div></div>
+ ${day===15?proficiency():''}${ps?panel('閱讀練習',`<p class="jp" lang="ja">${ps[0]}</p>${voice(ps[0],"聽短文","outline small")}<details><summary>${ps[1]}</summary><p>${ps[3]}</p></details>`,'BookOpen'):''}
+ ${!l.kana&&(!l.study&&!l.sprint||l.step===3||l.step===6)?interviewCard(interviews.indexOf(l.ip)):''}
+ ${!l.kana?`<div class="row end">${btn("下一步，練習手寫","finishRead()","btn","","ArrowRight")}</div>`:''}</div>`
+}
+function finishRead(){mark(day,"read");goto("write")}
+function inkBoard(learning){
+ return `<div class="board" id="pad"></div><div class="row tools">${ib('Undo2','復原上一筆','board.undo()')}${btn("清除","board.clear()","outline small","Eraser")}${learning?`${btn("看筆順","board.play()","outline small","Play")}${ib(guideOn?"EyeOff":"Eye",guideOn?"隱藏描紅":"顯示描紅","toggleGuide()","ib guideToggle")}`:''}</div><label class="penPref"><input id="penOnly" type="checkbox" onchange="setPenOnly(this.checked)" ${db.penOnly?'checked':''}>僅限手寫筆</label><div id="inknote" aria-live="polite"></div>`
+}
+function toggleGuide(){guideOn=!guideOn;board.setGuide(guideOn);let b=$('.guideToggle');b.title=guideOn?'隱藏描紅':'顯示描紅';b.setAttribute('aria-label',b.title);b.innerHTML=icon(guideOn?'EyeOff':'Eye')}
+function inkHint(n){
+ return n?'已寫 '+n+' 筆':db.penOnly?'僅接收 Apple Pencil 等手寫筆，手指不會留下筆跡。':'用 Apple Pencil、手指或滑鼠在格子裡寫字'
+}
+function setPenOnly(on){
+ db.penOnly=on
+ board.setPenOnly(on)
+ $('#inknote').textContent=inkHint(board.count())
+ save()
+}
+function setInk(c,learn,fn){
+ board?.destroy()
+ board=KanaPad($('#pad'),{target:c,guide:learn&&guideOn,penOnly:!!db.penOnly,onChange:b=>{$('#inknote').textContent=inkHint(b.count());if(fn)fn(b)}})
+ $('#inknote').textContent=inkHint(0)
+}
+function checkInk(){
+ let g=board.grade()
+ $('#inknote').innerHTML=`<div class="${g.pass?'green':'orange'}">${g.pass?'✓ ':''}${htm(g.reason)}</div>`
+ return g
+}
+function learnChar(i){studyChar=+i;goto('write',true)}
+function writePage(){
+ let l=lesson(),chars=l.chars,c=chars[studyChar],trained=status(day).trained||[],p=kanaData(c)
+ return titlebar()+`<div class="stack"><div class="row split"><h1>手寫練習</h1><span class="muted">約 10 分鐘</span></div>
+ <div class="cols"><section class="panel center"><div class="row split"><h2>${c}　${p?.r||''}</h2><span class="muted">共 ${KanaPad.strokeCount(c)} 筆</span></div>${inkBoard(true)}
+ <div class="row center buttons">${btn('檢查筆跡','checkInk()','outline')}${btn('寫好了，下一字','writeNext()','btn','','ArrowRight')}</div></section>
+ <div class="stack">${panel('今天要寫的字',`<div class="chips row">${chars.map((v,i)=>btn(v,`learnChar(${i})`,`chip jp ${i===studyChar?'chosen':''} ${trained.includes(v)?'trained':''}`)).join('')}</div>
+ <p class="helper">已練 ${trained.length} / ${chars.length} 字。點眼睛可以遮住範本。先描寫再默寫，按「檢查筆跡」看提示。</p>
+ <div class="notice">${p?.memo||l.tip}</div>
+ ${l.kana?'':l.pairs.filter(w=>(w[2]+w[0]).includes(c)).map(w=>`<div class="vocab"><b lang="ja">${w[0]}<small>${w[2]}</small></b><span>${w[1]}</span>${voice(readVoice(w))}</div>`).join('')}
+ <div class="row end">${voice(p?.h||l.r?.find(q=>(q.h+q.k).includes(c))?.h||c,'聽讀音','outline small')}</div>`,'PenLine')}
+ ${panel("準備好測驗了嗎？",`<p>至少寫完一個字再進入測驗。練習依筆數、筆順和輪廓提供近似回饋，不影響小考成績。</p>${btn('開始小測驗','writeFinish()','btn','ClipboardCheck')}${sources(l)}`,'CircleCheck')}</div></div></div>`
+}
+function mountWrite(){setInk(lesson().chars[studyChar],true)}
+function recordInk(){
+ if(!board.hasInk()){msg("請先在格子裡寫一個字。");return false}
+ let c=lesson().chars[studyChar],tr=uniq([...(status(day).trained||[]),c]);mark(day,"trained",tr)
+ if(tr.length===lesson().chars.length)mark(day,"write")
+ return true
+}
+function writeNext(){if(!recordInk())return;let g=checkInk();let l=lesson(),tr=status(day).trained,i=l.chars.findIndex((c,i)=>i>studyChar&&!tr.includes(c));if(i<0)i=l.chars.findIndex(c=>!tr.includes(c));if(i<0){mark(day,'write');goto('home');msg('本課手寫完成，可以開始小測驗了。')}else {learnChar(i);msg(g.reason)}}
+function writeFinish(){if(board.hasInk())recordInk();if(!status(day).trained?.length){msg("先試著寫一個字，再開始測驗。");return}mark(day,'write');begin()}
+function chartSwitch(k){modeK=k;goto("kana",true)}
+function chart(){
+ let f=rs=>`<div class="chartgrid">${rs.map(row=>`<div>${row.map(p=>`<button onclick="${htm(call('openChar',p[modeK]))}"><b lang="ja">${p[modeK]}</b><small>${p.r}</small></button>`).join('')}</div>`).join('')}</div>`
+ return wrap('五十音表',`${proficiency()}<div class="cols chartcols">${panel("基本假名",f(kanaRows.slice(0,10)),'BookType',tags([['h','平假名'],['k','片假名']],modeK,'chartSwitch'))}
+ <div class="stack">${panel("濁音與半濁音",f([10,11].flatMap(i=>range(kanaRows[i].length/5).map(j=>kanaRows[i].slice(j*5,j*5+5)))),'AudioLines')}
+ ${panel('拗音',f([0,3,6].map(n=>kanaRows[12].slice(n,n+3)).concat(yoon)),'Volume2')}</div>
+ </div>${sources(lesson(1))}`,'點字聽發音、看筆順並手寫。お 和 を 都讀 o，表中用 wo 標示後者。')
+}
+let chartLetters='',letterIndex=0
+function openChar(s){chartLetters=s;letterIndex=0;guideOn=true;drawChar();if(kanaData(s))speak(s)}
+function drawChar(){
+ let s=chartLetters,c=s[letterIndex],p=kanaData(s),mem=p?.memo
+ lightbox(`${s}　${p?.r||''}`,`<div class="center">${s.length>1?`<div class="row center chips">${[...s].map((v,i)=>btn(`練 ${v}`,`letterIndex=${i};drawChar()`,letterIndex===i?'chip chosen':'chip')).join('')}</div>`:''}
+ ${mem?`<p>${mem}</p>`:''}<p class="muted">${c} 共 ${KanaPad.strokeCount(c)} 筆　·　${kanaData(s)?voice(s,'聽發音','outline small'):''}</p>${inkBoard(true)}
+ ${btn('檢查筆跡','checkInk()','btn','CircleCheck')}</div>`);setInk(c,true)
+}
