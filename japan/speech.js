@@ -14,7 +14,9 @@ const readingVoice=(()=>{
  }
  function list(){
   const entries=new Map()
-  for(const v of engine?.getVoices?.()||[]){
+  let voices
+  try{voices=engine?.getVoices?.()||[]}catch{return []}
+  for(const v of voices){
    if(/^ja(?:[-_]|$)/i.test(v.lang)&&!entries.has(identity(v)))entries.set(identity(v),v)
   }
   return [...entries.values()].sort((a,b)=>score(b)-score(a)||a.name.localeCompare(b.name))
@@ -45,7 +47,8 @@ const readingVoice=(()=>{
  }
  function stop(){
   speakingToken++
-  if(audio){audio.onended=audio.onerror=null;audio.pause();audio=null}
+  clearTimeout(speechTimer)
+  if(typeof coursePlayer!=='undefined')coursePlayer.stop()
   if(tts){tts.onend=tts.onerror=null;tts=null;engine?.cancel()}
   $$('.speaking').forEach(el=>el.classList.remove('speaking'))
   if(sequence)setSequence(false)
@@ -69,15 +72,23 @@ const readingVoice=(()=>{
    .replace('一階は食品、二階は服と靴、三階は家具','いっかいは食品、にかいは服と靴、さんがいは家具')
    .replace(/^昨日は/,'きのうは').replace(/(ます|です|たいです|ました)か。$/,'$1か？')
  }
+ const mobile=()=>/iPhone|iPod|iPad|Android|Mobile/i.test(navigator.userAgent)||defaultPenOnly
+ const autoFiles=v=>mobile()||!v||character(v)||!v.localService
+ const preferFiles=v=>choice==='course'||(!(v&&identity(v)===choice)&&autoFiles(v))
+ function label(v,kana){
+  if(kana&&(useClips||preferFiles(v)))return '真人錄音'
+  return preferFiles(v)?'課程音檔':v.name
+ }
+ let speechTimer
  function play(text,el,after,isNote=false,inRow=false,onFailure){
   if(!inRow)stop()
-  const token=++speakingToken,key=hira(text),hasClip=!isNote&&Object.hasOwn(clips,key)
-  const items=list(),v=pick(isNote,items)
-  let triedClip=false,triedSpeech=false,ended=false
+  const token=++speakingToken,v=pick(isNote)
+  let ended=false
   const live=()=>!ended&&token===speakingToken
   const finish=err=>{
    if(!live())return
    ended=true
+   clearTimeout(speechTimer)
    el?.classList.remove('speaking')
    tts=null
    if(err){
@@ -87,41 +98,59 @@ const readingVoice=(()=>{
    if(onFailure&&after){after();return}
    if(after)setTimeout(()=>{if(token===speakingToken)after()},db.rate<1?650:400)
   }
-  function retry(){
-   if(!live())return
-   if(hasClip&&!triedClip)return recording()
-   if(!triedSpeech)return system()
-   finish('暫時無法播放。請在語音設定換一個日文聲音，或開啟課本原音。')
-  }
-  function recording(){
-   triedClip=true
+  function system(failed){
+   if(!engine||!window.SpeechSynthesisUtterance||!v)return failed()
+   const fail=()=>{
+    if(!live()||tts!==u)return
+    clearTimeout(speechTimer)
+    tts=null
+    engine.cancel()
+    failed()
+   }
+   let u
    try{
-    const a=audio=new Audio('data:audio/mpeg;base64,'+clips[key])
-    a.playbackRate=db.rate
-    a.preservesPitch=true
-    a.onended=()=>finish()
-    a.onerror=()=>{if(live()&&audio===a){audio=null;retry()}}
-    a.play()?.catch(()=>a.onerror?.())
-   }catch{retry()}
-  }
-  function system(){
-   triedSpeech=true
-   if(!engine||!window.SpeechSynthesisUtterance)return retry()
-   if(isNote&&!v)return finish('朗讀私人筆記需要本機日文聲音。請先在裝置下載。')
-   try{
-    const u=tts=new SpeechSynthesisUtterance(isNote?text.replaceAll('東川','ひがしかわ'):pronounce(text))
+    u=tts=new SpeechSynthesisUtterance(isNote?text.replaceAll('東川','ひがしかわ'):pronounce(text))
     u.lang='ja-JP'
-    if(v)u.voice=v
+    u.voice=v
     u.rate=db.rate
     u.onend=()=>{if(tts===u)finish()}
-    u.onerror=()=>{if(live()&&tts===u){tts=null;retry()}}
+    u.onerror=fail
+    u.onstart=()=>{
+     if(tts!==u)return
+     clearTimeout(speechTimer)
+     speechTimer=setTimeout(fail,8000+text.length*750/db.rate)
+    }
     if(engine.paused)engine.resume()
+    speechTimer=setTimeout(fail,3000)
     engine.speak(u)
-   }catch{retry()}
+   }catch{if(u)fail();else failed()}
   }
   el?.classList.add('speaking')
-  if(hasClip&&(useClips||!v||(character(v)&&identity(v)!==choice)))recording()
-  else system()
+  // Answer text must never enter the public catalog or a remote synthesizer.
+  if(isNote){
+   const unavailable=()=>finish('朗讀私人筆記需要本機日文聲音。請先在裝置下載日語音色，再重新偵測。')
+   if(v?.localService!==true)return unavailable()
+   return system(unavailable)
+  }
+  const key=hira(text)
+  const files=typeof coursePlayer!=='undefined'
+  const clip=files&&Object.hasOwn(clips,key)?clips[key]:null
+  const parts=files&&coursePlayer.resolve(text)
+  const options=[]
+  if(clip&&(useClips||preferFiles(v)))options.push('kana')
+  if(parts&&preferFiles(v))options.push('course')
+  if(v)options.push('system')
+  if(clip&&!options.includes('kana'))options.push('kana')
+  if(parts&&!options.includes('course'))options.push('course')
+  if(clip||parts)coursePlayer.unlock(options[0]==='course')
+  function attempt(){
+   if(!live())return
+   const mode=options.shift()
+   if(!mode)return finish('無法播放日語。請確認網路和媒體音量，再點一次播放，或到語音設定改選本機音色。')
+   if(mode==='system')return system(attempt)
+   coursePlayer.play(parts,mode==='kana'?clip:null,db.rate,()=>finish(),attempt)
+  }
+  attempt()
  }
  function playRow(list){
   if(sequence){stop();return}
@@ -136,8 +165,7 @@ const readingVoice=(()=>{
  }
  function refresh(){
   const items=list(),preferred=pick(false,items)
-  const usesRecording=useClips||!preferred||(character(preferred)&&identity(preferred)!==choice)
-  $$('[data-speaker]').forEach(el=>{el.textContent=el.dataset.speaker==='kana'&&usesRecording?'真人錄音':preferred?.name||'日文朗讀'})
+  $$('[data-speaker]').forEach(el=>{el.textContent=label(preferred,el.dataset.speaker==='kana')})
   if(!modal.open||!$('#voiceChoice'))return
   const sel=$('#voiceChoice')
   const names=items.map(v=>v.name)
@@ -147,14 +175,14 @@ const readingVoice=(()=>{
    return `<option value="${htm(identity(v))}">${htm(v.name+extra)}${v.localService?'':' · 線上'}</option>`
   }
   const group=(label,vs)=>vs.length?`<optgroup label="${label}">${vs.map(option).join('')}</optgroup>`:''
-  const html=`<option value="">自動選擇${items[0]?' · '+htm(items[0].name):' · 系統日文'}</option>`+group('日文聲音',items.filter(v=>!character(v)))+group('其他音色',items.filter(character))
+  const auto=autoFiles(items[0])?'課程音檔':items[0].name
+  const html=`<option value="">自動選擇 · ${htm(auto)}</option><option value="course">課程音檔 · 日語合成女聲</option>`+group('日文聲音',items.filter(v=>!character(v)))+group('其他音色',items.filter(character))
   if(sel.dataset.signature!==html){sel.innerHTML=html;sel.dataset.signature=html}
-  const available=items.some(v=>identity(v)===choice)
+  const available=choice==='course'||items.some(v=>identity(v)===choice)
   sel.value=available?choice:''
-  $('#voiceHint').textContent=!engine?'這個瀏覽器不支援語音合成，可聽假名錄音或課本原音。':choice&&!available?'原選音色目前無法使用，暫用自動選擇。':!preferred?'瀏覽器未列出日文聲音。詞句會嘗試系統日文，假名使用真人錄音。':(preferred.localService?'本機朗讀':'線上朗讀')+' · '+preferred.name+'　／　'+speedLabel()
+  $('#voiceHint').textContent=choice&&!available?'原選音色目前無法使用，暫用自動選擇。':(preferFiles(preferred)?'課程音檔 · 不必安裝日文音色':(preferred.localService?'本機朗讀':'線上朗讀')+' · '+preferred.name)+'　／　'+speedLabel()
   $('#voiceKana').value=useClips?'clips':'system'
   $('#voiceRate').value=String(db.rate)
-  $('#sampleVoice').disabled=!engine
  }
  function open(){
   lightbox('日語發音',`<div class="talkPrefs">
@@ -165,7 +193,7 @@ const readingVoice=(()=>{
    <small id="voiceHint" role="status"></small>
    <div class="voiceFields"><label>朗讀速度<select id="voiceRate" onchange="readingVoice.change(this)"><option value="1">自然 · 1×</option><option value="0.85">跟讀 · 0.85×</option><option value="0.65">慢速 · 0.65×</option></select></label>
    <label>假名單音<select id="voiceKana" onchange="readingVoice.change(this)"><option value="system">跟隨日文聲音</option><option value="clips">真人錄音</option></select></label></div>
-   <small>自動選擇會優先使用本機的高品質日語音色。設定隨選即存，僅套用到這台裝置的瀏覽器。</small>
+   <small>手機與平板預設播放課程音檔，假名單音使用真人錄音。電腦優先使用本機日語音色。私人回答只能使用本機日語音色。設定只儲存在此瀏覽器。</small>
    <details><summary>在 Apple 裝置加入更多日語聲音</summary>
    <p>在 ${ext('https://support.apple.com/zh-tw/guide/ipad/ipad9a247097/ipados','iPad')} 或 ${ext('https://support.apple.com/zh-tw/guide/iphone/iph96b214f0/ios','iPhone')} 開啟「設定」→「輔助使用」→「閱讀與朗讀」（舊版稱「語音內容」）→「聲音」→「日文」。</p>
    <p>在 ${ext('https://support.apple.com/zh-tw/guide/mac-help/mchlp2290/mac','Mac')} 開啟「系統設定」→「輔助使用」→「閱讀與朗讀」，到「系統聲音」旁的資訊按鈕找日文。</p>
@@ -183,14 +211,15 @@ const readingVoice=(()=>{
  function start(){
   readPrefs()
   engine?.addEventListener?.('voiceschanged',refresh)
+  addEventListener('pagehide',stop)
   addEventListener('pageshow',refresh)
   addEventListener('focus',refresh)
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
   refresh()
  }
  function bar(kana){
-  const v=pick(),clip=kana&&(useClips||!v||(character(v)&&identity(v)!==choice))
-  return `<div class="row split speechbar"><button class="link voicePrefs" onclick="readingVoice.open()" aria-label="語音設定與試聽">${icon('AudioLines',18)}語音設定<span data-speaker="${kana?'kana':'word'}">${htm(clip?'真人錄音':v?.name||'日文朗讀')}</span>${icon('ChevronDown',15)}</button>${btn('依序播放','playHomeList()','link','Play','','id="playRow" aria-pressed="false"')}</div>`
+  const v=pick()
+  return `<div class="row split speechbar"><button class="link voicePrefs" onclick="readingVoice.open()" aria-label="語音設定與試聽">${icon('AudioLines',18)}語音設定<span data-speaker="${kana?'kana':'word'}">${htm(label(v,kana))}</span>${icon('ChevronDown',15)}</button>${btn('依序播放','playHomeList()','link','Play','','id="playRow" aria-pressed="false"')}</div>`
  }
  return {play,playRow,stop,word,open,start,bar,refresh,change,preview:(el,kana=false)=>play(kana?'あ':sample,el)}
 })()
