@@ -72,6 +72,7 @@ const studySync=(()=>{
    const l=db.progress[d]??={}
    if(p.read)l.read=true
    if(p.write)l.write=true
+   if(p.souvenir)l.souvenir=true
    if(p.trained){
     l.trained=uniq([...(l.trained||[]),...p.trained])
     if(lesson(+d).chars.every(c=>l.trained.includes(c)))l.write=true

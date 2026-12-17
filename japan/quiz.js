@@ -53,6 +53,7 @@ function makePaper(d){
  return qs
 }
 function begin(kind='daily',idx=0){
+ if(kind==='daily'&&isKanaDay(day))return kanaTrip.start(day)
  if(kind==='daily'&&!isKanaDay(day))return exams.start(day,kind)
  if(modal.open)modal.close()
  let q=kind==='daily'?makePaper(day):[]
@@ -102,6 +103,7 @@ function quizExplanation(q,s){
 }
 function quizPage(){
  if(quiz.clock)return n5Mock.view()
+ if(kanaTrip.active())return kanaTrip.view()
  let {i,questions:qs,kind,answers}=quiz,q=qs[i],ink=q.type==='ink',a=answers[i]
  return `<div class="quizwrap">
  <div class="row split pre">${btn("離開測驗","goto('home')","link","ArrowLeft")}<span>${unitTag(quiz.day)} · ${exams.name(quiz)}</span></div>
@@ -119,6 +121,7 @@ function quizPage(){
 }
 function mountQuestion(){
  if(quiz.clock)return n5Mock.mount()
+ if(kanaTrip.active())return kanaTrip.mount()
  let i=quiz.i,q=quiz.questions[i]
  if(q.type==='ink'){
   setInk(q.answer,false,()=>{quiz.answers[i]=null})
@@ -147,6 +150,7 @@ function nextQ(){
 }
 function finishPaper(){
  let {kind,day:d,questions,answers,date}=quiz,right=answers.filter(a=>a.correct).length,total=questions.length
+ const completed=done(d)
  const items=questions.map((q,i)=>{
   let a=answers[i],e=db.errors[q.id]
   window.studySync?.answer(q,a,e)
@@ -162,9 +166,11 @@ function finishPaper(){
  const papers=quiz.papers
  if(papers)exams.record(d,papers,items)
  else if(kind==='daily')mark(d,'quiz',{right,total})
- db.history.unshift({d,date:today,kind,papers,right,total,items,spent:quiz.clock?.spent,sid:window.studySync?.stamp()})
+ if(quiz.trip==='street')mark(d,'souvenir')
+ db.history.unshift({d,date:today,kind,papers,trip:quiz.trip,right,total,items,spent:quiz.clock?.spent,sid:window.studySync?.stamp()})
  db.history=db.history.slice(0,35)
  save();deviceStudy.clear();quiz=null;viewId=0;goto('result')
+ japanNotes.unlock(d,completed)
 }
 function correction(q,a){
  let c=a.correct,ink=q.type==='ink'
@@ -185,8 +191,8 @@ function resultPage(){
  <p>${n?'下方每題都有訂正。新錯題隔天起再考，答對後隔 3 天、7 天追蹤。':'這次全部答對了！回到讀書計畫，看看下一個學習目標。'}</p>
  <div class="row center buttons">${btn('查看錯題本',"goto('review')",'outline','BookMarked')}${btn('回到課程',`jump(${r.d})`,'btn','','ArrowRight')}</div></section>
  ${r.papers&&exams.pending(r.d).length?btn('查看當天剩餘測驗',call('exams.open',r.d),'outline','ClipboardCheck','ChevronRight'):''}
- <h2>逐題解析</h2>
- ${r.items.map(({q,a},i)=>`<section class="panel correction ${a.correct?'':'wrong'}"><div class="row split"><b class="${a.correct?'green':'orange'}">${a.correct?'✓ 答對':'✕ 再練習'}　${i+1}. ${studyRefs.questionKind(q)}</b></div><h3>${quizPrompt(q)}</h3>${correction(q,a)}${q.type==='ink'?btn('再練這個字',call('retryChar',q.answer),'outline small','PenLine'):''}${originals.present(q,true)}</section>`).join('')}
+ ${kanaTrip.result(r)}${japanNotes.link(r.d)}<h2>逐題解析</h2>
+ ${r.items.map(({q,a},i)=>`<section class="panel correction ${a.correct?'':'wrong'}"><div class="row split"><b class="${a.correct?'green':'orange'}">${a.correct?'✓ 答對':'✕ 再練習'}　${i+1}. ${studyRefs.questionKind(q)}</b></div><h3>${quizPrompt(q)}</h3>${q.game?kanaTrip.photoCard(q,true,a.point)+kanaTrip.source(q):""}${correction(q,a)}${q.type==='ink'?btn('再練這個字',call('retryChar',q.answer),'outline small','PenLine'):''}${originals.present(q,true)}</section>`).join('')}
  <p class="helper">僅記錄練習答對題數。手寫依筆順與外形估算，JLPT 正式測驗採尺度分數。</p></div>`
 }
 function retryChar(c){goto('kana');openChar(c)}
@@ -195,7 +201,7 @@ function review(){
  let all=missed(),cur=due(),tab=tags([['due',`錯題 ${all.length}`],['records','測驗紀錄']],logTab,'setLog')
  return wrap('錯題本',`<div class="row split pre">${tab}${logTab==='due'&&all.length?btn(cur.length?'複習到期題':'提前練習',cur.length?'begin("due")':'begin("all")','btn small','Repeat2'):''}</div>
  <div class="stack">${logTab==='records'?(db.history.length?panel("最近 35 份答卷",db.history.map((r,i)=>`<button class="task" onclick="showResult(${i})"><div class="grow"><b>${unitName(r.d)} · ${exams.name(r)}</b><small>${r.date}</small></div><span>${r.right} / ${r.total} 正確</span>${icon("ChevronRight")}</button>`).join(''),'History'):emptyBox('尚未交卷','完成小測驗後，可以回來看逐題批改與手寫筆跡。')):
- (all.length?all.map((e,i)=>panel(studyRefs.questionKind(e.q)+` · ${unitName(e.q.day)}`, `<h3>${quizPrompt(e.q)}</h3><p class="helper">已錯 ${e.times} 次　·　間隔複習 ${e.round} / 3　·　${e.due<=today?'今天到期':e.due+' 複習'}</p><details><summary>看上次訂正</summary>${correction(e.q,{value:e.wrong,correct:false,feedback:e.feedback})}</details>${originals.present(e.q,true)}`,'Bookmark',btn("重考",`begin("one",${i})`,'outline small','RotateCcw'))).join(''):emptyBox('目前沒有錯題','交卷後，答錯的題目會收在這裡。'))}</div>`,'五種測驗的錯題會排入每日小考，五十音錯題排入專區小考，也能在這裡一起重練。到期答對後隔 3 天、7 天再考，連續通過三次便移出。提前練習答對不會跳過排程。')
+ (all.length?all.map((e,i)=>panel(studyRefs.questionKind(e.q)+` · ${unitName(e.q.day)}`, `<h3>${quizPrompt(e.q)}</h3><p class="helper">已錯 ${e.times} 次　·　間隔複習 ${e.round} / 3　·　${e.due<=today?'今天到期':e.due+' 複習'}</p><details><summary>看上次訂正</summary>${e.q.game?kanaTrip.photoCard(e.q,true)+kanaTrip.source(e.q):""}${correction(e.q,{value:e.wrong,correct:false,feedback:e.feedback})}</details>${originals.present(e.q,true)}`,'Bookmark',btn("重考",`begin("one",${i})`,'outline small','RotateCcw'))).join(''):emptyBox('目前沒有錯題','交卷後，答錯的題目會收在這裡。'))}</div>`,'五種測驗的錯題會排入每日小考，五十音錯題排入專區小考，也能在這裡一起重練。到期答對後隔 3 天、7 天再考，連續通過三次便移出。提前練習答對不會跳過排程。')
 }
 const emptyBox=(t,p)=>`<div class="panel center empty">${brand}<h2>${t}</h2><p>${p}</p>${btn('回到今日學習','todayGo()','btn','','ArrowRight')}</div>`
 function proficiency(){

@@ -39,7 +39,7 @@
     const list=[
       ['read','lesson','Headphones','聽讀','12 分鐘'],
       ['write','write','PencilLine','手寫',practiced?`練了 ${practiced}/${l.chars.length} 字`:'10 分鐘'],
-      ['quiz','quiz','ClipboardCheck','測驗','8 分鐘']
+      ['quiz','quiz','Flag','闖關','8 分鐘']
     ];
     const next=list.find(([key])=>!p[key])?.[0];
     return `<div class="kp-actions">${list.map(([key,route,ic,name,hint])=>{
@@ -58,6 +58,7 @@
       </div>
     </div>
     <div class="kp-body" data-kp-unit="${d}">${picker(d,l)}${actions(d,l)}</div>
+    ${kanaTrip.banner(d)}
     <span class="kp-announce" role="status" aria-atomic="true">第 ${kanaUnit(d)} 組，${htm(topicName(d))}，完成 ${steps(d)} 項，共 3 項</span>`;
   }
   window.kanaPath=function kanaPath(d) {

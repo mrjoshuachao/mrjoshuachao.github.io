@@ -1,0 +1,58 @@
+/* 日めくりの読みもの */
+#modal:has(.jn-note){width:min(92vw,588px);background:var(--paper)}
+#modal:has(.jn-note) .dialogContent{padding:clamp(16px,3vw,28px)}
+#modal:has(.jn-note) .dialogContent>.row:first-child{margin-bottom:12px}
+.jn-note{font-size:16px;line-height:1.75;overflow-wrap:anywhere}
+.jn-meta,.jn-refs,.jn-word,.jn-link,.jn-art{display:flex;align-items:center}
+.jn-meta{justify-content:space-between;font-size:14px;gap:8px;color:var(--tea);border-block:1px solid var(--border);padding:7px 0}
+.jn-art{position:relative;isolation:isolate;overflow:hidden;justify-content:center;gap:6%;height:clamp(158px,26svh,248px);background:#f3dfb9;margin:14px 0;border-radius:5px;border:1px solid #ca9b68}
+.jn-art:before{content:"";position:absolute;inset:0;background:var(--waves);opacity:.25;z-index:-2}
+.jn-art:after{content:"";position:absolute;right:-10%;bottom:-36%;width:54%;aspect-ratio:1;border-radius:50%;background:#d37543;opacity:.21;z-index:-1}
+.jn-map{height:96%;max-width:55%;width:auto;flex:none}
+.jn-geo{background-color:#e8e1c3;gap:1%;padding-right:4%}
+.jn-geo strong{display:block;color:#67321f;font-size:clamp(20px,5vw,34px);line-height:1.4}
+.jn-geo div{border-left:2px solid var(--vermilion);padding:0 0 0 12px}
+.jn-geo span{color:#713e23;font-size:13px;letter-spacing:.12em}
+.jn-geo small{color:var(--tea);font-size:12px;margin-top:6px}
+.jn-art.jn-print img{position:absolute;width:100%;height:100%;object-fit:cover}
+.jn-school strong{color:#863422;font:650 clamp(76px,15svh,127px)/1 var(--ja-display);display:grid;place-items:center;width:min(43%,20svh);aspect-ratio:1;border:2px solid #b6573f;background:linear-gradient(transparent 49.5%,#b6573f55 49.5% 50.5%,transparent 50.5%),linear-gradient(90deg,transparent 49.5%,#b6573f55 49.5% 50.5%,transparent 50.5%),#fcedce}
+.jn-school img{width:36%;height:82%;object-fit:contain}
+.jn-snack div{height:88%;max-width:57%}
+.jn-snack .kt-food{width:100%;height:100%}
+.jn-snack strong{font:600 clamp(17px,4vw,26px)/1.4 var(--japan);writing-mode:vertical-rl;max-height:90%;color:#773524}
+.jn-note h3{font:800 clamp(21px,4.3vw,27px)/1.5 var(--tw);margin:16px 0 0;text-wrap:balance}
+.jn-note p{margin:8px 0 16px;line-height:1.88}
+.jn-note .jn-word{gap:10px;background:#eed6b55e;padding:9px 12px;border-block:1px solid var(--border);margin-bottom:8px}
+.jn-word>div{flex:1}
+.jn-word strong{font:600 21px/1.4 var(--ja-display)}
+.jn-word small{font-size:14px}
+.jn-word>span{max-width:40%;font-size:15px;color:var(--faint)}
+.jn-word button{flex:none;background:#f0d4b1}
+.jn-note .jn-refs{flex-wrap:wrap;gap:0 16px}
+.jn-note .jn-refs a{font-size:13px;line-height:2.5}
+.jn-nav{margin-top:8px;flex-wrap:wrap;gap:5px}
+.jn-nav .link{min-height:44px;font-size:14px}
+.jn-list .task{min-height:54px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;text-align:left}
+.jn-list span{color:var(--tea);font-size:13px}
+.jn-link{width:100%;min-height:85px;text-align:left;gap:17px;padding:12px 18px;background:linear-gradient(115deg,#f5d7ad,#fff0d6);border:1px solid #c29671;border-radius:7px;justify-content:space-between;box-shadow:inset 0 0 0 4px #ffebce}
+.jn-link span{flex:1}
+.jn-link small{color:var(--tea);margin:0 0 3px}
+.jn-link b{font:800 18px/1.35 var(--tw)}
+.jn-link img{width:65px}
+@media(max-width:480px){
+ .jn-meta{font-size:12px}
+ .jn-note .jn-word{padding:8px;gap:7px}
+ .jn-note .jn-nav .btn{padding:0 13px}
+ .jn-geo div{padding-left:8px}
+ .jn-link{gap:12px;padding:10px}
+ .jn-link img{width:48px}
+ .jn-nav .link{font-size:13px}
+}
+.kt-switch.row{flex-wrap:wrap}
+@media(max-width:570px){.kt-switch.row{flex-direction:column;align-items:stretch}.kt-switch .seg button{flex:1}.kt-switch .seg{display:flex}}
+@media(prefers-reduced-motion:no-preference){.jn-note{animation:jn-open .28s ease-out}}
+@keyframes jn-open{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.jn-art.jn-higashi{background:linear-gradient(to right,#ffedc988,#ffedc94d),url(./scene-higashikawa.webp) center/cover}
+.jn-higashi:before,.jn-higashi:after{display:none}
+.jn-higashi .jn-map{background:#fff1d0d9;border-radius:50%;aspect-ratio:1;width:auto;height:85%;border:1px solid #d5ac73;max-width:52%;padding:6px}
+.jn-higashi>div{background:#fff0d7ed;padding:10px 8px}

@@ -57,7 +57,7 @@ function goto(p,keep=false){
  page=p
  const content={home:home,plan:plan,kana:chart,review:review,guide:guide,lesson:readPage,write:writePage,quiz:quizPage,result:resultPage}[p]()
  if(n5Mock.active())app.innerHTML=`<main class="bound n5-room">${content}</main>`
- else app.innerHTML=header()+`<main class="bound ${p}">${failed?'<div class="notice">進度暫時無法保存。請從右上角設定匯出備份。</div>':''}${content}</main><footer class="bound">${btn("每日更新","journal.open()","link","BookOpen")}<div class="row">${btn("語音設定","readingVoice.open()","link","AudioLines")}${btn("考題出處","openPaperIndex()","link","FileText")}${btn("iPad 使用方式","ipadHelp()","link","Tablet")}${btn("離線工具","journal.desktop()","link","Download")}${btn("教材來源","credits()","link","LibraryBig")}${btn("設定與備份","settings()","link","Settings")}</div></footer>`
+ else app.innerHTML=header()+`<main class="bound ${p}">${failed?'<div class="notice">進度暫時無法保存。請從右上角設定匯出備份。</div>':''}${content}</main><footer class="bound">${btn("每日更新","journal.open()","link","BookOpen")}${btn("日本小知識","japanNotes.shelf()","link","BookMarked")}<div class="row">${btn("語音設定","readingVoice.open()","link","AudioLines")}${btn("考題出處","openPaperIndex()","link","FileText")}${btn("iPad 使用方式","ipadHelp()","link","Tablet")}${btn("離線工具","journal.desktop()","link","Download")}${btn("教材來源","credits()","link","LibraryBig")}${btn("設定與備份","settings()","link","Settings")}</div></footer>`
  markJapanese(app)
  if(!keep)window.scrollTo(0,0)
  if(p==="write")mountWrite()
@@ -78,10 +78,13 @@ function tasks(l){
 const datesOf=w=>range(7).map(i=>7*(w-1)+i+1).filter(d=>d<=maxDay())
 function weekPanel(){
  let w=weekOf(day),ds=datesOf(w),num=ds.filter(done).length
- return panel(w===weekOf(dayNow())?'本週進度':`第 ${w} 週進度`,`<div class="weekday">${ds.map(d=>`<button class="wd ${d===day?'now':''} ${done(d)?'finished':''}" onclick="jump(${d})" title="${md(dateFor(d))} · ${lesson(d).short}"><span>${dow(dateFor(d))}</span><strong>${done(d)?icon('Check',18):+dateFor(d).slice(-2)}</strong></button>`).join("")}</div>
+ return panel(w===weekOf(dayNow())?'本週進度':`第 ${w} 週進度`,`<div class="weekday">${ds.map(d=>`<button class="wd ${d===day?'now':''} ${done(d)?'finished':''}" onclick="jump(${d})" title="${md(dateFor(d))} · ${lesson(d).short}" aria-label="${dateFor(d)} 星期${dow(dateFor(d))}${done(d)?'，已完成':''}"><span>${dow(dateFor(d))}</span><strong>${+dateFor(d).slice(-2)}${done(d)?icon('Check',14):''}</strong></button>`).join("")}</div>
  <div class="row split wstats"><span>已完成 <b>${num}</b> / ${ds.length} 天</span><strong>${Math.round(num/ds.length*100)}%</strong></div>${progress(num,ds.length)}${exams.dates(day)?exams.summary(day):""}${lesson().kana&&lesson().r.length<=5?'':`<div class="focusnote"><b>這週練習</b><p>${w===1?'依照時段打招呼，練習道別、道謝與道歉。週末用訊息貼圖複習。':uniq(ds.map(n=>lesson(n)).map(x=>x.sprint?'N5 題型與聽力':x.study?x.goal:x.focus)).join('、')}</p></div>`}`,'CalendarDays',btn('月曆選課','openMonth()','link','CalendarDays','ChevronRight'),'wk')
 }
 function soundTiles(l){
+ if(!l.kana)return `<div data-count="${l.pairs.length}" class="tiles words">${l.pairs.map((p,i)=>`<div class="soundTile wt-card">
+  <button class="wt-talk" onclick="playTile(${i})" aria-label="聽發音　${htm(p[0])}"><span lang="ja" class="glyph ${p[0].length>=9?'lengthy':''}">${htm(p[0])}</span><small lang="ja-Latn">${htm(romaji(p[2],p[0]))}</small><span>${htm(p[1])}</span>${icon('Volume2',16)}</button>
+  ${wordButton(p,i,false,true)}</div>`).join('')}</div>`
  const cs=l.kana?l.r.map(a=>a[script]):l.pairs.map(p=>p[0])
  return `<div data-count="${cs.length}" class="tiles ${l.kana&&cs.length===3?'three':''} ${l.kana?'':'words'}">${cs.map((c,i)=>`<button class="soundTile ${c.length>1?'long':''}" onclick="${htm(call('playTile',i))}"><span lang="ja" class="glyph ${c.length>=9?'lengthy':''}">${htm(c)}</span><span>${l.kana?l.r[i].r:htm(l.pairs[i][1])}</span>${icon("Volume2",16)}</button>`).join('')}</div>`
 }
@@ -99,10 +102,10 @@ function home(){
  ${views.hero()}</section>
  <div class="dash"><div class="stack lessonColumn">
  ${panel(head+'詞語',soundTiles(l)+readingVoice.bar(false),'BookOpen',ext(l.audio,'課本原音'),'cards')}
- <div class="taskGroup">${tasks(l)}${exams.card(day)}${originals.homePanel(l,day)}</div></div>
+ ${japanNotes.link(day)}<div class="taskGroup">${tasks(l)}${exams.card(day)}${originals.homePanel(l,day)}</div></div>
  <aside class="stack overviewColumn">${weekPanel()}${journal.card()}
  <div class="stack">${panel('留學目標',`<div class="destination"><b>東川町立東川日本語學校</b><small>2028 年 ${month} 月入學　·　一年制</small></div><div class="row split targetFoot"><span><b>JLPT N5</b>　2027/7/4</span>${btn("考試資訊","openGuide('exam')","link","","ChevronRight")}</div>`,'Flag',`<div class="stamp">${brand}<small>HOKKAIDO</small></div>`,'goal')}
- <button class="kanaShortcut" onclick="goto('kana')">${icon('BookOpen',21)}<span class="grow"><b>五十音學習專區</b><small>自由練習聽讀與手寫　·　${range(15).filter(n=>done(1051+n)).length} / 15</small></span>${icon('ChevronRight',17)}</button>
+ <button class="kanaShortcut" onclick="goto('kana')">${icon('BookOpen',21)}<span class="grow"><b>五十音學習專區</b><small>小狐的假名商店街　·　闖關集章　·　${range(15).filter(n=>done(1051+n)).length} / 15</small></span>${icon('ChevronRight',17)}</button>
  ${due().length?panel('錯題複習',`<p>有 ${due().length} 題等你回想，課程與五十音會分開複習。</p>${btn('開始複習','begin("due")','btn','RotateCcw')}`,'Repeat2'):''}</div></aside></div>`
 }
 function playHomeList(){const l=lesson();speakList(l.kana?l.r.map(a=>a[script]):l.pairs.map(readVoice))}

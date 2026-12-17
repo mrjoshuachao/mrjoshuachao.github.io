@@ -68,6 +68,7 @@ const studyRefs=(()=>{
   [['V1','V2'],['V3','V4'],['G1','G2'],['R4','R5'],['R6'],['L4','L2'],['L1','G3']][l.step]:
   [['V3'],['L2'],['G1'],['L4'],['R4'],['V1'],['V4']][l.step]
  function questionKind(q){
+  if(q.game)return kanaTrip.label(q)
   if(q.code==='L3'&&q.fig)return '看圖選說法'
   if(q.code==='L3')return '情境表達（口述版）'
   if(q.drill)return '聽辨暖身'

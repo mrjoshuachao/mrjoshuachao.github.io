@@ -37,7 +37,12 @@ let day=dayNow(),week=weekOf(day),page='home',script='h',board=null,flash=0,stud
 let lastKana=null
 let timer, audio=null,speakingToken=0,tts=null
 function msg(t){const s=$("#toast");(modal.open?modal:document.body).append(s);s.textContent=t;s.classList.add("show");clearTimeout(timer);timer=setTimeout(()=>s.classList.remove("show"),3700)}
-const mark=(d,k,v=true)=>{db.progress[d]={...status(d),[k]:v};studySync.progress(d,k);save()}
+const mark=(d,k,v=true)=>{
+ const completed=done(d)
+ db.progress[d]={...status(d),[k]:v}
+ studySync.progress(d,k);save()
+ if(k==='read'||k==='write')japanNotes.unlock(d,completed)
+}
 const icon=(k,size=20)=>`<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconset[k]||''}</svg>`
 const ext=(href,t)=>`<a class="out" target="_blank" rel="noopener noreferrer" href="${htm(href)}">${htm(t)} ${icon('ArrowUpRight',15)}</a>`
 const btn=(t,act,cl='btn',ic='',after='',extra='')=>`<button class="${cl}" onclick="${htm(act)}" ${extra}>${ic?icon(ic,cl.includes('small')?16:19):''}${t}${after?icon(after,18):''}</button>`

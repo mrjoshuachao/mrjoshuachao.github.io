@@ -24,31 +24,48 @@
 .mc-month{position:relative;display:inline-flex;align-items:center;min-width:0}
 .mc-month select{cursor:pointer;appearance:none;-webkit-appearance:none;background:transparent;color:var(--mc-ink);border:0;border-radius:5px;font-size:20px;line-height:1.35;padding:5px 26px 5px 10px;font-weight:650;height:44px;text-align:center;text-align-last:center;letter-spacing:0}
 .mc-month svg{pointer-events:none;position:absolute;right:5px;color:var(--mc-tea)}
+/* Size dates from their own column, including the narrower popup. */
+.mc-days,.weekday{container-type:inline-size}
 .mc-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:3px;margin:12px 0 8px}
 .mc-weekday,.mc-blank,.mc-day{display:grid;place-items:center;text-align:center}
 .mc-weekday{font-size:13px;font-weight:560;color:var(--mc-sub);padding:3px 0 7px;line-height:1.4;box-shadow:inset 0 -1px var(--mc-rule)}
 .mc-weekday:first-child{color:var(--mc-seal)}
 .mc-weekday:nth-child(7){color:var(--mc-tea)}
-.mc-day,.mc-blank{position:relative;font-size:16px;min-height:45px;line-height:1.25}
-.mc-blank{color:#785942}
-.mc-day{font-weight:540;border-radius:5px;isolation:isolate;color:var(--mc-ink)}
-.mc-day:before{position:absolute;content:"";width:44px;height:44px;max-width:100%;inset:0;margin:auto;border-radius:5px;z-index:-1;box-sizing:border-box;border:1.5px solid transparent}
+/* Separate top and bottom gutters reserve space for the exam seal and progress. */
+.mc-day,.mc-blank{
+ position:relative;font-family:var(--tw);font-weight:800;font-size:28px;
+ font-size:clamp(22px,7.75cqi,40px);line-height:1;letter-spacing:-.025em;
+ font-variant-numeric:tabular-nums;min-height:calc(1em + 34px);padding-block:15px 19px
+}
+.mc .mc-day.ex-mark::after{right:calc(50% - min(35%,.69em));top:6px}
+.mc-blank{color:#96785f}
+.mc-day{border-radius:5px;isolation:isolate;color:var(--mc-ink)}
+.mc-day:before{position:absolute;content:"";width:calc(1.5em + 5px);max-width:94%;inset:1px 0;margin:auto;border-radius:5px;z-index:-1;box-sizing:border-box;border:1.5px solid transparent}
 .mc-day span{position:relative}
 .mc-adjacent{color:var(--faint)}
 .mc-done:before{background:var(--sage)}
 .mc-done,.mc-legend svg{color:var(--olive)}
 .mc-day.mc-selected:before{background:var(--mc-tea);border-color:var(--mc-tea)}
-.mc-day.mc-selected{font-weight:680;color:var(--mc-paper)}
+.mc-day.mc-selected{color:var(--mc-paper)}
 /* Keep the date seal visible when the learner selects today's lesson. */
 .mc-day.mc-today:before{border:2px solid var(--mc-seal)}
-.mc-today:not(.mc-selected){color:var(--mc-seal);font-weight:680}
+.mc-today:not(.mc-selected){color:var(--mc-seal)}
 .mc-day.mc-selected.mc-today:before{box-shadow:inset 0 0 0 1px var(--mc-paper)}
-.mc-day svg,.mc-day i{position:absolute;bottom:1px;left:50%;transform:translateX(-50%)}
+.mc-day svg,.mc-day i{position:absolute;bottom:2px;left:50%;transform:translateX(-50%)}
 .mc-day svg,.mc-legend svg{stroke-width:3}
 .mc-day i,.mc-mark{background:var(--mc-seal);border-radius:50%;width:6px;height:6px}
-.mc-day i{bottom:5px}
+.mc-day i{bottom:6px}
 .mc-selected i{background:var(--mc-paper)}
-.mc-day:is(.mc-started,.mc-done) span{top:-3px}
+/* Keep completed days identifiable by date in the weekly view, too. */
+.weekday .wd strong{
+ position:relative;width:min(92%,1.65em);height:calc(1em + 19px);margin-bottom:4px;
+ font:800 21px/1 var(--tw);font-size:clamp(19px,7.45cqi,28px);
+ letter-spacing:-.025em;font-variant-numeric:tabular-nums
+}
+.weekday .wd.finished strong svg{
+ position:absolute;top:calc(100% - 2px);left:50%;transform:translateX(-50%);
+ color:var(--olive);background:var(--paper);border-radius:50%;stroke-width:3.5
+}
 .mc-foot{gap:8px;justify-content:space-between;border-top:1px solid var(--mc-rule);padding-top:12px;margin-top:4px}
 .mc-foot b{color:var(--mc-tea)}
 .mc-legend{gap:15px;font-size:13px}
@@ -115,12 +132,11 @@
  .mc-actions small{margin-left:0;font-size:12px}
  .mc-actions button svg{display:none}
  .mc-actions .mc-achieved svg:last-child{display:block;width:13px;height:13px;position:absolute;right:6px;bottom:8px}
- .mc-nav,.mc-day,.mc-blank{min-height:44px}
- .mc-day:before{height:42px;max-width:94%;border-radius:4px}
+ .mc-nav{min-height:44px}
+ .mc-day:before{border-radius:4px}
  .mc-days{margin:8px 0 6px;row-gap:1px}
  .mc-foot{padding-top:9px}
  .mc-home{min-height:44px}
- .mc-day svg{bottom:2px}
  #modal:has(.mc-popup){width:min(550px,96%)}
  #modal:has(.mc-popup) .dialogContent{padding:11px 15px 16px}
  #modal:has(.mc-popup) .dialogContent>.row:first-child{margin-bottom:6px}
@@ -131,7 +147,6 @@
  .mc-return{font-size:14px;padding:0 10px}
  .mc-month svg{right:1px}
  .mc-toolbar{gap:3px}
- .mc-day,.mc-blank{font-size:15px}
  .mc-foot,.mc-legend{font-size:12px;white-space:nowrap}
  .mc-legend{gap:10px}
  .mc-legend span{gap:4px}

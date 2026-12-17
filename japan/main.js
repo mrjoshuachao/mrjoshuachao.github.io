@@ -98,7 +98,7 @@ addEventListener('pageshow',refreshDate)
 refreshDate()
 if((location.hash&&!deviceStudy.hasExam())||!deviceStudy.resume())goto('home')
 studySync.start()
-const shortLinks={'#offline':()=>journal.desktop(),'#monthly':()=>n5Mock.open(day),'#updates':()=>journal.open(),'#exams':()=>exams.open(day),'#views':()=>views.open(),'#voice':()=>readingVoice.open(),'#kana':()=>goto('kana'),'#calendar':()=>planAt(day),'#sync':()=>studySync.open(),'#papers':()=>openPaperIndex()}
+const shortLinks={'#offline':()=>journal.desktop(),'#monthly':()=>n5Mock.open(day),'#updates':()=>journal.open(),'#exams':()=>exams.open(day),'#views':()=>views.open(),'#voice':()=>readingVoice.open(),'#knowledge':()=>japanNotes.shelf(),'#play':()=>openKanaUnit(1051,'quiz'),'#photos':()=>kanaTrip.start(1051,true),'#kana':()=>goto('kana'),'#calendar':()=>planAt(day),'#sync':()=>studySync.open(),'#papers':()=>openPaperIndex()}
 function sharedView(){
  if(n5Mock.active()){history.replaceState(null,"",location.pathname+location.search);return}
  const open=shortLinks[location.hash]
