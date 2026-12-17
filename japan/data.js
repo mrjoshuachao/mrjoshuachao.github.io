@@ -31,7 +31,7 @@ const status=d=>db.progress[d]||{},steps=d=>['read','write','quiz'].filter(k=>st
 let day=dayNow(),week=weekOf(day),page='home',script='h',board=null,flash=0,studyChar=0,modeK='h',guideOn=true,section="school",quiz=null,viewId=0,picked=0,logTab="due",nonce=0,lastPage='home'
 let timer, audio=null,speakingToken=0,tts=null
 function msg(t){const s=$("#toast");(modal.open?modal:document.body).append(s);s.textContent=t;s.classList.add("show");clearTimeout(timer);timer=setTimeout(()=>s.classList.remove("show"),3700)}
-const mark=(d,k,v=true)=>{db.progress[d]={...status(d),[k]:v};save()}
+const mark=(d,k,v=true)=>{db.progress[d]={...status(d),[k]:v};studySync.progress(d,k);save()}
 const icon=(k,size=20)=>`<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconset[k]||''}</svg>`
 const ext=(href,t)=>`<a class="out" target="_blank" rel="noopener noreferrer" href="${htm(href)}">${htm(t)} ${icon('ArrowUpRight',15)}</a>`
 const btn=(t,act,cl='btn',ic='',after='',extra='')=>`<button class="${cl}" onclick="${htm(act)}" ${extra}>${ic?icon(ic,cl.includes('small')?16:19):''}${t}${after?icon(after,18):''}</button>`
@@ -41,7 +41,7 @@ const wrap=(title,inside,sub='')=>`<div class="pageHead"><div><h1>${title}</h1>$
 const panel=(title,content,ic='',right='',cl='')=>`<section class="panel ${cl}">${title?`<div class="row split paneltitle"><h2>${ic?icon(ic,22):''}${title}</h2>${right}</div>`:''}${content}</section>`
 const tags=(arr,sel,fn)=>`<div class="seg">${arr.map(([id,label])=>btn(label,call(fn,id),id===sel?'on':'')).join('')}</div>`
 const progress=(n,total)=>`<div class="bar" role="progressbar" aria-label="完成進度" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${n}"><i style="width:${100*n/total}%"></i></div>`
-const jump=(d,where='home')=>{const prev=day;day=clamp(+d,1,maxDay());script='h';goto(where);if(page!==where)day=prev}
+const jump=(d,where='home')=>{const prev=day;day=clamp(+d,1,maxDay());script='h';goto(where);if(page!==where)day=prev;else rememberDay(day)}
 const todayGo=()=>jump(dayNow())
 function halt(){speakingToken++;if(audio){audio.pause();audio=null}window.speechSynthesis?.cancel();$$('.speaking').forEach(el=>el.classList.remove('speaking'))}
 function speak(s,el,after,privateText=false){
@@ -80,12 +80,12 @@ const focuses=['認識新詞','聽音辨義','句型拆解','情境跟讀','短�
 const actions=['先看本課目標和例句，認讀新詞，再用每個詞各說一次。','不看中文，先聽一遍。第二遍邊念邊比對假名，圈出沒聽清楚的音。','讀句型筆記，找出關鍵助詞或句尾，換一個本課名詞再造句。','開啟課本音檔，挑第一段會話，先聽大意，再逐句暫停跟讀三遍。','讀課文或下方短文，圈出人物、地點、時間。用自己的話說明情境。','先聽再寫出指定讀音，檢查長音、小字與濁點，再回去聽完整對話。','蓋住中文回想今天的字詞。翻開教材末尾的自我評量，試著不看例句完成課程目標。']
 const n5Topics=['漢字讀音與寫法','詞彙與上下文','助詞與句型','短文理解','找出關鍵資訊','聽解與即時回應','限時綜合複習']
 const drills=['打開官方 N5 練習，做文字題兩題。遮住假名，從讀音反查漢字。','從選項找語意相符的字，逐一說明其他選項在句中為何不合適。','做一題官方文法選擇或排列題，把助詞與它搭配的動詞一起念。','計時四分鐘閱讀短文，先看問句，找時間或否定詞，再作答。','選官方讀解中的告示或表格。先圈日期、費用、地點，再核對限制條件。','播放官方聽解範例，第一遍不暫停。選完答案再看逐字稿，找出漏聽的關鍵詞。','做五分鐘官方練習，重看本週錯題，聽一次對話後用中文說出結果。']
-const links={jlpt:'https://www.jlpt.tw/',info:'https://www.jlpt.tw/WebFile/FAQ01.pdf',jf:'https://www.jlpt.jp/tw/samples/sampleindex.html',book:'https://www.jlpt.jp/tw/samples/sample12.html',snark:'https://snark.com.tw/Snark/study/school',old:'https://snark.com.tw/Snark/archives/107865',jtest:'https://www.j-test.org.tw/exam',jdate:'https://www.j-test.org.tw/news/detail/58',tw:'https://sites.google.com/view/irodorihongkong/home',memo:'https://colanekojp.com.tw/blog_detail/22',wunan:'https://www.wunan.com.tw/www2/download/KA05_1%E7%89%881%E5%88%B7_%E8%A9%A6%E9%96%B1_102.4.12.PDF',grade:'https://www.jlpt.jp/tw/faq/',time:'https://www.jlpt.tw/k8m4x9v2q7/files/schedule.pdf',month:'https://www.jlpt.tw/WebFile/ForeignerRegNotice.pdf'}
+const links={jlpt:'https://www.jlpt.tw/',info:'https://www.jlpt.tw/WebFile/FAQ01.pdf',jf:'https://web.archive.org/web/20260906160904/https://www.jlpt.jp/tw/samples/sample09.html',book:'https://web.archive.org/web/20261006140147/https://www.jlpt.jp/tw/samples/sampleindex.html',snark:'https://snark.com.tw/Snark/study/school',old:'https://snark.com.tw/Snark/archives/107865',jtest:'https://www.j-test.org.tw/exam',jdate:'https://www.j-test.org.tw/news/detail/58',tw:'https://sites.google.com/view/irodorihongkong/home',memo:'https://colanekojp.com.tw/blog_detail/22',wunan:'https://www.wunan.com.tw/www2/download/KA05_1%E7%89%881%E5%88%B7_%E8%A9%A6%E9%96%B1_102.4.12.PDF',grade:'https://www.jlpt.jp/tw/faq/',time:'https://www.jlpt.tw/k8m4x9v2q7/files/schedule.pdf',month:'https://www.jlpt.tw/WebFile/ForeignerRegNotice.pdf'}
 function lesson(d=day){
  if(d<=15){
   let i=d-1,r=kanaRows[i],details=rows[i],intro=i<10, chars=uniq(r.flatMap(p=>[...p.h,...p.k])).filter(KanaPad.supports)
   let title=intro?(i===9?'わ行與撥音':`${r[0].h}行・${i===0?'五個母音':'平假名與片假名'}`):details[2]
-  let sub=i===0?'聽讀 あ、い、う、え、お，寫下第一組假名。':intro?`聽熟 ${r.map(x=>x.h).join('、')}，練習平假名與片假名的寫法。`:details[3].split('。')[0]+'。'
+  let sub=i===0?'聽讀 あ、い、う、え、お，練寫第一組假名。':intro?`聽熟 ${r.map(x=>x.h).join('、')}，練習平假名與片假名的寫法。`:details[3].split('。')[0]+'。'
   if(i===13)chars=uniq(r.flatMap(p=>[...p.h])).filter(KanaPad.supports); if(i===14)chars=[...'ぬめねれわシツソン']
   return {kana:true,r,chars,tip:details[3],title,sub,short:i===0?'あ行・五個母音':i>0&&i<9?details[2]+'・'+r.map(p=>p.h).join(''):details[2],stage:'五十音入門',focus:'聽音與跟讀',url:KP,audio:KIT}
  }

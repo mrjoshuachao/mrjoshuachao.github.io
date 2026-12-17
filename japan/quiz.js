@@ -1,6 +1,6 @@
 const missed=()=>Object.values(db.errors).sort((a,b)=>a.due.localeCompare(b.due)||a.round-b.round)
 const due=()=>missed().filter(e=>e.due<=today)
-const labelType={sound:'聽音辨字',letter:'假名辨讀',pair:'平片對照',ink:'手寫題',mean:'詞義',word:'詞彙',grammar:'句型與情境',read:'短文理解',listen:'聽解',pron:'讀音'}
+const labelType={past:'歷屆試題',sound:'聽音辨識',letter:'假名辨讀',pair:'平片對照',ink:'手寫題',mean:'詞義',word:'詞彙',grammar:'句型與情境',read:'短文理解',listen:'聽解',pron:'讀音'}
 function makePaper(d){
  let l=lesson(d),qs=[],push=q=>qs.push({...q,day:d}),opts=(v,items)=>mix([v,...mix(uniq(items.filter(x=>x!==v))).slice(0,3)])
  const ink=(c,extra='')=>{
@@ -55,7 +55,7 @@ function begin(kind='daily',idx=0){
  let q=kind==='daily'?makePaper(day):[]
  let batch=(kind==='all'?missed():kind==='one'?[missed()[idx]]:due()).filter(Boolean).slice(0,kind==='daily'?2:8)
  q=q.filter(z=>!batch.some(e=>e.q.id===z.id))
- q=[...batch.map(e=>({...e.q,retest:true,options:e.q.options?mix(e.q.options):undefined})),...q]
+ q=[...batch.map(e=>({...e.q,retest:true,options:e.q.type==='past'?e.q.options:e.q.options?mix(e.q.options):undefined})),...q]
  if(!q.length){msg("目前沒有要複習的題目。");return}
  if(kind!=='daily'&&!q.some(z=>z.type==='ink'))q.push(makePaper(q[0].day).find(z=>z.type==='ink'))
  quiz={questions:q,answers:[],i:0,kind,day,date:today};goto("quiz")
@@ -63,14 +63,16 @@ function begin(kind='daily',idx=0){
 function quizPage(){
  let {i,questions:qs,kind,answers}=quiz,q=qs[i],ink=q.type==='ink',a=answers[i]
  return `<div class="quizwrap">
- <div class="row split pre">${btn("離開測驗","goto('home')","link","ArrowLeft")}<span>${kind==='daily'?`DAY ${n2(day)}　·　每日小測驗`:kind==='challenge'?'基本假名驗收':'錯題複習'}</span></div>
+ <div class="row split pre">${btn("離開測驗","goto('home')","link","ArrowLeft")}<span>${kind==='daily'?`DAY ${n2(day)}　·　每日小測驗`:kind==='challenge'?'基本假名驗收':kind==='past'?'歷屆選練':'錯題複習'}</span></div>
  <section class="panel qbox">
- <div class="row split"><div class="row"><span class="badge">${labelType[q.type]}</span>${q.retest?'<span class="badge warm">錯題回顧</span>':''}</div><b>${i+1} / ${qs.length}</b></div>
+ <div class="row split"><div class="row"><span class="badge">${studyRefs.questionKind(q)}</span>${q.retest?'<span class="badge warm">錯題回顧</span>':''}</div><b>${i+1} / ${qs.length}</b></div>
+ ${originals.present(q)}
  ${progress(i+1,qs.length)}
  ${q.extra?`<p class="notice">${htm(q.extra)}</p>`:''}
  <h2>${htm(q.prompt)}</h2>
  ${q.sound?`<div class="center">${voice(q.sound,'播放發音','outline')}</div>`:''}
- ${ink?`<div class="center">${inkBoard(false)}</div>`:`<div class="answerlist">${q.options.map((o,j)=>btn(`<span>${'ABCD'[j]}</span>${htm(o)}`,`selectAnswer(${j})`,a?.value===o?'answer chosen':'answer')).join('')}</div>`}
+ ${ink?`<div class="center">${inkBoard(false)}</div>`:`<div class="answerlist">${q.options.map((o,j)=>btn(`${q.type==='past'?'':'<span>'+'ABCD'[j]+'</span>'}${htm(o)}`,`selectAnswer(${j})`,a?.value===o?'answer chosen':'answer')).join('')}</div>`}
+ ${q.type==='past'&&kind!=='past'?btn('無法開啟原題，留到下次複習','originals.defer()','link'):''}
  <div class="row split qnav">${i?btn('上一題','backQ()','link','ChevronLeft'):'<span></span>'}${btn(i===qs.length-1?'交卷批改':'下一題','nextQ()','btn','','ArrowRight','id="next"')}</div></section></div>`
 }
 function mountQuestion(){
@@ -101,6 +103,7 @@ function finishPaper(){
  let {kind,day:d,questions,answers,date}=quiz,right=answers.filter(a=>a.correct).length,total=questions.length
  const items=questions.map((q,i)=>{
   let a=answers[i],e=db.errors[q.id]
+  window.studySync?.answer(q,a,e)
   if(q.type==='letter'&&q.id.startsWith('rom:')){db.master??={};db.master[q.id.slice(4)]=a.correct}
   delete a.strokes
   if(!a.correct)db.errors[q.id]={q,round:0,due:addDay(today,1),times:(e?.times||0)+1,wrong:a.value,feedback:a.feedback||''}
@@ -111,7 +114,7 @@ function finishPaper(){
   return {q,a}
  })
  if(kind==='daily')mark(d,'quiz',{right,total})
- db.history.unshift({d,date,kind,right,total,items})
+ db.history.unshift({d,date,kind,right,total,items,sid:window.studySync?.stamp()})
  db.history=db.history.slice(0,35)
  save();quiz=null;viewId=0;goto('result')
 }
@@ -119,7 +122,7 @@ function correction(q,a){
  let c=a.correct,ink=q.type==='ink'
  const wrongHint=!c&&q.hints?.[a.value]?q.hints[a.value]:''
  return `${q.extra?`<p>${htm(q.extra)}</p>`:''}
- <div class="row compare">${ink?`<div class="center">${/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(a.img)?`<img width="98" height="98" alt="作答筆跡" src="${a.img}">`:''}<small>你的筆跡</small></div><div class="center"><div class="diagram">${KanaPad.diagram(q.answer)}</div><small>範本 ${q.answer}</small></div>`:
+ <div class="row compare">${ink?`<div class="center">${/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(a.img)?`<img width="98" height="98" alt="作答筆跡" src="${a.img}"><small>你的筆跡</small>`:'<small>原裝置保留筆跡</small>'}</div><div class="center"><div class="diagram">${KanaPad.diagram(q.answer)}</div><small>範本 ${q.answer}</small></div>`:
  `<span class="${c?'green':'orange'}">你的答案　<b>${htm(a.value)}</b></span>${c?'':`<span>正解　<b>${htm(q.answer)}</b></span>`}`}
  ${q.sound?voice(q.sound):''}</div>
  <p>${a.feedback?htm(a.feedback)+' ':''}${htm(wrongHint)}${htm(q.why)}</p>`
@@ -128,11 +131,11 @@ function showResult(i){viewId=i;goto('result')}
 function resultPage(){
  let r=db.history[viewId],n=r.total-r.right
  return `<div class="quizwrap stack"><div class="row split pre">${btn('回到課程',`jump(${r.d})`,'link','ArrowLeft')}<span>DAY ${n2(r.d)} · ${r.date}</span></div>
- <section class="panel resulttop"><small>${r.kind==='daily'?'每日小測驗':r.kind==='challenge'?'基本假名驗收':'錯題複習'}</small><h1>${r.right} <i>/ ${r.total} 題答對</i></h1>
+ <section class="panel resulttop"><small>${r.kind==='daily'?'每日小測驗':r.kind==='challenge'?'基本假名驗收':r.kind==='past'?'歷屆選練':'錯題複習'}</small><h1>${r.right} <i>/ ${r.total} 題答對</i></h1>
  <p>${n?'下方每題都有訂正。新錯題隔天起再考，答對後隔 3 天、7 天追蹤。':'這次全部答對了！回到讀書計畫，看看下一個學習目標。'}</p>
  <div class="row center buttons">${btn('查看錯題本',"goto('review')",'outline','BookMarked')}${btn('回到課程',`jump(${r.d})`,'btn','','ArrowRight')}</div></section>
  <h2>逐題解析</h2>
- ${r.items.map(({q,a},i)=>`<section class="panel correction ${a.correct?'':'wrong'}"><div class="row split"><b class="${a.correct?'green':'orange'}">${a.correct?'✓ 答對':'✕ 再練習'}　${i+1}. ${labelType[q.type]}</b>${ext(lesson(q.day).url,'回課本')}</div><h3>${htm(q.prompt)}</h3>${correction(q,a)}${q.type==='ink'?btn('再練這個字',call('retryChar',q.answer),'outline small','PenLine'):''}</section>`).join('')}
+ ${r.items.map(({q,a},i)=>`<section class="panel correction ${a.correct?'':'wrong'}"><div class="row split"><b class="${a.correct?'green':'orange'}">${a.correct?'✓ 答對':'✕ 再練習'}　${i+1}. ${studyRefs.questionKind(q)}</b></div><h3>${htm(q.prompt)}</h3>${correction(q,a)}${q.type==='ink'?btn('再練這個字',call('retryChar',q.answer),'outline small','PenLine'):''}${originals.present(q,true)}</section>`).join('')}
  <p class="helper">僅記錄練習答對題數。手寫依筆順與外形估算，JLPT 正式測驗採尺度分數。</p></div>`
 }
 function retryChar(c){goto('kana');openChar(c)}
@@ -140,8 +143,8 @@ function setLog(k){logTab=k;goto('review',true)}
 function review(){
  let all=missed(),cur=due(),tab=tags([['due',`錯題 ${all.length}`],['records','測驗紀錄']],logTab,'setLog')
  return wrap('錯題本',`<div class="row split pre">${tab}${logTab==='due'&&all.length?btn(cur.length?'複習到期題':'提前練習',cur.length?'begin("due")':'begin("all")','btn small','Repeat2'):''}</div>
- <div class="stack">${logTab==='records'?(db.history.length?panel("最近 35 份答卷",db.history.map((r,i)=>`<button class="task" onclick="showResult(${i})"><div class="grow"><b>${r.kind==='daily'?'第 '+r.d+' 天小測驗':r.kind==='challenge'?'基本假名驗收':'錯題複習'}</b><small>${r.date}</small></div><span>${r.right} / ${r.total} 正確</span>${icon("ChevronRight")}</button>`).join(''),'History'):emptyBox('尚未交卷','完成小測驗後，可以回來看逐題批改與手寫筆跡。')):
- (all.length?all.map((e,i)=>panel(labelType[e.q.type]+` · 第 ${e.q.day} 天`, `<h3>${htm(e.q.prompt)}</h3><p class="helper">已錯 ${e.times} 次　·　間隔複習 ${e.round} / 3　·　${e.due<=today?'今天到期':e.due+' 複習'}</p><details><summary>看上次訂正</summary>${correction(e.q,{value:e.wrong,correct:false,feedback:e.feedback})}</details>`,'Bookmark',btn("重考",`begin("one",${i})`,'outline small','RotateCcw'))).join(''):emptyBox('目前沒有錯題','交卷後，答錯的題目會收在這裡。'))}</div>`,'錯題隔天會混入每日小考。到期答對後隔 3 天、7 天再考，連續通過三次便移出。提前練習答對不會跳過排程。')
+ <div class="stack">${logTab==='records'?(db.history.length?panel("最近 35 份答卷",db.history.map((r,i)=>`<button class="task" onclick="showResult(${i})"><div class="grow"><b>${r.kind==='daily'?'第 '+r.d+' 天小測驗':r.kind==='challenge'?'基本假名驗收':r.kind==='past'?'歷屆選練':'錯題複習'}</b><small>${r.date}</small></div><span>${r.right} / ${r.total} 正確</span>${icon("ChevronRight")}</button>`).join(''),'History'):emptyBox('尚未交卷','完成小測驗後，可以回來看逐題批改與手寫筆跡。')):
+ (all.length?all.map((e,i)=>panel(studyRefs.questionKind(e.q)+` · 第 ${e.q.day} 天`, `<h3>${htm(e.q.prompt)}</h3><p class="helper">已錯 ${e.times} 次　·　間隔複習 ${e.round} / 3　·　${e.due<=today?'今天到期':e.due+' 複習'}</p><details><summary>看上次訂正</summary>${correction(e.q,{value:e.wrong,correct:false,feedback:e.feedback})}</details>${studyRefs.question(e.q,true)}`,'Bookmark',btn("重考",`begin("one",${i})`,'outline small','RotateCcw'))).join(''):emptyBox('目前沒有錯題','交卷後，答錯的題目會收在這裡。'))}</div>`,'錯題隔天會混入每日小考。到期答對後隔 3 天、7 天再考，連續通過三次便移出。提前練習答對不會跳過排程。')
 }
 const emptyBox=(t,p)=>`<div class="panel center empty">${brand}<h2>${t}</h2><p>${p}</p>${btn('回到今日學習','todayGo()','btn','','ArrowRight')}</div>`
 function proficiency(){

@@ -62,7 +62,7 @@ function guide(){
  if(section==='stories')content=`<div class="cols">${panel('日檢考生經驗',guideBlock(S.stories.slice(0,2).concat([{title:'聽解別只靠反覆重播',text:'一位通過 N5 的考生提到，平常模擬題會重聽，到了考場卻被速度和選項中的相似資訊打亂。練習時可先只聽一次就選，再重播找原因。',url:'https://www.dcard.tw/f/japanese/p/254528879',source:'Dcard・N5 通過心得'}])),'Headphones')}
  ${panel('東川學員與校友',guideBlock(S.stories.slice(2))+'<div class="notice">這些是個人經歷。長期班的固定面試考題未公開，申請仍以當期簡章為準。</div>','GraduationCap')}</div>`
  if(section==='talk')content=`<p>依招生評估面向及教材情境編寫。先回答「為什麼想來東川」和「畢業後的計畫」，再練習其他生活問題。正式申請時請據實回答。</p><div class="talkGrid">${[0,17,2,1,...range(14).map(i=>i+3)].map(interviewCard).join('')}</div>`
- if(section==='exam')content=`<div class="cols"><div class="stack">
+ if(section==='exam')content=`<div class="row split exam-sources"><b>考古題與官方練習</b>${btn("查年份與題號","openPaperIndex()","outline small","FileText","ChevronRight")}</div><div class="cols"><div class="stack">
  ${panel('主線　JLPT N5',`<h3>2027 年 7 月 4 日（週日）</h3><p>台灣考區已預告考日，報名起訖、費用與寄證日待當期公布。依現行下午試程，14:00 入場，14:10 停止入場，約 16:45 結束。實際時間依准考證。</p>
  <p>${ext(links.announce,'台灣考日預告存檔')}　${ext(links.time,'台灣試程表')}</p>
  <h3>報名與查分</h3><p>3 月中旬起查公告。在台灣官網完成會員註冊及信箱驗證，選 N5 和考區、填表、上傳照片、繳費，再確認審核與繳款完成。2026 年第 2 回 N5 費用 NT$1,650，僅供預算參考。</p>

@@ -14,13 +14,12 @@ function readPage(){
  <div class="cols"><section id="reader" class="panel reader">${reader(l)}</section>
  <div class="stack">${panel(l.kana?'發音筆記':l.title,`<div class="eyebrow">${l.stage}${l.kana?'':` · 第 ${l.no} 課`}</div>
  ${!l.kana?`<h3>${l.goal}</h3>`:''}<p>${l.tip}</p><div class="notice">${l.kana?'先聽三遍，每次跟讀一遍。按箭頭換字，練完後遮住羅馬字，再試一次。':l.action}</div>
- ${l.sprint?`<p>${ext(links.jf,'官方題型範例')}　${ext(links.book,'官方練習集')}</p>`:''}
- ${sources(l)}`,'BookOpenText')}
+ ${studyRefs.lessonDetail(l,day)}`,'BookOpenText')}
  ${l.kana?panel("練習順序",`<p>先說出讀音，再跟著示範寫平假名和片假名。覺得相像的字，可以到五十音表單獨慢練。</p>${btn('下一步，練習手寫','finishRead()','btn','','ArrowRight')}`,'PencilLine'):
  panel("今日詞語",l.pairs.map(p=>`<div class="vocab"><b lang="ja">${htm(p[0])}<small>${htm(p[2])}</small></b><span>${htm(p[1])}</span>${voice(readVoice(p))}</div>`).join('')+
  `<details><summary>本課全部 ${l.full.length} 組詞語</summary>${l.full.map(p=>`<div class="vocab"><b lang="ja">${htm(p[0])}<small>${htm(p[2])}</small></b><span>${htm(p[1])}</span>${voice(readVoice(p))}</div>`).join('')}</details>`,'Headphones')}
  </div></div>
- ${day===15?proficiency():''}${ps?panel('閱讀練習',`<p class="jp" lang="ja">${ps[0]}</p>${voice(ps[0],"聽短文","outline small")}<details><summary>${ps[1]}</summary><p>${ps[3]}</p></details>`,'BookOpen'):''}
+ ${day===15?proficiency():''}${ps?panel('閱讀練習',`<small>依本課情境自編短文　·　${ext(l.url,l.level+' 第 '+l.no+' 課')}</small><p class="jp" lang="ja">${ps[0]}</p>${voice(ps[0],"聽短文","outline small")}<details><summary>${ps[1]}</summary><p>${ps[3]}</p></details>`,'BookOpen'):''}
  ${!l.kana&&(!l.study&&!l.sprint||l.step===3||l.step===6)?interviewCard(interviews.indexOf(l.ip)):''}
  ${!l.kana?`<div class="row end">${btn("下一步，練習手寫","finishRead()","btn","","ArrowRight")}</div>`:''}</div>`
 }
@@ -59,7 +58,7 @@ function writePage(){
  <div class="notice">${p?.memo||l.tip}</div>
  ${l.kana?'':l.pairs.filter(w=>(w[2]+w[0]).includes(c)).map(w=>`<div class="vocab"><b lang="ja">${w[0]}<small>${w[2]}</small></b><span>${w[1]}</span>${voice(readVoice(w))}</div>`).join('')}
  <div class="row end">${voice(p?.h||l.r?.find(q=>(q.h+q.k).includes(c))?.h||c,'聽讀音','outline small')}</div>`,'PenLine')}
- ${panel("準備好測驗了嗎？",`<p>至少寫完一個字再進入測驗。練習依筆數、筆順和輪廓提供近似回饋，不影響小考成績。</p>${btn('開始小測驗','writeFinish()','btn','ClipboardCheck')}${sources(l)}`,'CircleCheck')}</div></div></div>`
+ ${panel("準備好測驗了嗎？",`<p>至少寫完一個字再進入測驗。練習依筆數、筆順和輪廓提供近似回饋，不影響小考成績。</p>${btn('開始小測驗','writeFinish()','btn','ClipboardCheck')}${studyRefs.bookTools(l,day,true)}`,'CircleCheck')}</div></div></div>`
 }
 function mountWrite(){setInk(lesson().chars[studyChar],true)}
 function recordInk(){
@@ -76,7 +75,7 @@ function chart(){
  return wrap('五十音表',`${proficiency()}<div class="cols chartcols">${panel("基本假名",f(kanaRows.slice(0,10)),'BookType',tags([['h','平假名'],['k','片假名']],modeK,'chartSwitch'))}
  <div class="stack">${panel("濁音與半濁音",f([10,11].flatMap(i=>range(kanaRows[i].length/5).map(j=>kanaRows[i].slice(j*5,j*5+5)))),'AudioLines')}
  ${panel('拗音',f([0,3,6].map(n=>kanaRows[12].slice(n,n+3)).concat(yoon)),'Volume2')}</div>
- </div>${sources(lesson(1))}`,'點字聽發音、看筆順並手寫。お 和 を 都讀 o，表中用 wo 標示後者。')
+ </div>${studyRefs.bookTools(lesson(1),1,true)}`,'點字聽發音、看筆順並手寫。お 和 を 都讀 o，表中用 wo 標示後者。')
 }
 let chartLetters='',letterIndex=0
 function openChar(s){chartLetters=s;letterIndex=0;guideOn=true;drawChar();if(kanaData(s))speak(s)}

@@ -1,0 +1,16 @@
+.syncBadge{gap:7px;color:var(--green);border:1px solid #dce8df;background:#f1f6f0;border-radius:22px;padding:7px 13px;font-size:14px;min-height:41px;white-space:nowrap;font-weight:570}
+.syncBadge:hover{background:#e4f0e8}.syncBadge.ok{background:#e5f2e8}.syncBadge.fail,.syncBadge.offline,.syncBadge.login,.syncStatus:is(.fail,.login,.offline){color:#994420;background:#fff0df;border-color:#f2d3af}
+.syncStatus,.cloudPref,.exam-sources{padding:14px 18px;border-radius:14px;background:var(--mist);color:var(--deep);margin:16px 0}
+.cloudPref .syncBadge{background:var(--paper)}.syncStatus p{font-size:14px;margin:6px 0 0}.syncStatus small{display:block;margin-top:5px}.syncStatus span{margin-left:auto;overflow-wrap:anywhere}
+#syncPanel :is(p,li){font-size:15px;line-height:1.7}#syncPanel ul{padding-left:1.3rem;color:var(--ink)}#syncPanel .helper{font-size:13px}
+.exam-sources{margin:0;flex-wrap:wrap;gap:8px}
+.options{gap:10px}.wk .paneltitle .link{white-space:nowrap}
+footer.bound>.row{justify-content:center;flex-wrap:wrap}
+@media(max-width:1110px){.options .syncBadge span{display:none}.options .syncBadge{width:42px;padding:0}.options{gap:6px}.options>span{display:none}}
+@media (min-width:941px) and (max-width:1010px){nav{gap:14px}.top{gap:8px}.brand b{font-size:22px}}
+@media(max-width:810px){nav{gap:13px}.top{gap:7px}.options{gap:1px}}
+@media(max-width:750px){.top{gap:0}.options{gap:7px}.options .syncBadge{width:auto;padding:6px 10px}.options .syncBadge span{display:inline;font-size:13px}}
+@media(max-width:404px){.options .syncBadge span{display:none}.options{gap:2px}.brand svg{width:35px}.brand b{font-size:20px}}
+@media(pointer:coarse){.syncBadge{min-height:44px;min-width:44px}}
+@media(min-width:806px) and (max-width:940px), (min-width:1060px) and (max-width:1110px){.options .syncBadge{width:auto;padding:7px 10px}.options .syncBadge span{display:inline;font-size:13px}}
+@media(min-width:751px) and (max-width:940px){.hero .heroCopy p{max-width:20em;text-wrap:balance}}

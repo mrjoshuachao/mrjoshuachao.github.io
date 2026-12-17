@@ -5,7 +5,7 @@ function header(){
  clearTimeout(timer); $("#toast").classList.remove("show");let on=['lesson','write','result','quiz'].includes(page)?'home':page
  return `<header><div class="bound top"><button class="brand" onclick="todayGo()">${brand}<b>東川日和</b></button>
  <nav>${navs.map(([k,ic,t])=>btn(t, k==='home'?'todayGo()':k==='plan'?'planAt(day)':`goto('${k}')`,on===k?'active':'',ic)).join('')}</nav>
- <div class="row options">${ib("Bell","考試與報名提醒","showNotices()",`ib bell ${db.seen?'':'dot'}`)}<span></span><button class="user" onclick="settings()" title="學習設定與備份" aria-label="學習設定與備份">${fox}${icon('ChevronDown',15)}</button></div></div></header>`
+ <div class="row options">${studySync.badge()}${ib("Bell","考試與報名提醒","showNotices()",`ib bell ${db.seen?'':'dot'}`)}<span></span><button class="user" onclick="settings()" title="學習設定與備份" aria-label="學習設定與備份">${fox}${icon('ChevronDown',15)}</button></div></div></header>`
 }
 function goto(p,keep=false){
  if(quiz&&page==='quiz'&&p!=='quiz'&&p!=='result'){
@@ -14,10 +14,13 @@ function goto(p,keep=false){
  }
  if(modal.open)modal.close()
  halt();board?.destroy();board=null
- if(!keep){lastPage=page;flash=0;studyChar=0;guideOn=true}
+ if(!keep){
+  lastPage=page;flash=0;studyChar=0;guideOn=true
+  if(p==='write')studyChar=Math.max(0,lesson().chars.findIndex(c=>!(status(day).trained||[]).includes(c)))
+ }
  page=p
  const content={home:home,plan:plan,kana:chart,review:review,guide:guide,lesson:readPage,write:writePage,quiz:quizPage,result:resultPage}[p]()
- app.innerHTML=header()+`<main class="bound ${p}">${failed?'<div class="notice">進度暫時無法保存。請從右上角設定匯出備份。</div>':''}${content}</main><footer class="bound"><span>東川日和　·　北海道留學手帳</span><div class="row">${btn("iPad 使用方式","ipadHelp()","link","Tablet")}${btn("教材來源","credits()","link","LibraryBig")}${btn("設定與備份","settings()","link","Settings")}</div></footer>`
+ app.innerHTML=header()+`<main class="bound ${p}">${failed?'<div class="notice">進度暫時無法保存。請從右上角設定匯出備份。</div>':''}${content}</main><footer class="bound"><span>東川日和　·　北海道留學手帳</span><div class="row">${btn("考題出處","openPaperIndex()","link","FileText")}${btn("iPad 使用方式","ipadHelp()","link","Tablet")}${btn("教材來源","credits()","link","LibraryBig")}${btn("設定與備份","settings()","link","Settings")}</div></footer>`
  if(!keep)window.scrollTo(0,0)
  if(p==="write")mountWrite()
  if(p==="quiz")mountQuestion()
@@ -35,7 +38,7 @@ const datesOf=w=>range(7).map(i=>7*(w-1)+i+1).filter(d=>d<=maxDay())
 function weekPanel(){
  let w=weekOf(day),ds=datesOf(w),num=ds.filter(done).length
  return panel(w===weekOf(dayNow())?'本週進度':`第 ${w} 週進度`,`<div class="weekday">${ds.map(d=>`<button class="wd ${d===day?'now':''} ${done(d)?'finished':''}" onclick="jump(${d})" title="${md(dateFor(d))} · ${lesson(d).short}"><span>${dow(dateFor(d))}</span><strong>${done(d)?icon('Check',18):+dateFor(d).slice(-2)}</strong></button>`).join("")}</div>
- <div class="row split wstats"><span>已完成 <b>${num}</b> / ${ds.length} 天</span><strong>${Math.round(num/ds.length*100)}%</strong></div>${progress(num,ds.length)}${lesson().kana&&lesson().r.length<=5?'':`<div class="focusnote"><b>這週練習</b><p>${uniq(ds.map(n=>lesson(n)).map(x=>x.kana?x.short:x.sprint?'N5 題型與聽力':x.study?x.goal:x.focus)).join('、')}</p></div>`}`,'CalendarDays',btn('完整計畫','planAt(day)','link','','ChevronRight'),'wk')
+ <div class="row split wstats"><span>已完成 <b>${num}</b> / ${ds.length} 天</span><strong>${Math.round(num/ds.length*100)}%</strong></div>${progress(num,ds.length)}${lesson().kana&&lesson().r.length<=5?'':`<div class="focusnote"><b>這週練習</b><p>${uniq(ds.map(n=>lesson(n)).map(x=>x.kana?x.short:x.sprint?'N5 題型與聽力':x.study?x.goal:x.focus)).join('、')}</p></div>`}`,'CalendarDays',btn('月曆選課','openMonth()','link','CalendarDays','ChevronRight'),'wk')
 }
 function soundTiles(l){
  const cs=l.kana?l.r.map(a=>a[script]):l.pairs.map(p=>p[0])
@@ -56,7 +59,7 @@ function home(){
  <div class="dash">
  ${panel(head+(l.kana?'假名':'單字'),soundTiles(l),'BookOpen',l.kana&&day!==14?tags([['h','平假名'],['k','片假名']],script,'changeScript'):btn('依序播放','playHomeList()','link','Volume2'),'cards')}
  ${weekPanel()}
- ${tasks(l)}
+ <div class="taskGroup">${tasks(l)}${originals.homePanel(l,day)}</div>
  <div class="stack">${panel('留學目標',`<div class="destination"><b>東川町立東川日本語學校</b><small>2028 年 ${month} 月入學　·　一年制</small></div><div class="row split targetFoot"><span><b>JLPT N5</b>　2027/7/4</span>${btn("考試資訊","openGuide('exam')","link","","ChevronRight")}</div>`,'Flag',`<div class="stamp">${brand}<small>HOKKAIDO</small></div>`,'goal')}
  ${due().length?panel('錯題複習',`<p>有 ${due().length} 題等你回想，今天的小測驗會先抽最多兩題。</p>${btn('開始複習','begin("due")','btn','RotateCcw')}`,'Repeat2'):''}</div></div>`
 }
@@ -68,6 +71,7 @@ function plan(){
  let stages=[[1,'五十音入門'],[16,'入門 A1'],[142,'N5 複習'],[201,'初級 1'],[327,'初級 2'],[453,'東川行前會話']].filter(([d])=>d<=maxDay())
  let rangeTitle=ds=>{let ls=ds.map(d=>lesson(d));return uniq(ls.map((l,i)=>l.kana?(i===0||i===ls.length-1?l.short:''):l.sprint?'N5 題型演練':l.study?l.level+' '+l.no+'｜'+l.title:'東川生活與面試')).filter(Boolean).join(' → ')}
  return wrap("讀書計畫",`<div class="stack">
+ ${monthView()}
  ${panel("到東川的學習進度",`<div class="row phases">${stages.map(([d,t],i)=>btn(`<b>${t}</b><small>${dateFor(d).slice(0,4)}/${md(dateFor(d))} 起</small>`,`planAt(${d})`,last>=d&&d0<(stages[i+1]?.[0]||Infinity)?'phase chosen':'phase')).join('')}</div>
  <p class="helper">每週從計畫第一天起算。第一階段用 15 天建立假名基礎，接著每週學一課。日檢前用官方練習題查漏補缺，拿到證書後繼續練生活日語。${db.start!=='2026-12-17'?' 已依你的起算日重排，正式考期不會跟著移動。':''}</p>`, 'Flag',btn("調整日期","settings()","link","Settings2"))}
  ${panel('',`<div class="row split planhead"><div class="row">${ib("ChevronLeft","上一週","planWeek(week-1)")}<select id="weeks" aria-label="選擇週次" onchange="planWeek(this.value)">${range(ws).map(i=>`<option value="${i+1}" ${week===i+1?'selected':''}>第 ${i+1} 週　${md(dateFor(i*7+1))} – ${md(dateFor(Math.min(maxDay(),i*7+7)))}</option>`).join('')}</select>${ib('ChevronRight','下一週','planWeek(week+1)')}</div>${btn("本週","planAt(dayNow())","outline small")}</div>
