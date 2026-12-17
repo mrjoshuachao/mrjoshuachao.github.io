@@ -105,6 +105,7 @@
     if(isPopup) {
       root.dataset.mc=String(d);
       root.innerHTML=render(d);
+      markJapanese(root);
     } else {
       day=d;week=weekOf(d);script='h';
       goto('plan',true);

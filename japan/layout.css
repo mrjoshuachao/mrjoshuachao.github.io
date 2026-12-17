@@ -1,0 +1,269 @@
+/* Reflow at the available reading width, including iPad split view. */
+:root{--gutter:clamp(14px,3.6vw,54px);--gap:clamp(14px,1.8vw,24px);--dock:0px}
+body{padding-top:env(safe-area-inset-top);padding-bottom:calc(var(--dock) + env(safe-area-inset-bottom))}
+.bound{width:min(1200px,100% - 2 * var(--gutter))}
+.dash,.lessonColumn,.overviewColumn,.overviewColumn>.stack,.cols,.talkGrid{gap:var(--gap)}
+.dash{grid-template-columns:minmax(0,1.78fr) minmax(310px,1fr)}
+.kicker{flex-wrap:wrap;line-height:1.5;row-gap:6px}
+.kicker span,.pre>.link,.taskicon,.mins,.task>.ico,.user,.voicePrefs svg,.top .options{flex:none}
+.hero .heroCopy{max-width:53%}
+.hero .heroCopy h1{overflow-wrap:anywhere;text-wrap:balance}
+.hero .heroCopy h1.long{font-size:clamp(25px,3.05vw,42px);line-height:1.38;letter-spacing:.025em}
+.heroCopy p,.task small,.pre span,.word,.studyfront .reading,.reader .chip,.qbox h2{text-wrap:pretty;overflow-wrap:anywhere}
+.hero p{max-width:31em;text-wrap:balance}
+.heroAction{flex-wrap:wrap;row-gap:10px}
+.kicker span,.task .mins,.paneltitle>.out,.wk .link{white-space:nowrap}
+.weekday{grid-template-columns:repeat(7,minmax(0,1fr))}
+.focusnote p{line-height:1.7}
+.phases{grid-template-columns:repeat(5,minmax(0,1fr))}
+.cards{padding-bottom:9px;container-type:inline-size}
+.cards .paneltitle{margin-bottom:14px}
+.cards .paneltitle .out{display:flex;align-items:center;min-height:36px;gap:4px}
+.tiles.words{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.words .soundTile{grid-column:span 2;padding:22px 8px 13px;gap:5px;min-width:0;min-height:104px}
+.words[data-count="5"] .soundTile:nth-child(n+4){grid-column:span 3}
+.words .soundTile .glyph{font:550 clamp(17px,3.45cqi,23px)/1.55 var(--japan);letter-spacing:0;text-wrap:balance;overflow-wrap:anywhere}
+.words .soundTile .lengthy{font-size:clamp(16px,2.88cqi,20px)}
+.words .soundTile span+span{font-size:14px;line-height:1.45;text-wrap:balance}
+.words .soundTile svg{top:7px;right:8px;width:15px;height:15px}
+@container (max-width:545px){
+ .tiles.words{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .words .soundTile,.words[data-count="5"] .soundTile:nth-child(n+4){grid-column:auto}
+ .words[data-count="5"] .soundTile:first-child{grid-column:1/-1;min-height:78px;padding-block:10px}
+ .words .soundTile .glyph{font-size:clamp(16px,4.45cqi,20px)}
+ .words .soundTile .lengthy{font-size:clamp(16px,4.15cqi,19px)}
+}
+.speechbar{margin-top:10px;border-top:1px solid #e9ece5;padding-top:5px;gap:8px}
+.speechbar .link{min-height:44px;gap:6px;font-weight:600}
+.voicePrefs{min-width:0;white-space:nowrap}
+.voicePrefs span{margin-left:3px;overflow:hidden;text-overflow:ellipsis;max-width:11em;font-weight:430;color:#586f69}
+#playRow{white-space:nowrap;flex:none}
+#playRow[aria-pressed="true"]{color:var(--orange)}
+.deckVoice{margin-top:7px}
+.talkPrefs{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.voiceSample{background:linear-gradient(120deg,#eef5ee,#f5f5e8);border-radius:15px;padding:18px 12px 14px}
+.voiceSample p{font:600 22px/1.65 var(--japan);text-align:center;text-wrap:balance;color:var(--deep);margin:0 0 13px}
+.voiceSample .ib{border:1px solid #cfdcd2;background:var(--paper)}
+.voiceSample .row{gap:8px}
+.voiceSelect{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.talkPrefs label{font-weight:630}
+.talkPrefs select{display:block;width:100%;font-size:16px;font-weight:400;min-width:0;min-height:46px;text-overflow:ellipsis}
+.voiceFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.voiceFields select{margin-top:5px}
+.talkPrefs small,.talkPrefs details p{color:#5e7470;font-size:14px;margin:0}
+.talkPrefs details,.talkPrefs details:not(.panel){margin:0;border-top:1px solid var(--border);padding-top:12px}
+.talkPrefs details p+p{margin-top:10px}
+.talkPrefs summary{min-height:38px}
+.deckVoice,.voiceSelect .link{min-height:42px}
+#toast{bottom:calc(22px + var(--dock) + env(safe-area-inset-bottom))}
+dialog #toast{bottom:calc(24px + env(safe-area-inset-bottom))}
+dialog{max-width:calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right));max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.dialogContent{overflow-wrap:anywhere}
+.word{font-size:clamp(28px,4vw,46px);letter-spacing:0;text-wrap:balance;line-height:1.45}
+.reader .chip{max-width:100%;line-height:1.4;font-size:clamp(16px,1.5vw,20px)}
+.reader .chips{gap:8px}
+.pair.phrasePair{flex-direction:column;gap:6px}
+.phrasePair b{font-size:clamp(30px,5vw,53px)}
+.studyfront{min-width:0}
+.studyfront .reading{font-size:clamp(21px,2.25vw,28px);letter-spacing:.04em}
+.studyfront .word+p{margin:10px 0 0}
+.vocab,.answer,.task,.dayrow,.pre,.row,.panel,.stack,.word,.talkGrid>*{min-width:0}
+.vocab b,.vocab span,.answer,.chips button,.task b,.dayrow .grow{overflow-wrap:anywhere}
+.vocab b{max-width:54%}
+.vocab .ib,.taskicon{flex:none}
+.write .board{max-width:clamp(272px,40dvh,354px)}
+.quiz .board{max-width:clamp(255px,35dvh,305px)}
+main .board{width:100%}
+.write .tools,.quiz .tools{gap:7px}
+.write .tools .ib,.quiz .tools .ib{width:44px}
+.tools .outline,.tools .ib{min-height:44px}
+.write .tools .small,.quiz .tools .small{padding-inline:9px}
+.dialogContent>.row:first-child h2{min-width:0;text-wrap:balance}
+footer.bound{flex-wrap:wrap;justify-content:space-between}
+footer.bound>.row{gap:4px 16px}
+footer.bound .link{min-height:44px}
+.guideTabs .seg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.guideTabs .seg button{min-width:0;white-space:nowrap;padding-inline:5px}
+.row.pre span{text-align:right}
+.row.pre{flex-wrap:wrap;gap:6px}
+@media(min-width:1460px){
+ .bound{width:min(1280px,100% - 110px)}
+ .hero{min-height:355px}
+ .hero .heroCopy h1.long{font-size:45px}
+ .hero p{font-size:18px}
+ .words .soundTile{min-height:115px}
+ .panel{padding:28px 30px}
+ .cards{padding-bottom:12px}
+}
+@media(min-width:751px) and (max-width:1090px){
+ .dash{grid-template-columns:minmax(0,1.54fr) minmax(282px,1fr)}
+ .hero .heroCopy{max-width:55%}
+ .hero .heroCopy h1.long{font-size:clamp(24px,3.45vw,36px)}
+ .cards,.wk,.tasks,.goal{padding:18px}
+ .cards{padding-bottom:7px}
+ .panel .seg button{font-size:13px}
+ .wd strong{width:32px;height:32px}
+ .top{gap:10px}
+ nav{gap:clamp(12px,1.7vw,19px)}
+ .lesson .cols,.write .cols{grid-template-columns:minmax(0,1.06fr) minmax(0,1fr)}
+ .write .panel,.lesson .panel{padding:17px}
+ .write .buttons{gap:8px}.write .buttons button{font-size:15px;padding-inline:11px}
+ .write .tools .small{font-size:13px;padding-inline:7px}
+ .studyfront{padding:12px 0 0}
+ .word{font-size:clamp(26px,3.5vw,34px)}
+ .lesson .reader .reading{margin:12px 0}
+ footer.bound{flex-direction:column}
+}
+@media(min-width:751px) and (max-width:900px){
+ .talkGrid{grid-template-columns:1fr}
+ .guideTabs .seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .reader .chip{padding:7px 10px}
+ .lesson .vocab{display:grid;grid-template-columns:1fr auto;gap:4px}
+ .lesson .vocab b{max-width:none}.lesson .vocab span{text-align:left}
+ .lesson .vocab button{grid-area:1/2/3/3}
+ .review .pre{flex-wrap:wrap}
+}
+@media(max-width:750px){
+ .dash{grid-template-columns:minmax(0,1fr)}
+ .hero .heroCopy{max-width:63%}
+ .hero .heroCopy h1.long{font-size:clamp(23px,4.15vw,31px)}
+ .guideTabs .seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .phases{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .taskGroup .source-strip{padding:0 3px}
+ .words .soundTile{min-height:96px}
+ .reader .chips{justify-content:center}
+ .reader .chip{font-size:17px}
+ .reader .word{font-size:clamp(27px,6.8vw,38px)}
+ .panel .vocab{gap:11px}
+ .lesson .vocab b{max-width:51%}
+ .qbox .notice,.answer,.jp{line-height:1.7}
+ .guideTop h2{font-size:19px}
+ footer.bound>.row{gap:4px 14px}
+ .guideTabs .seg button{min-height:44px}
+ .voicePrefs span{max-width:8em}
+ .words .soundTile .glyph{font-size:18px}
+}
+@media(max-width:590px){
+ :root{--dock:66px;--gutter:clamp(12px,4.1vw,21px)}
+ .top{flex-wrap:nowrap;height:64px;padding:0}
+ .options .user>svg+svg{display:none}
+ .top .options{gap:4px}
+ .top nav{position:fixed;z-index:20;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(var(--dock) + env(safe-area-inset-bottom));padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#fffefa;border-top:1px solid #dfe5db;box-shadow:0 -4px 14px #18373708}
+ .top nav button{flex-direction:column;gap:3px;font-size:12px;min-width:0;letter-spacing:0}
+ .top nav button .ico{width:21px;height:21px}
+ .top nav .active{color:var(--green);background:linear-gradient(#eff5ed,transparent)}
+ .top nav .active:after{top:-1px;bottom:auto;height:3px;left:24%;right:24%}
+ html{scroll-padding-bottom:calc(var(--dock) + 15px + env(safe-area-inset-bottom))}
+ .hero{min-height:318px;padding:18px 18px clamp(127px,36vw,180px);background-size:auto 68%;background-position:79% bottom}
+ .hero:before,.hero:has(h1.long):before{background:linear-gradient(180deg,#fcf2e2 31%,#fcf2e2f0 41%,#fcf2e281 52%,transparent 67%);content:"";position:absolute;inset:0;z-index:-1}
+ .hero .heroCopy{max-width:100%;width:100%}
+ .hero .heroCopy h1,.hero .heroCopy h1.long{font-size:clamp(23px,6.95vw,34px);letter-spacing:.01em;line-height:1.38;margin:11px 0 6px}
+ .hero .heroCopy p{font-size:14px;margin:4px 0 14px;max-width:none;line-height:1.6;text-wrap:pretty}
+ .heroAction{gap:14px}
+ .hero .mainbtn{height:44px;min-height:44px}
+ .kicker{letter-spacing:.02em}
+ main.bound{padding-top:15px}
+ .words .soundTile{min-height:89px;padding:20px 6px 10px}
+ .words[data-count="5"] .soundTile:first-child{min-height:76px}
+ .words .soundTile .glyph{font-size:clamp(16px,4.6vw,19px)}
+ .words .soundTile span+span{font-size:13px}
+ .cards .paneltitle{margin-bottom:9px}
+ .cards{padding-bottom:5px}
+ .speechbar{margin-top:9px;padding-top:3px}
+ .task .mins{font-size:13px}
+ .task small{font-size:13px}
+ .task b{font-size:16px}
+ .phases{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .phases .phase:last-child{grid-column:1/-1}
+ .pageHead p{font-size:14px}
+ .planhead{flex-wrap:wrap}
+ .planhead>.row{flex:1}
+ .planhead select{width:auto;flex:1;min-width:0;max-width:220px;font-size:14px}
+ .dayrow{gap:7px}
+ .dayrow .grow{padding-left:9px}
+ .dayrow .grow span,.dayrow .grow small{font-size:13px}
+ .dayrow .grow b{font-size:15px}
+ .pre .seg{max-width:100%}
+ .source-strip .ref-summary{font-size:13px}
+ .voiceFields{grid-template-columns:1fr}
+ .voiceFields label{display:grid;grid-template-columns:5em 1fr;align-items:center}
+ .voiceFields select{margin:0}
+ .voiceSample p{font-size:19px}
+ .voiceSample .btn,.voiceSample .outline{padding-inline:10px}
+ .voicePrefs span{max-width:6em}
+ .voiceSample .row{gap:6px}
+ .lesson .reader .chip{font-size:16px}
+ .lesson .vocab{display:grid;grid-template-columns:1fr auto;gap:3px 10px}
+ .lesson .vocab b{max-width:none}.lesson .vocab span{text-align:left}
+ .lesson .vocab button{grid-area:1/2/3/3}
+ .studyfront{min-height:0;padding-top:15px}
+ .reader .reading{margin:10px 0 15px}
+ .reader .hint{margin-top:12px}
+ .reader .carousel{margin-block:11px}
+ .tools{gap:5px}
+ .tools .outline{font-size:13px}
+ .qbox .ref-question-line{row-gap:2px}
+ .quiz .qbox .bar{margin-block:10px}
+ .qbox h2{margin-block:15px}
+ .quiz .board,.write .board{margin:14px auto}
+ .qnav{margin-top:14px;padding-top:13px}
+ .chartgrid b{font-size:clamp(22px,6.5vw,29px)}
+ .review .pre .btn{padding:8px 10px}
+ .source-strip .out{font-size:13px}
+ .dialogContent{padding:16px}
+ .dialogContent>.row:first-child{margin-bottom:9px}
+ .dialogContent>.panel,.dialogContent .ref-index{min-width:0}
+ .dialogContent .ref-paper-row{row-gap:5px}
+ .dialogContent .ref-paper-row .ref-actions,.ref-actions{gap:5px 9px}
+ .dialogContent details>summary{overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+ .top .brand b{font-size:19px}
+ .top .brand svg{width:32px}
+ .hero{padding-inline:15px}
+ .heroAction{gap:10px}
+ .heroAction>span{font-size:12px;gap:4px}
+ .hero .mainbtn{padding-inline:12px}
+ .voicePrefs [data-speaker]{display:none}
+ .voiceSample{padding-inline:7px}
+ .voiceSample .row button{font-size:13px;padding-inline:8px}
+ .voiceSample .row .ib{width:34px;min-width:34px}
+ .write .tools .small,.quiz .tools .small{padding-inline:5px}
+ .write .tools,.quiz .tools{gap:4px}
+ .review .pre .seg button{font-size:12px;padding-inline:7px}
+ .lesson .reading{font-size:20px}
+ .chartgrid>div{gap:4px}
+ .planhead>.row{flex-basis:100%}
+ .planhead .small{margin-left:auto}
+}
+@media(max-width:960px) and (max-height:540px) and (orientation:landscape){
+ .top{height:52px;flex-wrap:nowrap;padding:0}
+ .brand svg{width:32px}.brand b{font-size:18px}
+ .top nav{height:auto;position:static;display:flex;order:0;flex-basis:auto;gap:13px;border:none;box-shadow:none}
+ .top nav button{font-size:13px}
+ .top nav .ico,.top .brand>svg,.top .options>span,.top .user svg+svg,.options .syncBadge span{display:none}
+ .top .options{gap:2px}.top .options .syncBadge{padding:0;width:42px}
+ .top nav .active:after{top:auto;bottom:0}
+ .lesson .cols,.write .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .write .panel,.lesson .panel{padding:12px}
+ .write .board,.quiz .board{width:min(100%,clamp(245px,72dvh,315px))}
+ .hero{min-height:220px;padding:19px 23px}
+ .hero h1{margin-block:9px}
+ .hero p{margin-bottom:12px}
+ .write .tools{gap:4px}
+ .write .tools .small{font-size:13px;padding-inline:5px}
+}
+@media(max-height:530px) and (max-width:675px) and (orientation:landscape){
+ .top .brand{display:none}
+ .top nav{flex:1;justify-content:space-around}
+ .top nav button{font-size:12px}
+ .top nav .ico{display:none}
+ :root{--dock:0px}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+.kanaShortcut{border:1px solid var(--border);background:var(--paper);padding:17px 19px;border-radius:16px;color:var(--green);text-align:left;gap:13px}
+.kanaShortcut:hover{background:var(--mist)}
+.kanaShortcut small{font-size:13px;color:#607775}
+@media(min-width:751px) and (max-width:940px){.hero .heroCopy p{max-width:19.8em;text-wrap:pretty}}
+@media(max-width:590px){.home .speechbar{margin-top:7px}.voiceSample .btn,.voiceSample .outline{min-height:44px}.home .hero{background-size:auto 66%}}

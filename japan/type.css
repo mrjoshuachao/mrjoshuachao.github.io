@@ -1,0 +1,34 @@
+/* LINE Seed TW © 2025 LY Corporation. Original web fonts, see LINESeedTW-OFL.txt. */
+@font-face{
+ font-family:"LINE Seed TW";
+ src:url("./LINESeedTW_OTF_Bd.woff2") format("woff2");
+ font-style:normal;font-weight:700;font-display:swap
+}
+@font-face{
+ font-family:"LINE Seed TW";
+ src:url("./LINESeedTW_OTF_Eb.woff2") format("woff2");
+ font-style:normal;font-weight:800;font-display:swap
+}
+:root{
+ --tw:"LINE Seed TW","PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+ --serif:var(--tw);
+ --ja-system:"SF Pro Icons","Hiragino Sans","Hiragino Kaku Gothic ProN","Hiragino Kaku Gothic Pro","メイリオ",Meiryo,"Yu Gothic","Noto Sans JP",sans-serif;
+ --japan:"SF Pro JP","SF Pro Text",var(--ja-system);
+ --ja-display:"SF Pro JP","SF Pro Display",var(--ja-system)
+}
+h1,.brand b,.hero h1,.mc-detail h3,.studyfront .reading{font-family:var(--tw);font-weight:800}
+h2,h3,b,strong,summary,.destination b,.wd strong,.event b,
+.top nav button,.top nav button:hover,.top nav button.active,
+.btn,.outline,.link,.real-exams>summary,.seg button,.seg button.on,
+.badge,.eyebrow,.kicker,.kicker span,.syncBadge,.kp-action span,.mc-month select,
+.speechbar .link{font-family:var(--tw);font-weight:700}
+/* Keep native Japanese glyphs for the full expression, including kanji and digits. */
+[lang|="ja"],.jp,.vocab b,.words .soundTile .glyph,textarea[lang|="ja"]{font-family:var(--japan)}
+textarea[lang|="ja"]::placeholder{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+:is(h1,h2,h3):lang(ja),:is(h1,h2,h3) [lang|="ja"],.hero h1:lang(ja),
+.pair b,.studyfront .word,.chartgrid b{font-family:var(--ja-display)}
+.pair b,.studyfront .word,.vocab b,.words .soundTile .glyph,.chartgrid b,
+.reader .chip,.chip.jp,.answer:lang(ja){font-weight:700}
+.vocab b small,.studyfront .word+p{font-weight:400}
+.paneltitle h2,.paneltitle h2>[lang|="ja"]{min-width:0;overflow-wrap:anywhere}
+.article h3,.chip,.answer,.correction h3{overflow-wrap:anywhere}

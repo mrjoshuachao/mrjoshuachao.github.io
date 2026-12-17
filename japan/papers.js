@@ -125,7 +125,7 @@ const examPapers=(()=>{
  }
  const forStudy=(d,l,offset=0)=>{
   if(l.kana){
-   const target=['あ','け','そ','て','ぬ','へ','ム','ゆ','ろ','を','ざ','ぷ','しゃ','きっぷ','ね'][d-1]
+   const target=['あ','け','そ','て','ぬ','へ','ム','ゆ','ろ','を','ざ','ぷ','しゃ','きっぷ','ね'][kanaUnit(d)-1]
    return kanaHit(target)
   }
   const list=byLesson[l.index]
@@ -151,7 +151,7 @@ const examPapers=(()=>{
   return `<details class="ref-practice"><summary>${small?'延伸閱讀':'歷屆試題對照'} · ${title}</summary>
    <p><b>${type} 第 ${n} 題 · ${topic}</b><br>${htm(reason)}${n<8?'這題另需題本圖像，僅用文字稿複習。':''}</p>
    <div class="ref-actions">${ext(url+'#page='+p,'聽力稿第 '+p+' 頁')}${ext(url+'#page=1','B 卷正解')}</div>
-   <p class="helper">${htm(dateFor(d))} 的${small?'站內題目':'課程'}另行編寫。題號指向延伸真題，F–G 全為選擇題。${small?'':' 先讀題再翻到 PDF 首頁，核對下半部「聴解問題」。'}</p>
+   <p class="helper">${htm(isKanaDay(d)?unitName(d):dateFor(d))} 的${small?'站內題目':'課程'}另行編寫。題號指向延伸真題，F–G 全為選擇題。${small?'':' 先讀題再翻到 PDF 首頁，核對下半部「聴解問題」。'}</p>
    ${small?'':btn('查看歷屆試題索引','openPaperIndex()','link','BookOpen')}</details>`
  }
  const dayInfo=(d,playable=false)=>{

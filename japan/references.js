@@ -61,14 +61,14 @@ const studyRefs=(()=>{
    <p class="helper">${archiveNote}</p>
    ${Object.keys(types).map(k=>compare(k)).join('')}</div>`,'BookOpenText')
  }
- const is14=(d)=>d===14
+ const is14=d=>d===1064
  const sourceName=l=>`《いろどり 生活の日本語》${l.kana?'入門 第 1、2 課':l.level+' 第 '+l.no+' 課'}`
  const sourceLink=(l,d)=>ext(l.kana?KP+'#page='+(is14(d)?3:1):l.url,sourceName(l))
  const weekly=l=>l.kana?['V2']:l.sprint?
   [['V1','V2'],['V3','V4'],['G1','G2'],['R4','R5'],['R6'],['L4','L2'],['L1','G3']][l.step]:
   [['V3'],['L2'],['G1'],['L4'],['R4'],['V1'],['V4']][l.step]
  function questionKind(q){
-  if(q.type==='sound')return q.day<=15?'聽音辨字':'聽音辨義'
+  if(q.type==='sound')return isKanaDay(q.day)?'聽音辨字':'聽音辨義'
   if(q.id==='beat:14')return '音拍辨識'
   return labelType[q.type]
  }

@@ -27,6 +27,7 @@ const studySync=(()=>{
   meta().last=d;touch('last');save()
  }
  function progress(d,k){
+  if(isKanaDay(d)){touch(...(k==='quiz'?['q:'+d]:[]));return}
   meta().last=d
   touch('last',...(k==='quiz'?['q:'+d]:[]))
  }
@@ -43,7 +44,7 @@ const studySync=(()=>{
  // No access tokens, notes, submission files or handwriting images are serialized.
  function portable(s){
   const {start,term,progress,errors,history,master={},sync={}}=s
-  return {start,term,progress,errors,master,sync:{last:sync.last,at:sync.at||{}},
+  return {curriculum:2,start,term,progress,errors,master,sync:{last:sync.last,at:sync.at||{}},
    history:history.map(({d,date,kind,right,total,items,sid})=>({d,date,kind,right,total,sid,
     items:items.map(({q,a})=>({q:{...q,hints:q.hints?.[a.value]?{[a.value]:q.hints[a.value]}:undefined},
        a:{value:a.value,correct:a.correct,feedback:a.feedback,score:a.score}}))}))}
@@ -210,7 +211,7 @@ const studySync=(()=>{
   pendingView=false
   if(page==='home'){day=resume();script='h'}
   week=clamp(week,1,weekOf(maxDay()))
-  if(['review','home','plan'].includes(page))goto(page,true)
+  if(['review','home','plan','kana'].includes(page))goto(page,true)
  }
  function queue(delay=500){
   if(!config||connecting||mode==='login')return
