@@ -14,12 +14,12 @@ const deviceStudy=(()=>{
    (!d.letter||(typeof d.letter==='string'&&d.letter.length<=4&&inRange(d.pos,d.letter.length)&&[...d.letter].every(ch=>KanaPad.supports(ch))))
   const q=d.quiz
   if(d.page!=='quiz'||!q||q.day!==d.day||!['daily','past','all','one','due','challenge','mid','weekly','biweekly','monthly','bundle'].includes(q.kind)||
-   !exams.valid(q)||!Array.isArray(q.questions)||!inRange(q.i,q.questions.length)||q.questions.length>30||
+   !exams.valid(q)||!Array.isArray(q.questions)||!inRange(q.i,q.questions.length)||!n5Mock.valid(q)||
    !Array.isArray(q.answers)||q.answers.length>q.questions.length||!/^\d{4}-\d\d-\d\d$/.test(q.date))return false
   return q.questions.every((item,i)=>{
    if(!validQuestion(item))return false
    const a=q.answers[i]
-   if(a==null)return i>=q.i
+   if(a==null)return !!q.clock||i>=q.i
    if(item.type==='ink')return Array.isArray(a.strokes)&&typeof a.correct==='boolean'
    return item.options.includes(a.value)&&a.correct===(a.value===item.answer)
   })
@@ -95,5 +95,5 @@ const deviceStudy=(()=>{
    <p>免登入。用同一個瀏覽器再開啟，就能接續詞卡、手寫和未交卷的測驗。草稿只留在本機。</p>
    <small>同一瀏覽器設定檔會共用紀錄。換瀏覽器、使用私密瀏覽或清除網站資料，可能無法接續。多人共用裝置時請分開使用瀏覽器設定檔。</small></div>`
  }
- return {resume,saveDraft,clear,hint,info}
+ return {resume,saveDraft,clear,hint,info,hasExam:()=>!!read()?.quiz?.clock}
 })()

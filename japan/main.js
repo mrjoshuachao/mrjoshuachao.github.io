@@ -7,7 +7,7 @@ function settings(){
  <button class="btn" type="submit">套用設定</button></form>
  <hr><h3>進度與備份</h3><p>在不同裝置登入同一個帳號即可自動同步。也可以匯出完整 JSON 備份，保留本機筆跡與私人筆記。匯入會取代本機紀錄，啟用同步時再與雲端合併。</p>
  <div class="row wrapbuttons">${btn("匯出進度","exportDb()","outline small","Download")}${btn("匯入備份","$('#loadDb').click()","outline small","Upload")}<input type="file" accept=".json,application/json" id="loadDb" hidden onchange="importDb(this.files[0]);this.value=\'\'"></div><hr>
- <div class="row split">${btn('iPad 使用方式','ipadHelp()','link','Tablet')}${btn('教材來源與授權','credits()','link','LibraryBig')}</div>`)
+ <div class="row split">${btn('iPad 使用方式','ipadHelp()','link','Tablet')}${btn('離線工具','journal.desktop()','link','Download')}${btn('教材來源與授權','credits()','link','LibraryBig')}</div>`)
 }
 function applySettings(e){
  e.preventDefault();let d=$('#start').value,t=+$('#term').value
@@ -96,10 +96,11 @@ function refreshDate(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDate()})
 addEventListener('pageshow',refreshDate)
 refreshDate()
-if(location.hash||!deviceStudy.resume())goto('home')
+if((location.hash&&!deviceStudy.hasExam())||!deviceStudy.resume())goto('home')
 studySync.start()
-const shortLinks={'#exams':()=>exams.open(day),'#views':()=>views.open(),'#voice':()=>readingVoice.open(),'#kana':()=>goto('kana'),'#calendar':()=>planAt(day),'#sync':()=>studySync.open(),'#papers':()=>openPaperIndex()}
+const shortLinks={'#offline':()=>journal.desktop(),'#monthly':()=>n5Mock.open(day),'#updates':()=>journal.open(),'#exams':()=>exams.open(day),'#views':()=>views.open(),'#voice':()=>readingVoice.open(),'#kana':()=>goto('kana'),'#calendar':()=>planAt(day),'#sync':()=>studySync.open(),'#papers':()=>openPaperIndex()}
 function sharedView(){
+ if(n5Mock.active()){history.replaceState(null,"",location.pathname+location.search);return}
  const open=shortLinks[location.hash]
  if(typeof open==='function'){
   history.replaceState(null,'',location.pathname+location.search)

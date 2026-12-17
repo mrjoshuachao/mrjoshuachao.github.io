@@ -23,7 +23,7 @@ function eventList(brief=false){
  let a=termEvents().filter(e=>!brief||e[0]>=today)
  return (brief?a.slice(0,3):a).map(([d,t,k,z,txt,u],i)=>`<div class="event ${d<today?'past':''}"><div><small>${d}（${dow(d)}） ${t}　·　${z}</small><b>${k}</b><p>${txt}　${ext(u,'查公告')}</p></div>${ib('CalendarPlus','加入行事曆',`exportIcs('${d}')`)}</div>`).join('')||'<p>目前沒有接下來的提醒，請查看最新公告。</p>'
 }
-function showNotices(){db.seen=true;save();$('.bell')?.classList.remove('dot');lightbox("考試與報名提醒",`${eventList(true)}<div class="row wrapbuttons">${btn('全部日期',"openGuide('dates')","outline","CalendarDays")}${btn("匯出行事曆","exportIcs()","btn","Download")}</div>`)}
+function showNotices(){db.seen=true;save();$('.bell')?.classList.remove('dot');lightbox("考試與報名提醒",`${eventList(true)}<div class="row wrapbuttons">${btn('全部日期',"openGuide('dates')","outline","CalendarDays")}${btn("匯出行事曆","exportIcs()","btn","Download")}</div><p>${btn('查看離線版與原始提醒檔','journal.desktop()','link','Download','ChevronRight')}</p>`)}
 function download(file,txt,mime='application/json'){
  let a=document.createElement('a');let url=URL.createObjectURL(new Blob([txt],{type:mime}));a.download=file;a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
@@ -68,7 +68,7 @@ function guide(){
  <h3>報名與查分</h3><p>3 月中旬起查公告。在台灣官網完成會員註冊及信箱驗證，選 N5 和考區、填表、上傳照片、繳費，再確認審核與繳款完成。2026 年第 2 回 N5 費用 NT$1,650，僅供預算參考。</p>
  <p>往年 8 月下旬查成績，約 10 月中旬起寄發紙本。若要用於申請，請先確認東川收件期限。</p>
  <div class="sources">${ext(links.jlpt,'台灣報名入口')}${ext(links.info,'報名流程')}${ext(links.month,'公告月份')}${ext('https://twgps.moe.edu.tw/Post/31733','上期費用')}${ext(links.score,'寄證說明存檔')}</div>`,'GraduationCap',ib('CalendarPlus','加入行事曆',"exportIcs('2027-07-04')"))}
- ${panel("日檢考什麼",`<p>文字與語彙 20 分鐘，練漢字讀音、寫法、上下文和近義表達。文法與讀解 40 分鐘，練句型、排序、短文及找資訊。聽解約 30 分鐘，練抓重點、選回應與聽懂要做的事。</p><p>總分至少 80／180，且語言知識與讀解至少 38／120、聽解至少 19／60。三節都要應試。站內另加手寫幫助記憶，正式 JLPT 不考手寫或口說。</p><div class="sources">${ext(links.grade,'官方及格標準')}${ext(links.jf,'認識題型')}${ext(links.book,'官方練習集')}</div>`,'BookOpen')}</div>
+ ${panel("日檢考什麼",`<p>文字與語彙 20 分鐘，練漢字讀音、寫法、上下文和近義表達。文法與讀解 40 分鐘，練句型、排序、短文及找資訊。聽解約 30 分鐘，練抓重點、選回應與聽懂要做的事。</p><p>總分至少 80／180，且語言知識與讀解至少 38／120、聽解至少 19／60。三節都要應試。月考依 N5 題型與三節時限獨立出卷，不計入額外手寫練習。正式 JLPT 不考手寫或口說。</p><div class="sources">${ext(links.grade,'官方及格標準')}${ext(links.jf,'認識題型')}${ext(links.book,'官方練習集')}</div>`,'BookOpen')}</div>
  <div class="stack">${panel("備案　J.TEST FG",`<h3>2027 年 9 月 12 日（第 194 回）</h3>
  <p>8 月 6 日報名截止，通常早於 7 月日檢放榜。若需要備援，7 月底前決定。預定 10 月 4 日中午查分、10 月 28 日寄出紙本。</p>
  <p>現行 FG 級 09:50 預備，10:00 後不得入場。讀解 60 分鐘、聽解 25 分鐘，預留到 11:40。依台灣事務局要求備妥證件影像與大頭照，英文姓名須與護照一致，網路報名後完成繳費，再列印准考證。</p>

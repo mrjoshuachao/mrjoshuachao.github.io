@@ -50,7 +50,7 @@
         <h3>${htm(title)}</h3><p>${htm(intro)}</p>
       </div>
       ${exams.summary(d)}
-      <div class="mc-session-title"><span>已完成 ${steps(d)} / 3 項</span><span>${score?'每日小考 '+score:'共 30 分鐘'}</span></div>
+      <div class="mc-session-title"><span>已完成 ${steps(d)} / 3 項</span><span>${n5Mock.isMonth(d)?'含月考約 120 分鐘':score?'每日小考 '+score:'共 30 分鐘'}</span></div>
       <div class="mc-actions">${sessions.map(([to,ic,text,time,done])=>`<button type="button" data-mc-go="${to}" class="${done?'mc-achieved':''}" aria-label="${text}，${time} 分鐘${done?'，已完成':''}">
         ${icon(ic,18)}<strong>${text}</strong><small>${time} 分鐘</small>${icon(done?'CircleCheck':'ChevronRight',17)}
       </button>`).join('')}</div>

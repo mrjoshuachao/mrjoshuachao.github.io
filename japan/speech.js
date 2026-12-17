@@ -69,7 +69,7 @@ const readingVoice=(()=>{
    .replace('一階は食品、二階は服と靴、三階は家具','いっかいは食品、にかいは服と靴、さんがいは家具')
    .replace(/^昨日は/,'きのうは').replace(/(ます|です|たいです|ました)か。$/,'$1か？')
  }
- function play(text,el,after,isNote=false,inRow=false){
+ function play(text,el,after,isNote=false,inRow=false,onFailure){
   if(!inRow)stop()
   const token=++speakingToken,key=hira(text),hasClip=!isNote&&Object.hasOwn(clips,key)
   const items=list(),v=pick(isNote,items)
@@ -82,8 +82,9 @@ const readingVoice=(()=>{
    tts=null
    if(err){
     setSequence(false)
-    msg(err);return
+    if(onFailure)onFailure(err);else msg(err);return
    }
+   if(onFailure&&after){after();return}
    if(after)setTimeout(()=>{if(token===speakingToken)after()},db.rate<1?650:400)
   }
   function retry(){

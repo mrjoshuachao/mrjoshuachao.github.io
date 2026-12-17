@@ -4,7 +4,7 @@ window.exams=(()=>{
   ['mid','中測驗',3,[2,1,1,2]],
   ['weekly','週測驗',7,[3,2,1,2]],
   ['biweekly','雙週測驗',14,[3,2,2,3]],
-  ['monthly','月考',0,[4,3,2,3]]
+  ['monthly','N5 月考',0,[21,17,5,24]]
  ]
  const keys=specs.map(r=>r[0])
  const label=k=>k==='bundle'?'合併測驗':specs.find(([key])=>key===k)?.[1]
@@ -14,14 +14,14 @@ window.exams=(()=>{
   const date=dateFor(d),end=addDay(date,1).endsWith('-01')
   return specs.filter(([, ,n])=>n?d%n===0:end).map(([key,name,n,parts])=>({
    key,name,from:Math.max(1,d-(n||+date.slice(-2))+1),to:d,
-   parts,count:Math.min(parts.reduce((s,x)=>s+x,0),key==='monthly'&&d<7?(d===1?4:d<3?6:8):12)
+   parts,count:parts.reduce((s,x)=>s+x,0)
   }))
  }
  function score(p){
   const row=status(p.to)
   if(p.key==='daily')return row.quiz
   const result=row.exams?.[p.key]
-  return result?.from===p.from?result:null
+  return result?.from===p.from&&(p.key!=='monthly'||result.total===67)?result:null
  }
  const pending=d=>list(d).filter(p=>!score(p))
  const span=p=>p.from===p.to?`第 ${p.to} 天`:`第 ${p.from}–${p.to} 天`
@@ -30,6 +30,8 @@ window.exams=(()=>{
  const group=q=>q.group||q.id
  // Ask shared items once, only credit the papers whose time ranges include them.
  function compose(papers){
+  if(papers.length===1&&papers[0].key==='monthly')return n5Mock.prepare(papers[0].to).questions
+  papers=papers.filter(p=>p.key!=='monthly')
   const d=papers[0].to
   const byID=new Map(),groups=new Set(),dates=new Set(),codes=new Set()
   const errors=dueFor(d),overdue=new Set(errors.map(e=>e.q.id))
@@ -87,7 +89,8 @@ window.exams=(()=>{
   return questions
  }
  function start(d,key){
-  const selected=key==='bundle'?pending(d):list(d).filter(p=>p.key===key)
+  if(key==='monthly')return n5Mock.open(d)
+  const selected=key==='bundle'?pending(d).filter(p=>p.key!=='monthly'):list(d).filter(p=>p.key===key)
   if(!selected.length)return
   if(page==='quiz'&&quiz&&!confirm('要放棄還沒交卷的答案，改做另一份測驗嗎？'))return
   const questions=compose(selected)
@@ -125,6 +128,7 @@ window.exams=(()=>{
  function name(r){
   if(r.kind==='past'&&r.questions?.[0]?.officialCode)return 'N5 官方題本選練'
   if(r.kind==='past'&&r.items?.[0]?.q.officialCode)return 'N5 官方題本選練'
+  if(r.kind==='monthly'&&r.total!==67&&!r.clock)return '月考（舊版短卷）'
   if(isKanaDay(r.d||r.day)&&r.kind==='daily')return '五十音小測驗'
   if(r.kind==='bundle')return r.papers?.map(p=>label(p.key)).join('、')||label(r.kind)
   return label(r.kind)||({challenge:'基本假名驗收',past:'歷屆選練'})[r.kind]||'錯題複習'
@@ -161,22 +165,22 @@ window.exams=(()=>{
  }
 
  function intro(d){
-  const rows=list(d),left=pending(d)
+  const rows=list(d),left=pending(d),short=left.filter(p=>p.key!=='monthly')
   if(!rows.length)return ''
   return `<div class="ex-head"><span>JLPT N5</span><b>第 ${d} 天</b><span>${rows.length-left.length} / ${rows.length} 份完成</span></div>
     ${rows.map(p=>{
      const result=score(p)
-     return `<button type="button" class="ex-row" onclick="exams.start(${d},'${p.key}')"><span class="ex-stamp${result?' passed':''}">${result?icon('Check',20):p.key==='monthly'?'月':p.key==='daily'?'日':p.key==='mid'?'三':p.key==='weekly'?'週':'雙'}</span>
-     <span class="grow"><b>${p.name}</b><small>${span(p)} · ${p.count} 題＋手寫</small></span>
+     return `<button type="button" class="ex-row ${p.key==='monthly'?'n5-entry':''}" onclick="exams.start(${d},'${p.key}')"><span class="ex-stamp${result?' passed':''}">${result?icon('Check',20):p.key==='monthly'?'月':p.key==='daily'?'日':p.key==='mid'?'三':p.key==='weekly'?'週':'雙'}</span>
+     <span class="grow"><b>${p.name}</b><small>${p.key==='monthly'?'67 題 · 90 分鐘 · 獨立計時':span(p)+' · '+p.count+' 題＋手寫'}</small></span>
      <span class="ex-go">${result?`${+result.right} / ${+result.total} · 重考`:'開始'} ${icon('ChevronRight',16)}</span></button>`
     }).join('')}
-    ${left.length>1?`<div class="ex-bundle">${btn('合併作答',`exams.start(${d},'bundle')`,'btn small','ClipboardCheck')}<small>尚餘 ${left.length} 份。共用題目只答一次，各卷分別計分，最後手寫一次。</small></div>`:''}`
+    ${short.length>1?`<div class="ex-bundle">${btn('合併作答',`exams.start(${d},'bundle')`,'btn small','ClipboardCheck')}<small>尚餘 ${short.length} 份短卷。共用題目只答一次，各卷分別計分，最後手寫一次。</small></div>`:''}`
  }
  function how(){
   return `<details class="ex-rules"><summary>測驗安排與檢定依據</summary>
-   <p>每天小考，每 3 天中測驗、每 7 天週測驗、每 14 天雙週測驗。月底考當月課程，第一個月從計畫開始日算。可以用月曆補考或預習。</p>
-   <p>東川長期班要求 JLPT N5 以上或同等能力。本站依 N5 分科順序出短卷，從本課詞句循序練習，部分入門題附中文提示。選擇題按答對題數計分。回考加練和手寫另列。</p>
-   <p>正式 N5 為文字・語彙 20 分鐘、文法・讀解 40 分鐘、聽解約 30 分鐘。聽解請先聽一次，交卷後再看逐字稿。模擬成績無法換算為官方尺度分數。</p>
+   <p>每天小考，每 3 天中測驗、每 7 天週測驗、每 14 天雙週測驗。月底另有全範圍 N5 模擬月考，必須獨立作答，不參加短卷合併。可以用月曆補考或預習。</p>
+   <p>東川長期班要求 JLPT N5 以上或同等能力。平日依 N5 分科順序出短卷，從本課詞句循序練習，部分入門題附中文提示。選擇題按答對題數計分。回考加練和手寫另列。</p>
+   <p>正式 N5 為文字・語彙 20 分鐘、文法・讀解 40 分鐘、聽解約 30 分鐘。月考依此分三節計時，聽解播放一次。交卷後可看逐字稿。模擬成績無法換算為官方尺度分數。</p>
    <div class="sources">${ext('https://higashikawa-jls.com/long/','東川入學資格')}${ext(links.old,'台灣事務所')}${ext(links.jf,'N5 官方樣題')}${btn('對照官方題本','openPaperIndex()','link','BookOpen')}</div>
    </details>`
  }

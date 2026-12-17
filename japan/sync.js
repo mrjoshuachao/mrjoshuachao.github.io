@@ -45,7 +45,7 @@ const studySync=(()=>{
  function portable(s){
   const {start,term,progress,errors,history,master={},sync={}}=s
   return {curriculum:2,start,term,progress,errors,master,sync:{last:sync.last,at:sync.at||{}},
-   history:history.map(({d,date,kind,right,total,items,sid,papers})=>({d,date,kind,right,total,sid,papers,
+   history:history.map(({d,date,kind,right,total,items,sid,papers,spent})=>({d,date,kind,right,total,sid,papers,spent,
     items:items.map(({q,a})=>({q:{...q,hints:q.hints?.[a.value]?{[a.value]:q.hints[a.value]}:undefined},
        a:{value:a.value,correct:a.correct,feedback:a.feedback,score:a.score}}))}))}
  }

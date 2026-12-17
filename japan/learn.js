@@ -14,7 +14,7 @@ function readPage(){
  <div class="cols"><section id="reader" class="panel reader">${reader(l)}</section>
  <div class="stack">${panel(l.kana?'發音筆記':`<span lang="ja">${htm(l.title)}</span>`,`<div class="eyebrow">${l.stage}${l.kana?'':` · 第 ${l.no} 課`}</div>
  ${!l.kana?`<h3>${l.goal}</h3>`:''}<p>${l.tip}</p><div class="notice">${l.kana?'先聽三遍，每次跟讀一遍。按箭頭換字，練完後遮住羅馬字，再試一次。':l.action}</div>
- ${studyRefs.lessonDetail(l,day)}`,'BookOpenText')}
+ ${studyRefs.lessonDetail(l,day)}${l.kana?"":journal.link()}`,'BookOpenText')}
  ${l.kana?panel("練習順序",`<p>先說出讀音，再跟著示範寫平假名和片假名。覺得相像的字，可以到五十音表單獨慢練。</p>${btn('下一步，練習手寫','finishRead()','btn','','ArrowRight')}`,'PencilLine'):
  panel("今日詞語",l.pairs.map(p=>`<div class="vocab"><b lang="ja">${htm(p[0])}<small>${htm(p[2])}</small></b><span>${htm(p[1])}</span>${voice(readVoice(p))}</div>`).join('')+
  `<details><summary>本課全部 ${l.full.length} 組詞語</summary>${l.full.map(p=>`<div class="vocab"><b lang="ja">${htm(p[0])}<small>${htm(p[2])}</small></b><span>${htm(p[1])}</span>${voice(readVoice(p))}</div>`).join('')}</details>`,'Headphones')}

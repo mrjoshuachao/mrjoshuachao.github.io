@@ -101,6 +101,7 @@ function quizExplanation(q,s){
  return htm(s).replace(/^「([^」]+)」（([^）]+)）在本課/,'<span lang="ja">「$1」（$2）</span>在本課')
 }
 function quizPage(){
+ if(quiz.clock)return n5Mock.view()
  let {i,questions:qs,kind,answers}=quiz,q=qs[i],ink=q.type==='ink',a=answers[i]
  return `<div class="quizwrap">
  <div class="row split pre">${btn("離開測驗","goto('home')","link","ArrowLeft")}<span>${unitTag(quiz.day)} · ${exams.name(quiz)}</span></div>
@@ -110,13 +111,14 @@ function quizPage(){
  ${progress(i+1,qs.length)}
  ${q.instructions?`<p class="ex-instruction">${htm(q.instructions)}</p>`:""}
  ${q.extra?`<p class="notice"${q.type==='read'?' lang="ja"':''}>${htm(q.extra)}</p>`:''}
- <h2>${quizPrompt(q)}</h2>
+ ${n5Mock.picture(q)}<h2>${quizPrompt(q)}</h2>
  ${q.sound?`<div class="center">${q.code?btn(q.heard?'重聽練習':'播放聽解','exams.play(this)','outline','Volume2'):voice(quizSound(q),'播放發音','outline')}</div>`:''}
  ${ink?`<div class="center">${inkBoard(false)}</div>`:`<div class="answerlist ${exams.oral(q)?"ex-oral":""}">${q.options.map((o,j)=>btn(`${q.type==='past'?'':'<span>'+(q.code?j+1:'ABCD'[j])+'</span>'}${exams.oral(q)?'番':htm(o)}`,`selectAnswer(${j})`,a?.value===o?'answer chosen':'answer','','',quizAnswerLang(q))).join('')}</div>`}
  ${q.type==='past'&&kind!=='past'?btn('無法開啟原題，留到下次複習','originals.defer()','link'):''}
  <div class="row split qnav">${i?btn('上一題','backQ()','link','ChevronLeft'):'<span></span>'}${btn(i===qs.length-1?'交卷批改':'下一題','nextQ()','btn','','ArrowRight','id="next"')}</div></section></div>`
 }
 function mountQuestion(){
+ if(quiz.clock)return n5Mock.mount()
  let i=quiz.i,q=quiz.questions[i]
  if(q.type==='ink'){
   setInk(q.answer,false,()=>{quiz.answers[i]=null})
@@ -124,6 +126,7 @@ function mountQuestion(){
  }
 }
 function selectAnswer(j){
+ if(quiz.clock)return n5Mock.choose(j)
  let i=quiz.i,q=quiz.questions[i],v=q.options[j]
  quiz.answers[i]={value:v,correct:v===q.answer}
  deviceStudy.saveDraft()
@@ -134,8 +137,9 @@ function captureInk(){
   const g=board.grade();quiz.answers[quiz.i]={value:g.pass?'筆跡相符':'筆跡需修正',correct:g.pass,feedback:g.reason,score:g.score,img:board.snapshot(128),strokes:board.getStrokes()}
  }
 }
-function backQ(){captureInk();quiz.i--;goto('quiz')}
+function backQ(){if(quiz.clock)return n5Mock.move(quiz.i-1);captureInk();quiz.i--;goto('quiz')}
 function nextQ(){
+ if(quiz.clock)return n5Mock.move(quiz.i+1)
  captureInk()
  if(!quiz.answers[quiz.i]){msg(board?'請先在方格裡寫字。':'請先選一個答案。');return}
  if(++quiz.i<quiz.questions.length)goto('quiz')
@@ -158,7 +162,7 @@ function finishPaper(){
  const papers=quiz.papers
  if(papers)exams.record(d,papers,items)
  else if(kind==='daily')mark(d,'quiz',{right,total})
- db.history.unshift({d,date:today,kind,papers,right,total,items,sid:window.studySync?.stamp()})
+ db.history.unshift({d,date:today,kind,papers,right,total,items,spent:quiz.clock?.spent,sid:window.studySync?.stamp()})
  db.history=db.history.slice(0,35)
  save();deviceStudy.clear();quiz=null;viewId=0;goto('result')
 }
@@ -166,7 +170,7 @@ function correction(q,a){
  let c=a.correct,ink=q.type==='ink'
  const wrongHint=!c&&q.hints?.[a.value]?q.hints[a.value]:''
  const lang=quizAnswerLang(q)
- return `${q.instructions?`<p class="ex-instruction">${htm(q.instructions)}</p>`:""}${exams.transcript(q)}${q.extra?`<p${q.type==='read'?' lang="ja"':''}>${htm(q.extra)}</p>`:''}
+ return `${q.instructions?`<p class="ex-instruction">${htm(q.instructions)}</p>`:""}${n5Mock.picture(q)}${exams.transcript(q)}${q.extra?`<p${q.type==='read'?' lang="ja"':''}>${htm(q.extra)}</p>`:''}
  <div class="row compare">${ink?`<div class="center">${/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(a.img)?`<img width="98" height="98" alt="作答筆跡" src="${a.img}"><small>你的筆跡</small>`:'<small>原裝置保留筆跡</small>'}</div><div class="center"><div class="diagram">${KanaPad.diagram(q.answer)}</div><small>範本 <span lang="ja">${htm(q.answer)}</span></small></div>`:
  `<span class="${c?'green':'orange'}">你的答案　<b${lang}>${htm(a.value)}</b></span>${c?'':`<span>正解　<b${lang}>${htm(q.answer)}</b></span>`}`}
  ${q.sound?voice(quizSound(q)):''}</div>
@@ -175,6 +179,7 @@ function correction(q,a){
 function showResult(i){viewId=i;goto('result')}
 function resultPage(){
  let r=db.history[viewId],n=r.total-r.right
+ if(n5Report.isFull(r))return n5Report.view(r)
  return `<div class="quizwrap stack"><div class="row split pre">${btn('回到課程',`jump(${r.d})`,'link','ArrowLeft')}<span>${unitTag(r.d)} · ${r.date}</span></div>
  <section class="panel resulttop"><small>${exams.name(r)}</small><h1>${r.right} <i>/ ${r.total} 題答對${(r.papers||r.items[0]?.q.officialCode)?"（含加練）":""}</i></h1>${exams.report(r)}
  <p>${n?'下方每題都有訂正。新錯題隔天起再考，答對後隔 3 天、7 天追蹤。':'這次全部答對了！回到讀書計畫，看看下一個學習目標。'}</p>
