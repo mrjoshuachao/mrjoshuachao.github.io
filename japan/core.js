@@ -16,9 +16,22 @@ const fox=`<svg viewBox="0 0 48 48" width="39" height="39" aria-hidden="true">
  <path d="m21 36 3-2 3 2" stroke="#ac3928" stroke-width="1.1" fill="none"/>
 </svg>`
 const navs=[['home','House','今日學習'],['plan','CalendarDays','讀書計畫'],['kana','Kana','五十音表'],['review','BookMarked','錯題本'],['guide','Torii','留學指南']]
+const siteReading='ひがしかわびより'
+const siteName=`<span class="siteName"><b>東川日和</b><small lang="ja">${siteReading}</small></span>`
+function showNameStory(){
+ lightbox(siteName,`<article class="nameStory">
+  <figure><img src="./scene-higashikawa.webp" alt="東川町山下的金色稻田"><figcaption>北海道・東川町</figcaption></figure>
+  <div class="row split"><h3>名字的由來</h3>
+   ${btn('聽名字發音','speak(siteReading,this)','link small','Volume2')}</div>
+  <p><strong>東川</strong>（<span lang="ja">ひがしかわ</span>）取自北海道的東川町。第一課學的「<span lang="ja">おはようございます</span>」，也許有一天，就能在東川的上學路上說給鄰居聽。</p>
+  <p><strong>日和</strong>單獨念作「<span lang="ja">ひより</span>」，有好天氣的意思。接在其他詞後面時，常念作「<span lang="ja">びより</span>」。像「<ruby lang="ja">散歩日和<rt>さんぽびより</rt></ruby>」，就是適合散步的好天氣。</p>
+  <p>這本手帳取名「東川日和」，是想把一份祝福送給準備去東川留學的你。</p>
+  <blockquote>每一天，都是向東川町的夢想<wbr>前進的好日子。</blockquote>
+ </article>`)
+}
 function header(){
  clearTimeout(timer); $("#toast").classList.remove("show");let on=isKanaDay(day)?'kana':['lesson','write','result','quiz'].includes(page)?'home':page
- return `<header><div class="bound top"><button class="brand" onclick="todayGo()">${brand}<b>東川日和</b></button>
+ return `<header><div class="bound top"><button type="button" class="brand" aria-haspopup="dialog" aria-controls="modal" title="東川日和的名字由來" onclick="showNameStory()">${brand}${siteName}</button>
  <nav>${navs.map(([k,ic,t],i)=>btn(`<span>${t}<small lang="ja" aria-hidden="true">${['今日の学び','学習計画','かな練習','復習帳','留学案内'][i]}</small></span>`, k==='home'?'todayGo()':k==='plan'?'planAt(day)':`goto('${k}')`,on===k?'active':'',ic)).join('')}</nav>
  <div class="row options">${studySync.badge()}${ib("Bell","考試與報名提醒","showNotices()",`ib bell ${db.seen?'':'dot'}`)}<span></span><button class="user" onclick="settings()" title="學習設定與備份" aria-label="學習設定與備份">${fox}${icon('ChevronDown',15)}</button></div></div></header>`
 }
@@ -51,7 +64,7 @@ function goto(p,keep=false){
  if(p==="quiz")mountQuestion()
  if(!keep||['lesson','quiz','write'].includes(p))deviceStudy.saveDraft()
 }
-function lightbox(title,body){halt();document.body.append($('#toast'));modal.innerHTML=`<div class="dialogContent"><div class="row split"><h2>${title}</h2>${ib("X","關閉","closeBox()")}</div>${body}</div>`;markJapanese(modal);if(!modal.open)modal.showModal();modal.scrollTop=0}
+function lightbox(title,body){halt();document.body.append($('#toast'));modal.innerHTML=`<div class="dialogContent"><div class="row split"><h2 id="dialogTitle">${title}</h2>${ib("X","關閉","closeBox()")}</div>${body}</div>`;markJapanese(modal);if(!modal.open)modal.showModal();modal.scrollTop=0}
 function closeBox(){modal.close();halt()}
 modal.addEventListener('click',e=>{if(e.target===modal)closeBox()})
 modal.addEventListener('close',()=>{if(modal.open||n5Mock.active())return;document.body.append($('#toast'));if(page==='kana'&&board){board.destroy();board=null;deviceStudy.saveDraft()}halt()})

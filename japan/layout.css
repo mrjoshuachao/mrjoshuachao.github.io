@@ -243,7 +243,7 @@ footer.bound .link{min-height:44px}
  .top nav button{font-size:13px}
  .top nav .ico,.top .brand>svg,.top .options>span,.top .user svg+svg,.options .syncBadge span{display:none}
  .top .options{gap:2px}.top .options .syncBadge{padding:0;width:42px}
- .top nav .active:after{top:auto;bottom:0}
+ .top nav button.active::after{top:auto;bottom:0}
  .lesson .cols,.write .cols{grid-template-columns:repeat(2,minmax(0,1fr))}
  .write .panel,.lesson .panel{padding:12px}
  .write .board,.quiz .board{width:min(100%,clamp(245px,72dvh,315px))}
@@ -253,12 +253,14 @@ footer.bound .link{min-height:44px}
  .write .tools{gap:4px}
  .write .tools .small{font-size:13px;padding-inline:5px}
 }
-@media(max-height:530px) and (max-width:675px) and (orientation:landscape){
- .top .brand{display:none}
- .top nav{flex:1;justify-content:space-around}
- .top nav button{font-size:12px}
- .top nav .ico{display:none}
+@media(max-height:540px) and (max-width:675px) and (orientation:landscape){
  :root{--dock:0px}
+ .top nav{flex:1;justify-content:space-around;gap:4px}
+ .top nav button{font-size:12px}
+}
+@media(max-height:540px) and (max-width:535px) and (orientation:landscape){
+ .top{height:auto;flex-wrap:wrap;padding-top:3px}
+ .top nav{order:3;flex-basis:100%;height:42px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
@@ -267,3 +269,34 @@ footer.bound .link{min-height:44px}
 .kanaShortcut small{font-size:13px;color:var(--faint)}
 @media(min-width:751px) and (max-width:940px){.hero .heroCopy p{max-width:19.8em;text-wrap:pretty}}
 @media(max-width:590px){.home .speechbar{margin-top:7px}.voiceSample .btn,.voiceSample .outline{min-height:44px}.home .hero{background-size:auto 66%}}
+
+/* Keep the name and its reading together, including in iPad split view. */
+.top .brand{min-height:44px}
+.siteName{display:inline-grid;justify-items:center;white-space:nowrap;gap:4px}
+.siteName b{line-height:1.12;letter-spacing:.085em}
+.siteName small{font-size:12px;line-height:1.15;letter-spacing:.08em;color:var(--tea);font-weight:500}
+.brand:is(:hover,:focus-visible) .siteName small{color:var(--vermilion)}
+.dialogContent .siteName b{font-size:25px;font-weight:800}
+.dialogContent .siteName small{font-size:13px}
+.nameStory figure{margin:0;position:relative}
+.nameStory img{display:block;width:100%;aspect-ratio:3.3;object-fit:cover;object-position:50% 61%;border:1px solid var(--rule);outline:3px solid #fff1d8a6;outline-offset:-4px;border-radius:3px}
+.nameStory figcaption{position:absolute;right:10px;bottom:10px;padding:3px 8px;font:700 12px/1.6 var(--tw);letter-spacing:.06em;background:#fff0dbe8;border:1px solid #996f43aa;border-radius:3px}
+.nameStory .row{margin-top:10px;gap:6px}
+.nameStory h3{font-size:19px}
+.nameStory .link{min-height:44px;padding:6px 2px 6px 6px}
+.nameStory p{margin:7px 0 12px;line-height:1.85;text-wrap:pretty}
+.nameStory strong,.nameStory ruby{color:var(--vermilion);font-weight:700}
+.nameStory rt{font-size:.67em;letter-spacing:.04em}
+.nameStory blockquote{margin:18px 0 0;padding:15px 13px;border-block:3px double var(--rule);background:var(--tile);color:var(--tea);text-align:center;word-break:keep-all;font:700 17px/1.75 var(--tw)}
+@media(max-width:940px), (max-height:540px){
+ .top .siteName small{font-size:11px;letter-spacing:.035em}
+}
+@media(max-width:540px){
+ .nameStory p{font-size:15px;line-height:1.8}
+ .nameStory img{aspect-ratio:2.65}
+ .nameStory blockquote{font-size:16px;margin-top:14px;padding:12px 8px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .top .siteName small{font-size:10px}
+ .nameStory img{aspect-ratio:5}
+}
