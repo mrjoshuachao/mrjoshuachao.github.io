@@ -30,12 +30,29 @@ const deviceStudy=(()=>{
    if(valid(d))return d
   }catch{}
  }
+ // Keep JSON serialization and synchronous storage off the pen event path.
+ let waitingFor=null,inkTimer
+ function flushInk(){
+  if(!waitingFor)return
+  if(waitingFor!==board){waitingFor=null;return}
+  if(board.writing()&&!document.hidden){queueInk(board);return}
+  saveDraft()
+ }
+ function queueInk(pad){
+  waitingFor=pad
+  clearTimeout(inkTimer)
+  inkTimer=setTimeout(flushInk,320)
+ }
+ window.addEventListener('pagehide',flushInk)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)flushInk()})
  function clear(force=false){
+  waitingFor=null;clearTimeout(inkTimer)
   // A second tab may already have started a newer task.
   try{if(force||owned&&localStorage.getItem(key)===owned)localStorage.removeItem(key)}catch{}
   owned=null
  }
  function saveDraft(){
+  waitingFor=null;clearTimeout(inkTimer)
   if(invalidStored||restoring)return
   const d={plan:db.curriculum,page,day}
   if(page==='lesson')d.flash=flash
@@ -95,5 +112,5 @@ const deviceStudy=(()=>{
    <p>免登入。用同一個瀏覽器再開啟，就能接續詞卡、手寫和未交卷的測驗。草稿只留在本機。</p>
    <small>同一瀏覽器設定檔會共用紀錄。換瀏覽器、使用私密瀏覽或清除網站資料，可能無法接續。多人共用裝置時請分開使用瀏覽器設定檔。</small></div>`
  }
- return {resume,saveDraft,clear,hint,info,hasExam:()=>!!read()?.quiz?.clock}
+ return {resume,saveDraft,queueInk,clear,hint,info,hasExam:()=>!!read()?.quiz?.clock}
 })()

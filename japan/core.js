@@ -66,7 +66,12 @@ function goto(p,keep=false){
 }
 function lightbox(title,body){halt();document.body.append($('#toast'));modal.innerHTML=`<div class="dialogContent"><div class="row split"><h2 id="dialogTitle">${title}</h2>${ib("X","關閉","closeBox()")}</div>${body}</div>`;markJapanese(modal);if(!modal.open)modal.showModal();modal.scrollTop=0}
 function closeBox(){modal.close();halt()}
-modal.addEventListener('click',e=>{if(e.target===modal)closeBox()})
+modal.addEventListener('click',e=>{
+ if(e.target!==modal)return
+ // A resting hand can extend onto the dialog backdrop. Keep the paper open.
+ if(db.penOnly&&modal.querySelector('.wp-book,.kana-ink')&&e.pointerType!=='mouse')return
+ closeBox()
+})
 modal.addEventListener('close',()=>{if(modal.open||n5Mock.active())return;document.body.append($('#toast'));if(page==='kana'&&board){board.destroy();board=null;deviceStudy.saveDraft()}halt()})
 function titlebar(){
  if(isKanaDay(day))return `<div class="row split pre">${btn('五十音專區',"goto('kana')","link","ArrowLeft")}<span>第 ${kanaUnit(day)} 組 · ${rows[kanaUnit(day)-1][2]}</span></div>`

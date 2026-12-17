@@ -50,7 +50,7 @@ function validateProgress(o){
   assert(Object.values(o.errors).every(e=>validQuestion(e.q)&&date(e.due)&&Number.isInteger(e.round)&&e.round>=0&&e.round<3&&Number.isInteger(e.times)))
   assert(Object.values(o.progress).every(v=>isRecord(v)&&(!v.trained||Array.isArray(v.trained))&&(!v.exams||isRecord(v.exams)&&Object.entries(v.exams).every(([k,x])=>exams.keys.slice(1).includes(k)&&dayNum(x.from)&&Number.isInteger(x.right)&&Number.isInteger(x.total)&&x.right>=0&&x.total>=x.right))))
   assert(Object.values(o.notes).every(s=>typeof s==='string')&&Array.isArray(o.history)&&o.history.length<=35&&o.history.every(r=>exams.valid(r)&&date(r.date)&&dayNum(r.d)&&Number.isInteger(r.right)&&Number.isInteger(r.total)&&r.items.every(({q,a})=>validQuestion(q)&&typeof a.correct==='boolean')))
-  return {curriculum:2,sync:studySync.metadata(o.sync),start:o.start,term:o.term,rate:o.rate,progress:o.progress,errors:o.errors,boxes:o.boxes,notes:o.notes,history:o.history,master:o.master||{},seen:!!o.seen,penOnly:o.penOnly===true}
+  return {curriculum:2,sync:studySync.metadata(o.sync),start:o.start,term:o.term,rate:o.rate,progress:o.progress,errors:o.errors,boxes:o.boxes,notes:o.notes,history:o.history,master:o.master||{},seen:!!o.seen,penOnly:o.penOnly===true||(!o.penModeChosen&&defaultPenOnly),penModeChosen:o.penModeChosen===true}
 }
 async function importDb(file){
  if(!file)return
@@ -71,7 +71,8 @@ function credits(){lightbox("教材與授權",`<h3>學習內容</h3><p>參考日
 function ipadHelp(){lightbox('用 iPad 與 Apple Pencil 練習',`<ol>
 <li>用 iPad 的 Safari 開啟本站。點「分享」再選「加入主畫面」，之後可從圖示直接開始學習。</li>
 <li>打開「手寫練習」或測驗的手寫題，把筆尖落在方格內。點眼睛可切換範本，按「看筆順」可以重播示範。</li>
-<li>如果手掌碰到畫面會留下筆跡，勾選「僅限手寫筆」。若沒有偵測到筆，確認 Apple Pencil 已配對並有電，也可以先取消勾選測試手指書寫。</li>
+<li>iPad 預設開啟「僅限手寫筆」。整句練習簿、單字和測驗都會忽略手掌及手指，並記住這台裝置的選擇。要用手指寫字，請取消勾選。</li>
+<li>整句練習簿可以按「加大格子」，沿左側數字欄滑動換行。範字會逐遍減少，最後三遍完全默寫。</li>
 <li>需要捲動網頁時，請從方格外側滑動。交卷後可以在錯題本的「測驗紀錄」看到筆跡與訂正。</li></ol>
  ${deviceStudy.info()}<p class="notice">若想在不同裝置接續學習，請用 Safari 或主畫面圖示開啟網站，在常用的入口點「雲端同步」，與 Mac 登入同一個 Puter 帳號。交卷後等到顯示「已同步」，就可以換裝置。面試筆記與筆跡圖片保留在原本的瀏覽器。</p>
  ${btn('雲端同步','studySync.open()','btn','RefreshCw')}`)}

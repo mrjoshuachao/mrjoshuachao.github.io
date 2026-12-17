@@ -36,7 +36,7 @@ function readPage(){
 }
 function finishRead(){mark(day,"read");goto("write")}
 function inkBoard(learning){
- return `<div class="board" id="pad"></div><div class="row tools">${ib('Undo2','復原上一筆','board.undo()')}${btn("清除","board.clear()","outline small","Eraser")}${learning?`${btn("看筆順","board.play()","outline small","Play")}${ib(guideOn?"EyeOff":"Eye",guideOn?"隱藏描紅":"顯示描紅","toggleGuide()","ib guideToggle")}`:''}</div><label class="penPref"><input id="penOnly" type="checkbox" onchange="setPenOnly(this.checked)" ${db.penOnly?'checked':''}>僅限手寫筆</label><div id="inknote" aria-live="polite"></div>`
+ return `<label class="penPref"><input id="penOnly" type="checkbox" onchange="setPenOnly(this.checked)" ${db.penOnly?'checked':''}>僅限手寫筆<span>防手掌誤觸</span></label><div class="board" id="pad"></div><div class="row tools">${ib('Undo2','復原上一筆','board.undo()')}${btn("清除","board.clear()","outline small","Eraser")}${learning?`${btn("看筆順","board.play()","outline small","Play")}${ib(guideOn?"EyeOff":"Eye",guideOn?"隱藏描紅":"顯示描紅","toggleGuide()","ib guideToggle")}`:''}</div><div id="inknote" aria-live="polite"></div>`
 }
 function toggleGuide(){guideOn=!guideOn;board.setGuide(guideOn);let b=$('.guideToggle');b.title=guideOn?'隱藏描紅':'顯示描紅';b.setAttribute('aria-label',b.title);b.innerHTML=icon(guideOn?'EyeOff':'Eye');deviceStudy.saveDraft()}
 function inkHint(n){
@@ -44,13 +44,17 @@ function inkHint(n){
 }
 function setPenOnly(on){
  db.penOnly=on
- board.setPenOnly(on)
- $('#inknote').textContent=inkHint(board.count())
+ db.penModeChosen=true
+ if(board){
+  board.setPenOnly(on)
+  $('#penOnly').checked=on
+  $('#inknote').textContent=inkHint(board.count())
+ }
  save()
 }
 function setInk(c,learn,fn){
  board?.destroy()
- board=KanaPad($('#pad'),{target:c,guide:learn&&guideOn,penOnly:!!db.penOnly,onChange:b=>{$('#inknote').textContent=inkHint(b.count());if(fn)fn(b);deviceStudy.saveDraft()}})
+ board=KanaPad($('#pad'),{target:c,guide:learn&&guideOn,penOnly:!!db.penOnly,onChange:b=>{$('#inknote').textContent=inkHint(b.count());if(fn)fn(b);deviceStudy.queueInk(b)}})
  $('#inknote').textContent=inkHint(0)
 }
 function checkInk(){
@@ -62,7 +66,7 @@ function learnChar(i){studyChar=+i;goto('write',true)}
 function writePage(){
  let l=lesson(),chars=l.chars,c=chars[studyChar],trained=status(day).trained||[],p=kanaData(c)
  return titlebar()+`<div class="stack"><div class="row split"><h1>手寫練習</h1><span class="muted">約 10 分鐘</span></div>
- ${l.kana?'':panel('整詞連寫',`<p>選一組詞語，一次寫完整句。每組有十遍練習空間，前七遍範字逐漸變淡，最後三遍靠自己默寫。寫完一行就能進入測驗，也可以往下練單字筆順。</p>
+ ${l.kana?'':panel('整詞連寫',`<p>選一組詞語，一次寫完整句。每組有十遍練習空間，範字會一遍比一遍少，短詞會提早留白。最後三遍完全默寫。寫完一行就能進入測驗，也可以往下練單字筆順。</p>
  <div class="row chips">${l.pairs.map((w,i)=>btn(`<span lang="ja">${htm(w[0])}</span>`,`wordPad.open(${i})`,'chip','PencilLine')).join('')}</div>`,'NotebookPen')}
  <div class="cols"><section class="panel center"><div class="row split"><h2 lang="ja">${c}　${p?.r||''}</h2><span class="muted">共 ${KanaPad.strokeCount(c)} 筆</span></div>${inkBoard(true)}
  <div class="row center buttons">${btn('檢查筆跡','checkInk()','outline')}${btn('寫好了，下一字','writeNext()','btn','','ArrowRight')}</div></section>

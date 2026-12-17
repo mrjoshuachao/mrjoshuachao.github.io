@@ -3,7 +3,9 @@ const n2=n=>String(n).padStart(2,'0'),range=n=>Array.from({length:n},(_,i)=>i),u
 const iso=d=>`${d.getFullYear()}-${n2(d.getMonth()+1)}-${n2(d.getDate())}`,asDate=d=>new Date(d+"T12:00:00"),addDay=(d,n)=>{let t=asDate(d);t.setDate(t.getDate()+n);return iso(t)},diff=(a,b)=>Math.round((asDate(a)-asDate(b))/86400000),md=d=>`${+d.slice(5,7)}/${+d.slice(8)}`,dow=d=>"日一二三四五六"[asDate(d).getDay()];
 let today=iso(new Date())
 const storeKey="higashikawa-studies-v1", app=$("#app"), modal=$("#modal")
-let db={curriculum:2,start:'2026-12-17',term:10,progress:{},errors:{},history:[],boxes:{},notes:{},rate:1,calendar:{},seen:false},failed=false
+// iPadOS can request desktop sites with a Mac user agent.
+const defaultPenOnly=/iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.platform||navigator.userAgent)&&navigator.maxTouchPoints>1)
+let db={penOnly:defaultPenOnly,curriculum:2,start:'2026-12-17',term:10,progress:{},errors:{},history:[],boxes:{},notes:{},rate:1,calendar:{},seen:false},failed=false
 // Do not overwrite an unreadable backup, even if the user keeps studying.
 let invalidStored=false
 function loadProgress(){

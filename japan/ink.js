@@ -162,12 +162,105 @@
     if (score<81) reason=prefix+'的筆順與輪廓大致吻合。再留意第 '+(m.i+1)+' 筆，從格子'+location(ref.paths[m.i].pts[0])+'起筆。';
     return {score,pass:true,reason};
   }
-  // Remember the most recent Pencil contact when a quiz replaces one pad with the next.
+  // Both handwriting surfaces use one pointer owner. A touch can be primary at
+  // the same time as a Pencil, and can arrive or be cancelled before the pen.
   let lastPen=-Infinity;
+  function listen(canvas, {onlyPen,begin,sample,finish}) {
+    let owner=null, type='', bounds, fallback=false;
+    const prevent=e=>{if(e.cancelable!==false)e.preventDefault();};
+    const mine=e=>owner!==null&&e.pointerId===owner&&(!e.pointerType||type===e.pointerType);
+    const outsideEvents=['pointermove','pointerup','pointercancel'];
+    function outside(e) {
+      if(e.target===canvas||!mine(e))return;
+      if(e.type==='pointermove')move(e);
+      else up(e);
+    }
+    function followOutside(e) {
+      if(!mine(e)||fallback)return;
+      fallback=true;
+      for(const name of outsideEvents)root.addEventListener?.(name,outside,{passive:false});
+    }
+    function stop(commit) {
+      if(owner===null)return;
+      const id=owner,kind=type;
+      owner=null;type='';
+      if(kind==='pen')lastPen=performance.now();
+      if(fallback)for(const name of outsideEvents)root.removeEventListener?.(name,outside);
+      fallback=false;
+      try{if(canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id);}catch{}
+      finish(commit,kind);
+    }
+    const cancel=()=>stop(false);
+    function down(e) {
+      const pen=e.pointerType==='pen';
+      if(e.button!==0&&!(pen&&e.button===-1&&e.buttons===1))return;
+      prevent(e);
+      if(!pen&&onlyPen())return;
+      if(pen){
+        // Preempt even a small, single, already-moving palm contact.
+        lastPen=performance.now();
+        if(owner!==null)cancel();
+      }else if(e.pointerType==='touch'){
+        if(type==='touch'&&owner!==e.pointerId){cancel();return;}
+        if(performance.now()-lastPen<1050||e.isPrimary===false)return;
+        if(Math.min(e.width,e.height)>32&&Math.max(e.width,e.height)>52)return;
+      }
+      if(owner!==null)return;
+      // Touch gestures are disabled over the paper. No synchronous layout
+      // reads are needed in the hot path while the pencil moves.
+      bounds=canvas.getBoundingClientRect();
+      if(!bounds.width||!bounds.height||begin(e,bounds)===false)return;
+      type=e.pointerType;owner=e.pointerId;
+      try{canvas.setPointerCapture(owner);}catch{followOutside(e);}
+    }
+    function move(e) {
+      if(!mine(e))return;
+      prevent(e);
+      if(type==='pen'&&e.type==='pointermove'&&e.isTrusted&&e.buttons===0&&e.pressure===0)return;
+      if(e.type==='pointermove'){
+        let batch;
+        try{batch=e.getCoalescedEvents?.();}catch{}
+        if(batch)for(const pt of batch)sample(pt,bounds,type);
+      }
+      sample(e,bounds,type);
+    }
+    function up(e) {
+      if(!mine(e))return;
+      const commit=e.type==='pointerup';
+      if(commit)move(e);
+      stop(commit);
+    }
+    // Protect against a second contact starting a browser gesture or pressing
+    // an adjacent control mid-stroke. Leave normal page navigation untouched.
+    function shield(e) {
+      if(type!=='pen'&&!(e.target===canvas&&onlyPen()))return;
+      const touches=e.changedTouches;
+      if(touches?.length&&Array.from(touches).every(t=>t.touchType==='direct'))prevent(e);
+    }
+    function blockPalmClick(e) {
+      if(type==='pen'&&e.pointerType==='touch'){prevent(e);e.stopImmediatePropagation();}
+    }
+    const events=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up],
+      ['lostpointercapture',followOutside],['contextmenu',prevent],['selectstart',prevent],['dragstart',prevent],
+      ['gesturestart',prevent],['gesturechange',prevent],['gestureend',prevent]];
+    for(const [key,fn] of events)canvas.addEventListener(key,fn,{passive:false});
+    const doc=canvas.ownerDocument;
+    for(const name of ['touchstart','touchmove'])doc?.addEventListener(name,shield,{capture:true,passive:false});
+    doc?.addEventListener('click',blockPalmClick,true);
+    return {
+      cancel, commit:()=>stop(true), active:()=>owner!==null,
+      destroy(){
+        cancel();
+        for(const [key,fn] of events)canvas.removeEventListener(key,fn);
+        for(const name of ['touchstart','touchmove'])doc?.removeEventListener(name,shield,true);
+        doc?.removeEventListener('click',blockPalmClick,true);
+      }
+    };
+  }
   function makePad(container, options={}) {
     const {target, onChange} = options;
     const model=isKana(target)?template(target):null;
-    let tracing=options.guide!==false, lines=[], active=null, pending=null;
+    let tracing=options.guide!==false, lines=[], pending=null;
     let raf=0, stepIndex=0, disposed=false;
     let penOnly=options.penOnly===true, kind='', moved=false;
     const canvas=document.createElement('canvas');
@@ -180,7 +273,7 @@
     canvas.className='kana-ink';
     canvas.style.cssText=`display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:none;overscroll-behavior:contain;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:crosshair;background:${paperColor};box-shadow:0 0 0 1px ${ruleColor};border-radius:12px`;
     container.replaceChildren(canvas);
-    const ctx=canvas.getContext('2d');
+    const ctx=canvas.getContext('2d',{desynchronized:true});
     ctx.scale(8,8);
     ctx.lineJoin=ctx.lineCap='round';
     const sourcePaths=model&&typeof Path2D==='function'?data[target][0].map(d=>new Path2D(d)):null;
@@ -295,104 +388,46 @@
       const pressure=prev?lerp(prev[2],value,.34):value;
       return [clamp(x,0,square),clamp(y,0,square),pressure];
     };
-    const prevent=e=>{if(e.cancelable!==false) e.preventDefault();};
-    function outside(e) {
-      if(e.target===canvas || e.pointerId!==active) return;
-      if(e.type==='pointermove') move(e);
-      else up(e);
-    }
-    const outsideEvents=['pointermove','pointerup','pointercancel'];
-    function cancelActive() {
-      if(active===null) return;
-      const id=active;
-      if(kind==='pen') lastPen=performance.now();
-      active=null;
-      pending=null;
-      moved=false;
-      kind='';
-      for(const name of outsideEvents) root.removeEventListener?.(name,outside);
-      try{canvas.releasePointerCapture(id);}catch(e){}
-    }
-    function abortStroke() {
-      if(active===null) return;
-      cancelActive();
-      render();
-    }
-    function down(e) {
-      if(disposed || (e.button!==0 && !(e.pointerType==='pen' && e.button===-1 && e.buttons===1))) return;
-      prevent(e);
-      const now=performance.now();
-      if(penOnly && e.pointerType!=='pen') return;
-      if(e.pointerType==='pen') {
-        lastPen=now;
-        // A Pencil touchdown takes precedence over an uncommitted palm contact.
-        if(active!==null) abortStroke();
-      } else if(e.pointerType==='touch') {
-        if(kind==='touch' && active!==e.pointerId) {abortStroke();return;}
-        if(now-lastPen<1050 || e.isPrimary===false) return;
-        if(Math.min(e.width,e.height)>32 && Math.max(e.width,e.height)>52) return;
-      }
-      if(active!==null) return;
-      kind=e.pointerType;
-      const start=point(e,canvas.getBoundingClientRect());
-      if(!start) {kind='';return;}
-      stop();
-      active=e.pointerId;
-      moved=false;
-      pending=[start];
-      try{canvas.setPointerCapture(active);}catch(err){
-        // Some embedded WebKit views may decline explicit pointer capture.
-        for(const name of outsideEvents) root.addEventListener?.(name,outside,{passive:false});
-      }
-      render();
-    }
-    function move(e) {
-      if(e.pointerId!==active || !pending) return;
-      prevent(e);
-      if(kind==='pen') {
-        lastPen=performance.now();
-        if(e.type==='pointermove' && e.isTrusted && e.buttons===0 && e.pressure===0) return;
-      }
-      const bounds=canvas.getBoundingClientRect();
-      const minStep=clamp(.6*square/Math.max(1,bounds.width),.12,.36);
-      function record(sample) {
-        if(pending.length>=2400) return;
-        const prev=pending[pending.length-1], pt=point(sample,bounds,prev);
-        if(!pt || dist(pt,prev)<minStep) return;
-        if(!moved && dist(pt,pending[0])>=1.35) moved=true;
+    let minStep;
+    const input=listen(canvas,{
+      onlyPen:()=>penOnly,
+      begin(e,bounds){
+        kind=e.pointerType;
+        const start=point(e,bounds);
+        if(!start)return false;
+        if(raf){stop();render();}
+        minStep=clamp(.42*square/bounds.width,.08,.32);
+        moved=false;
+        pending=[start];
+        linePath(pending,penColor,widthOf(start));
+      },
+      sample(e,bounds){
+        if(pending.length>=2400)return;
+        const prev=pending[pending.length-1],pt=point(e,bounds,prev);
+        if(!pt||dist(pt,prev)<minStep)return;
+        if(!moved&&dist(pt,pending[0])>=1.35)moved=true;
         pending.push(pt);
         segment(pending,pending.length-1);
+      },
+      finish(complete,pointerType){
+        const stroke=pending;
+        pending=null;
+        if(!complete||(!moved&&pointerType!=='pen')||lines.length>=48){render();return;}
+        // All but the last half-segment is already visible on the canvas.
+        const n=stroke.length;
+        if(n>1)linePath([joint(stroke[n-2],stroke[n-1]),stroke[n-1]],penColor,widthOf(stroke[n-1]));
+        lines.push(stroke);
+        notify();
       }
-      // WebKit 18.2+ supplies coalesced samples on HTTPS. Keep the originating
-      // pointer's type and process the actual endpoint even if it is omitted.
-      let samples;
-      if(e.type==='pointermove') {
-        try {samples=e.getCoalescedEvents?.();}catch(err){}
-      }
-      if(samples) for(const sample of samples) record(sample);
-      record(e);
-    }
-    function up(e) {
-      if(e.pointerId!==active || !pending) return;
-      if(e.type==='pointerup') move(e);
-      // A tap, cancellation, interrupted gesture or lost capture is not a stroke.
-      const commit=e.type==='pointerup' && moved && lines.length<48;
-      if(commit) lines.push(pending);
-      cancelActive();
-      render();
-      if(commit) notify();
-    }
-    const events=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up],['lostpointercapture',up],
-      ['contextmenu',prevent],['selectstart',prevent],['dragstart',prevent],['gesturestart',prevent],['gesturechange',prevent],['gestureend',prevent]];
-    for(const [key,fn] of events) canvas.addEventListener(key,fn,{passive:false});
-    // Keep the page zoomable outside the handwriting square.
+    });
+    const abortStroke=input.cancel;
     const interruptions=['blur','pagehide','orientationchange'];
     for(const name of interruptions) root.addEventListener?.(name,abortStroke);
     document.addEventListener?.('visibilitychange',abortStroke);
     function notify() {if(typeof onChange==='function') onChange(api);}
     function replace(arr,silent=false) {
       stop();
-      cancelActive();
+      input.cancel();
       lines=arr;
       render();
       if(!silent) notify();
@@ -400,6 +435,7 @@
     const api={
       canvas,
       count:()=>lines.length,
+      writing:input.active,
       isPenOnly:()=>penOnly,
       setPenOnly(value) {
         if(!!value===penOnly) return;
@@ -432,8 +468,7 @@
       },
       destroy() {
         disposed=true;
-        stop();cancelActive();
-        for(const [key,fn] of events) canvas.removeEventListener(key,fn);
+        stop();input.destroy();
         for(const name of interruptions) root.removeEventListener?.(name,abortStroke);
         document.removeEventListener?.('visibilitychange',abortStroke);
         canvas.remove();
@@ -443,6 +478,7 @@
     render();
     return api;
   }
+  makePad.listen=listen;
   makePad.supports=isKana;
   makePad.strokeCount=ch=>isKana(ch)?data[ch][0].length:0;
   makePad.diagram=ch=>{
