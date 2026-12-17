@@ -1,0 +1,81 @@
+name: 東川日和每日更新
+
+on:
+  schedule:
+    # UTC, Taiwan time 04:30. At 06:17 retry only missing or incomplete results.
+    - cron: '30 20 * * *'
+    - cron: '17 22 * * *'
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/japan-daily.yml'
+      - '.github/japan/**'
+
+concurrency:
+  group: higashikawa-study-log
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  journal:
+    if: github.ref == 'refs/heads/master' && github.repository == 'mrjoshuachao/mrjoshuachao.github.io'
+    runs-on: ubuntu-latest
+    timeout-minutes: 27
+    env:
+      TZ: Asia/Taipei
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - name: 只讀取日誌、題目索引與更新程式
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: master
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/japan/
+            /japan/check-log.mjs
+            /japan/study-log.json
+            /japan/official.js
+            /japan/papers.js
+            /japan/irodori.js
+
+      - name: 檢查既有日誌、練習和所有題號
+        run: |
+          node japan/check-log.mjs
+          python3 -m unittest discover -s .github/japan
+
+      - name: 搜尋日檢題庫、歷屆題集、心得與備考技巧
+        timeout-minutes: 6
+        env:
+          RETRY: ${{ github.event.schedule == '17 22 * * *' && '--retry' || '' }}
+        run: python3 .github/japan/daily.py $RETRY
+
+      - name: 驗證日期、來源和課程連結
+        run: |
+          node japan/check-log.mjs
+          git diff --check -- japan/study-log.json
+
+      - name: 只提交更新日誌
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- japan/study-log.json; then
+            echo '日誌已更新，核對線上版本。'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- japan/study-log.json
+          test "$(git diff --cached --name-only)" = japan/study-log.json
+          git commit -m "更新東川日和學習日誌 $(date +%F)"
+          # A competing push aborts safely. The next run reads the latest master.
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:master
+
+      - name: 發佈並核對 GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/japan/publish.sh

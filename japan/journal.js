@@ -34,10 +34,16 @@ window.journal=(()=>{
  const li=x=>`<li>${htm(x)}</li>`
  function article(i){
   const r=rows[i],p=r.practice
-  const official=typeof p.official==='string'&&/^n5:(2012|2018):[VGRL]\d:\d+$/.test(p.official)?originals.official(p.official):null
+  const official=typeof p.official==='string'?originals.official(p.official):null
+  const log=r.search
+  const details=Array.isArray(log?.checks)?`<details class="j-audit">
+   <summary>查詢明細 · ${log.checks.filter(c=>c.ok).length} / ${log.checks.length} 個來源可讀</summary>
+   <ul>${log.checks.map(c=>li(c.name+'　'+(c.ok?(c.count?'符合 '+c.count+' 筆':'沒有符合項目'):'本次無法核對'))).join('')}</ul>
+   ${/^\d+$/.test(log.run)?ext('https://github.com/mrjoshuachao/mrjoshuachao.github.io/actions/runs/'+log.run,'查看 GitHub Actions 執行紀錄'):''}
+  </details>`:''
   return `<article>
-    <div class="j-hero"><small>${htm(r.date)}　台灣時間 ${htm(r.checkedAt)} 查核</small><h3>${htm(r.title)}</h3><p>${htm(r.summary)}</p></div>
-    <h3>更新日誌</h3><ul>${r.changes.map(li).join('')}</ul>
+    <div class="j-hero"><small>${htm(r.date)}　台灣時間 ${htm(r.checkedAt)} ${log?'自動整理':'查核'}</small><h3>${htm(r.title)}</h3><p>${htm(r.summary)}</p></div>
+    <h3>更新日誌</h3><ul>${r.changes.map(li).join('')}</ul>${details}
     <div class="j-do"><h3>${icon('Clock3',17)} ${+p.minutes} 分鐘練習</h3>
     <ol>${p.steps.map(li).join('')}</ol>
     <div class="row">${p.day>0&&p.day<=maxDay()?btn('讀第 '+p.day+' 天課程',call('jump',p.day,'lesson'),'outline small','BookOpen'):''}
@@ -71,7 +77,7 @@ window.journal=(()=>{
    host.innerHTML=`<p>目前無法讀取更新日誌，請確認網路連線。</p>${btn('重新載入','journal.open()','outline')}`
    return
   }
-  host.innerHTML=`<small>每日 04:30（台灣時間）排程查核　·　共 ${rows.length} 篇${stale?'　·　暫時顯示上次內容':''}</small>
+  host.innerHTML=`<small>每日 04:30（台灣時間）由 GitHub Actions 排程搜尋　·　共 ${rows.length} 篇${stale?'　·　暫時顯示上次內容':''}</small>
    <div class="j-toolbar"><select id="jDate" aria-label="選擇更新日期" onchange="journal.select(+this.value)"></select><input type="search" aria-label="搜尋更新日誌" placeholder="搜尋日期、題型、心得" oninput="journal.search(this.value)"></div>
    <div id="jArticle"></div>`
   search('')
