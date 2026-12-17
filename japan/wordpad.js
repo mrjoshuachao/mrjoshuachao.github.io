@@ -241,10 +241,13 @@ window.wordPad=(function wordPadModule(){
         if(review||row<current)return false
         previous=null
         if(row!==current){
+          // Only the active attempt has ink. Clear its rows and rounded
+          // stroke caps before drawing the new point, even on a wrapped word.
+          const height=rows*size
+          ctx.clearRect(0,current*height-4,cols*size,height+8)
           previous=current
           current=row
           showAttempt()
-          ctx.clearRect(0,0,cols*size,rows*copies*size)
         }
         clearTimeout(timer)
         stroke=[]

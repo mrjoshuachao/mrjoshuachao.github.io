@@ -48,8 +48,7 @@
  background:linear-gradient(90deg,transparent calc(50% - .5px),#aa633924 50%,transparent calc(50% + .5px)),
  linear-gradient(transparent calc(50% - .5px),#aa633924 50%,transparent calc(50% + .5px))
 }
-.wp-guides.wp-hide span{color:transparent}
-.wp-review .wp-guides span{color:#76452783}
+.wp-book:not(.wp-review) .wp-guides.wp-hide span{visibility:hidden}
 .wp-guides .wp-past span,.wp-guides .wp-future span{visibility:hidden}
 .wp-guides>div.wp-past{
  position:relative;background:#efe0cb var(--waves);isolation:isolate;
