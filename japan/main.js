@@ -38,7 +38,7 @@ function upgradePlan(o){
   errors:Object.fromEntries(Object.entries(o.errors).map(([,e])=>[qfix(e.q).id,{...e,q:qfix(e.q)}])),
   history:o.history.map(r=>({...r,d:remap(r.d),items:r.items.map(i=>({...i,q:qfix(i.q)}))}))}
 }
-const validQuestion=q=>q&&Number.isInteger(q.day)&&q.day>0&&q.day<1100&&typeof q.type==='string'&&Object.hasOwn(labelType,q.type)&&(q.sound==null||typeof q.sound==='string')&&typeof q.prompt==='string'&&typeof q.answer==='string'&&(q.type==='ink'?KanaPad.supports(q.answer):Array.isArray(q.options)&&q.options.every(s=>typeof s==="string")&&q.options.includes(q.answer))&&typeof q.id==='string'&&!Object.hasOwn(Object.prototype,q.id)
+const validQuestion=q=>q&&(!q.tickets||Array.isArray(q.tickets)&&q.tickets.every(k=>exams.keys.includes(k)))&&(!q.code||typeof q.code==="string")&&Number.isInteger(q.day)&&q.day>0&&q.day<1100&&typeof q.type==='string'&&Object.hasOwn(labelType,q.type)&&(q.sound==null||typeof q.sound==='string')&&typeof q.prompt==='string'&&typeof q.answer==='string'&&(q.type==='ink'?KanaPad.supports(q.answer):Array.isArray(q.options)&&q.options.every(s=>typeof s==="string")&&q.options.includes(q.answer))&&typeof q.id==='string'&&!Object.hasOwn(Object.prototype,q.id)
 function validateProgress(o){
  o=upgradePlan(o)
   const date=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&iso(asDate(s))===s
@@ -48,8 +48,8 @@ function validateProgress(o){
   assert(isRecord(o)&&[10,4].includes(o.term)&&[.65,.85,1].includes(o.rate)&&date(o.start)&&o.start>='2026-01-01'&&o.start<`2028-${n2(o.term)}-01`)
   assert([o.errors,o.progress,o.notes,o.boxes,o.master||{}].every(isRecord))
   assert(Object.values(o.errors).every(e=>validQuestion(e.q)&&date(e.due)&&Number.isInteger(e.round)&&e.round>=0&&e.round<3&&Number.isInteger(e.times)))
-  assert(Object.values(o.progress).every(v=>isRecord(v)&&(!v.trained||Array.isArray(v.trained))))
-  assert(Object.values(o.notes).every(s=>typeof s==='string')&&Array.isArray(o.history)&&o.history.length<=35&&o.history.every(r=>date(r.date)&&dayNum(r.d)&&Number.isInteger(r.right)&&Number.isInteger(r.total)&&r.items.every(({q,a})=>validQuestion(q)&&typeof a.correct==='boolean')))
+  assert(Object.values(o.progress).every(v=>isRecord(v)&&(!v.trained||Array.isArray(v.trained))&&(!v.exams||isRecord(v.exams)&&Object.entries(v.exams).every(([k,x])=>exams.keys.slice(1).includes(k)&&dayNum(x.from)&&Number.isInteger(x.right)&&Number.isInteger(x.total)&&x.right>=0&&x.total>=x.right))))
+  assert(Object.values(o.notes).every(s=>typeof s==='string')&&Array.isArray(o.history)&&o.history.length<=35&&o.history.every(r=>exams.valid(r)&&date(r.date)&&dayNum(r.d)&&Number.isInteger(r.right)&&Number.isInteger(r.total)&&r.items.every(({q,a})=>validQuestion(q)&&typeof a.correct==='boolean')))
   return {curriculum:2,sync:studySync.metadata(o.sync),start:o.start,term:o.term,rate:o.rate,progress:o.progress,errors:o.errors,boxes:o.boxes,notes:o.notes,history:o.history,master:o.master||{},seen:!!o.seen,penOnly:o.penOnly===true}
 }
 async function importDb(file){
@@ -98,7 +98,7 @@ addEventListener('pageshow',refreshDate)
 refreshDate()
 if(location.hash||!deviceStudy.resume())goto('home')
 studySync.start()
-const shortLinks={'#views':()=>views.open(),'#voice':()=>readingVoice.open(),'#kana':()=>goto('kana'),'#calendar':()=>planAt(day),'#sync':()=>studySync.open(),'#papers':()=>openPaperIndex()}
+const shortLinks={'#exams':()=>exams.open(day),'#views':()=>views.open(),'#voice':()=>readingVoice.open(),'#kana':()=>goto('kana'),'#calendar':()=>planAt(day),'#sync':()=>studySync.open(),'#papers':()=>openPaperIndex()}
 function sharedView(){
  const open=shortLinks[location.hash]
  if(typeof open==='function'){

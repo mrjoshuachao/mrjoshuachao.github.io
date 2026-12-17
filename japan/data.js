@@ -32,7 +32,7 @@ const isKanaDay=d=>d>=1051&&d<=1065
 const kanaUnit=d=>d-1050
 const unitName=d=>isKanaDay(d)?'五十音 · 第 '+kanaUnit(d)+' 組':'第 '+d+' 天'
 const unitTag=d=>isKanaDay(d)?unitName(d):'DAY '+n2(d)
-const status=d=>db.progress[d]||{},steps=d=>['read','write','quiz'].filter(k=>status(d)[k]).length,done=d=>steps(d)===3
+const status=d=>db.progress[d]||{},steps=d=>['read','write'].filter(k=>status(d)[k]).length+Number(exams.complete(d)),done=d=>steps(d)===3
 let day=dayNow(),week=weekOf(day),page='home',script='h',board=null,flash=0,studyChar=0,modeK='h',guideOn=true,section="school",quiz=null,viewId=0,picked=0,logTab="due",nonce=0,lastPage='home'
 let lastKana=null
 let timer, audio=null,speakingToken=0,tts=null

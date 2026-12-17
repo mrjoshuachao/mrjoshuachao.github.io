@@ -68,11 +68,15 @@ const studyRefs=(()=>{
   [['V1','V2'],['V3','V4'],['G1','G2'],['R4','R5'],['R6'],['L4','L2'],['L1','G3']][l.step]:
   [['V3'],['L2'],['G1'],['L4'],['R4'],['V1'],['V4']][l.step]
  function questionKind(q){
+  if(q.code==='L3')return '情境表達（口述版）'
+  if(q.drill)return '聽辨暖身'
+  if(Object.hasOwn(types,q.code))return types[q.code][0]
   if(q.type==='sound')return isKanaDay(q.day)?'聽音辨字':'聽音辨義'
   if(q.id==='beat:14')return '音拍辨識'
   return labelType[q.type]
  }
  function origin(q){
+  if(Object.hasOwn(types,q.code))return "依 N5 題型自編"
   if(q.type==='ink')return '本站手寫練習'
   if(q.type==='listen')return '自編短文聽解'
   if(q.type==='read')return '自編閱讀短文'
@@ -80,7 +84,7 @@ const studyRefs=(()=>{
   if(q.type==='sound')return '自編聽辨題'
   return '自編練習'
  }
- const qSkill=q=>q.type==='read'&&[12,14,15,16].includes(lesson(q.day).no)?'R6':
+ const qSkill=q=>Object.hasOwn(types,q.code)?q.code:q.type==='read'&&[12,14,15,16].includes(lesson(q.day).no)?'R6':
   ({sound:'L2',listen:'L2',read:'R4',grammar:'G1',mean:'V4',word:'V3',pron:'V1',letter:'V2',pair:'V2',ink:'V2'}[q.type])
  function bookTools(l,d,writing=false){
   const kataLinks=ext(KP+'#page='+(is14(d)?3:1),'平假名表')+ext(KP+'#page='+(is14(d)?6:4),'片假名表')

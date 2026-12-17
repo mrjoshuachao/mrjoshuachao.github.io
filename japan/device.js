@@ -13,8 +13,8 @@ const deviceStudy=(()=>{
   if(d.page==='chart')return Number.isInteger(d.unit)&&isKanaDay(d.unit)&&['h','k'].includes(d.mode)&&
    (!d.letter||(typeof d.letter==='string'&&d.letter.length<=4&&inRange(d.pos,d.letter.length)&&[...d.letter].every(ch=>KanaPad.supports(ch))))
   const q=d.quiz
-  if(d.page!=='quiz'||!q||q.day!==d.day||!['daily','past','all','one','due','challenge'].includes(q.kind)||
-   !Array.isArray(q.questions)||!inRange(q.i,q.questions.length)||q.questions.length>30||
+  if(d.page!=='quiz'||!q||q.day!==d.day||!['daily','past','all','one','due','challenge','mid','weekly','biweekly','monthly','bundle'].includes(q.kind)||
+   !exams.valid(q)||!Array.isArray(q.questions)||!inRange(q.i,q.questions.length)||q.questions.length>30||
    !Array.isArray(q.answers)||q.answers.length>q.questions.length||!/^\d{4}-\d\d-\d\d$/.test(q.date))return false
   return q.questions.every((item,i)=>{
    if(!validQuestion(item))return false
@@ -87,12 +87,12 @@ const deviceStudy=(()=>{
  function hint(){
   const d=read()
   if(!d)return ''
-  const what=d.page==='quiz'?`小測驗第 ${d.quiz.i+1} 題`:d.page==='lesson'?`第 ${d.flash+1} 張詞卡`:d.page==='chart'?'五十音表':'手寫練習'
+  const what=d.page==='quiz'?`${exams.name(d.quiz)}第 ${d.quiz.i+1} 題`:d.page==='lesson'?`第 ${d.flash+1} 張詞卡`:d.page==='chart'?'五十音表':'手寫練習'
   return `<div class="row split resumeLine">${btn(`接續${unitName(d.unit||d.day)} · ${what}`,'deviceStudy.resume()','link','Bookmark','ChevronRight')}</div>`
  }
  function info(){
   return `<div class="localInfo"><b>${icon('Bookmark',17)} ${invalidStored||failed||unavailable?'本機儲存需要檢查':'這台裝置自動儲存'}</b>
-   <p>免登入。用同一個瀏覽器再開啟，就能接續詞卡、手寫和未交卷的小考。草稿只留在本機。</p>
+   <p>免登入。用同一個瀏覽器再開啟，就能接續詞卡、手寫和未交卷的測驗。草稿只留在本機。</p>
    <small>同一瀏覽器設定檔會共用紀錄。換瀏覽器、使用私密瀏覽或清除網站資料，可能無法接續。多人共用裝置時請分開使用瀏覽器設定檔。</small></div>`
  }
  return {resume,saveDraft,clear,hint,info}

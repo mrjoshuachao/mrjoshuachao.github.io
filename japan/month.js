@@ -21,10 +21,11 @@
   function dateCell(s,d,selected,sameMonth) {
     const label = +s.slice(-2);
     if(!within(d)) return '<span class="mc-blank" aria-hidden="true">'+label+'</span>';
-    const l = lesson(d), complete = done(d), partial = !complete && steps(d)>0;
+    const l = lesson(d), complete = done(d), partial = !complete && (steps(d)>0 || !!status(d).quiz || exams.list(d).some(exams.score));
     const current = s===today, active = d===selected;
-    const description = s+' 星期'+dow(s)+'，第 '+d+' 天，'+l.short+'，'+(complete?'已完成':'完成 '+steps(d)+' 項，共 3 項');
-    const cls = ['mc-day',!sameMonth?'mc-adjacent':'',current?'mc-today':'',active?'mc-selected':'',complete?'mc-done':partial?'mc-started':''].filter(Boolean).join(' ');
+    const description = s+' 星期'+dow(s)+'，第 '+d+' 天，'+l.short+'，每日小測驗'+(exams.dates(d)?'、'+exams.dates(d):'')+'，'+(complete?'已完成':'完成 '+steps(d)+' 項，共 3 項');
+    const extra = exams.dates(d);
+    const cls = [extra?"ex-mark":"",'mc-day',!sameMonth?'mc-adjacent':'',current?'mc-today':'',active?'mc-selected':'',complete?'mc-done':partial?'mc-started':''].filter(Boolean).join(' ');
     return `<button type="button" class="${cls}" data-mc-day="${d}" tabindex="${active?'0':'-1'}" aria-pressed="${active}" ${current?'aria-current="date"':''} title="${htm(description)}" aria-label="${htm(description)}">
       <span>${label}</span>${complete?icon('Check',13):partial?'<i></i>':''}
     </button>`;
@@ -38,7 +39,7 @@
     const sessions = [
       ['lesson','Headphones',task.read?'複習課程':'開始上課',12,task.read],
       ['write','PencilLine',task.write?'再練手寫':'手寫練習',10,task.write],
-      ['quiz','ClipboardCheck',task.quiz?'再測一次':'開始測驗',8,task.quiz]
+      ['quiz','ClipboardCheck',task.quiz?'重考小考':'每日小考',8,task.quiz]
     ];
     return `<div class="mc-detail">
       <div class="mc-kicker"><span>DAY ${n2(d)}</span><b>第 ${weekOf(d)} 週</b>
@@ -48,7 +49,8 @@
         <div class="mc-date"><time datetime="${date}">${+date.slice(5,7)} 月 ${+date.slice(-2)} 日（${dow(date)}）</time><span>${htm(stage)}</span></div>
         <h3>${htm(title)}</h3><p>${htm(intro)}</p>
       </div>
-      <div class="mc-session-title"><span>已完成 ${steps(d)} / 3 項</span><span>${score?'上次測驗 '+score:'共 30 分鐘'}</span></div>
+      ${exams.summary(d)}
+      <div class="mc-session-title"><span>已完成 ${steps(d)} / 3 項</span><span>${score?'每日小考 '+score:'共 30 分鐘'}</span></div>
       <div class="mc-actions">${sessions.map(([to,ic,text,time,done])=>`<button type="button" data-mc-go="${to}" class="${done?'mc-achieved':''}" aria-label="${text}，${time} 分鐘${done?'，已完成':''}">
         ${icon(ic,18)}<strong>${text}</strong><small>${time} 分鐘</small>${icon(done?'CircleCheck':'ChevronRight',17)}
       </button>`).join('')}</div>
@@ -88,7 +90,7 @@
   window.monthView = function monthView(d) {
     const selected=initial(d);
     return `<section class="panel mc" data-mc="${selected}" aria-label="學習月曆">
-      <div class="mc-heading"><h2>${icon('CalendarDays',22)}學習月曆</h2><span>點日期選課，隨時補課或預習</span></div>
+      <div class="mc-heading"><h2>${icon('CalendarDays',22)}學習月曆</h2><span>點日期選課，◆ 表示另有測驗</span></div>
       ${render(selected)}
     </section>`;
   };

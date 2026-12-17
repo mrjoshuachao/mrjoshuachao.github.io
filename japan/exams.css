@@ -1,0 +1,61 @@
+/* Monthly dates, test cards and result slips use the same paper and seal colours. */
+.ex-panel{margin-top:20px}
+.ex-head,.ex-row,.ex-go,.ex-section,.ex-bundle,.ex-report>div,.ex-month{display:flex;align-items:center;gap:10px}
+.ex-head{font-size:14px;color:var(--faint);margin:12px 0 5px}
+.ex-head span:first-child{font-weight:700;letter-spacing:.05em;color:var(--vermilion)}
+.ex-head span:last-child,.ex-month small{margin-left:auto}
+.ex-row{width:100%;border-top:1px solid var(--border);text-align:left;padding:14px 0;gap:14px}
+.ex-row small{display:block;font-size:14px;color:var(--faint);line-height:1.45}
+.ex-row:hover,.ex-month:hover,.ex-next button:hover{background:var(--hover)}
+.ex-stamp{display:grid;place-items:center;height:34px;width:34px;flex-shrink:0;border:1px solid;border-radius:5px;color:var(--vermilion);background:var(--tile);font-size:18px;box-shadow:inset 0 0 0 2px var(--paper);font-weight:650}
+.ex-stamp.passed{color:var(--olive);background:var(--sage)}
+.ex-go{margin-left:auto;color:var(--tea);font-size:14px;font-weight:620;gap:3px}
+.ex-bundle{padding:12px;border-radius:6px;background:var(--tile);margin:0 0 16px;gap:15px}
+.ex-bundle .btn{flex-shrink:0;min-height:44px}
+.ex-bundle small,.ex-rules{font-size:14px;line-height:1.7;color:var(--faint)}
+.ex-rules{border-top:1px solid var(--border);padding-top:12px}
+.ex-rules summary{font-weight:600;color:var(--tea)}
+.ex-schedule h3,.ex-report h3{font-size:16px;margin:16px 0 8px}
+.ex-next{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:20px}
+.ex-next .outline{flex-direction:column;padding:8px 2px;gap:0;line-height:1.55;font-size:15px}
+.ex-next small{color:var(--faint)}
+.ex-month{width:100%;background:var(--tile);border:1px solid var(--border);border-radius:5px;color:var(--tea);min-height:44px;padding:6px 9px;justify-content:flex-start;gap:6px;line-height:1.5;font-size:14px;text-align:left}
+.ex-month small,.ex-month svg{flex-shrink:0}
+.mc .ex-mark::after{content:"";position:absolute;top:6px;right:calc(50% - min(16px,36%));height:6px;width:6px;transform:rotate(45deg);background:var(--vermilion);border-radius:1px}
+.mc .mc-selected.ex-mark::after{background:var(--paper)}
+.dayrow .ex-note{display:block;color:var(--vermilion);font-weight:600}
+.ex-section{border-bottom:1px solid var(--border);padding-bottom:10px;margin-bottom:14px;justify-content:space-between;color:var(--tea);font-size:15px}
+.ex-section small{color:var(--faint);text-align:right}
+.ex-section b{flex-shrink:0}
+.qbox .ex-instruction,.ex-script,.correction .ex-instruction{color:var(--faint);font-size:15px;line-height:1.7;margin:15px 0}
+.qbox .notice,.ex-script,.quizwrap .correction p{white-space:pre-line}
+.quizwrap .ex-oral{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ex-oral .answer{justify-content:center;font-size:17px;gap:3px}
+.ex-report{display:grid;gap:6px;max-width:460px;margin:12px auto 18px;text-align:left;background:var(--paper);border-radius:6px;border:1px solid var(--border);padding:14px 19px}
+.ex-report>div{font-size:15px;justify-content:space-between;color:var(--faint)}
+.ex-report>div b{color:var(--tea);flex-shrink:0}
+.ex-report h3{border-bottom:1px solid var(--border);padding-bottom:4px;color:var(--ink);margin:10px 0 0}
+.ex-report h3:first-child{margin-top:0}
+.ex-report small{line-height:1.6;color:var(--faint);font-size:13px}
+.quizwrap .pre span{text-align:right}
+.quizwrap .pre button{flex-shrink:0}
+@media(max-width:590px){
+ .ex-head,.ex-go,.ex-row small,.ex-bundle small,.ex-section small{font-size:13px}
+ .ex-section,.ex-head,.ex-row{gap:7px}
+ .ex-row{padding:11px 0}
+ .ex-stamp{width:30px;height:30px;font-size:16px}
+ .ex-next{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ex-bundle{flex-direction:column-reverse;align-items:stretch;gap:8px}
+ .ex-section{flex-wrap:wrap}
+ .ex-oral .answer{padding:10px 2px}
+ .ex-report{padding:10px 12px}
+ .ex-report>div,.ex-report h3{font-size:14px}
+ .ex-month{font-size:13px}
+ .mc .ex-mark::after{width:5px;height:5px}
+}
+
+.ex-editions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.ex-editions .outline{flex:1 0 auto}
+.ex-extra{border:0;padding:0 0 11px}
+.wk .ex-month{margin-top:14px}
+.ex-panel .paneltitle+ h3{margin-top:0;font-size:15px}

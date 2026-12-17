@@ -68,7 +68,7 @@ function recordInk(){
  return true
 }
 function writeNext(){if(!recordInk())return;let g=checkInk();let l=lesson(),tr=status(day).trained,i=l.chars.findIndex((c,i)=>i>studyChar&&!tr.includes(c));if(i<0)i=l.chars.findIndex(c=>!tr.includes(c));if(i<0){mark(day,'write');goto('home');msg('本課手寫完成，可以開始小測驗了。')}else {learnChar(i);msg(g.reason)}}
-function writeFinish(){if(board.hasInk())recordInk();if(!status(day).trained?.length){msg("先試著寫一個字，再開始測驗。");return}mark(day,'write');begin()}
+function writeFinish(){if(board.hasInk())recordInk();if(!status(day).trained?.length){msg("先試著寫一個字，再開始測驗。");return}mark(day,'write');if(exams.dates(day))exams.open(day);else begin()}
 function chartSwitch(k){modeK=k;goto("kana",true);deviceStudy.saveDraft()}
 function chart(){
  let f=rs=>`<div class="chartgrid">${rs.map(row=>`<div>${row.map(p=>`<button onclick="${htm(call('openChar',p[modeK]))}"><b lang="ja">${p[modeK]}</b><small>${p.r}</small></button>`).join('')}</div>`).join('')}</div>`
