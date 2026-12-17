@@ -16,7 +16,10 @@
   const avg = values => values.reduce((a,b)=>a+b,0)/values.length;
   const mix = (a,b,f) => [lerp(a[0],b[0],f),lerp(a[1],b[1],f)];
   const square = 109, N = 24;
-  const guideColor = '#a3b4bf', penColor = '#1c3046', accent = '#b34432';
+  const theme = root.document && root.getComputedStyle?.(root.document.documentElement);
+  const tone = (name, fallback) => theme?.getPropertyValue('--'+name).trim() || fallback;
+  const guideColor = tone('tracing','#9e846c'), penColor = tone('ink','#402b22'), accent = tone('vermilion','#ac3928');
+  const paperColor = tone('writing-paper','#fdf0da'), ruleColor = tone('border','#d7ba9a');
 
   // Every path selected from this KanjiVG release uses one M followed by relative cubic curves.
   function flatten(d) {
@@ -175,7 +178,7 @@
     }
     updateMode();
     canvas.className='kana-ink';
-    canvas.style.cssText='display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:none;overscroll-behavior:contain;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:crosshair;background:#fffdf6;box-shadow:0 0 0 1px #d8d4c8;border-radius:12px';
+    canvas.style.cssText=`display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:none;overscroll-behavior:contain;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:crosshair;background:${paperColor};box-shadow:0 0 0 1px ${ruleColor};border-radius:12px`;
     container.replaceChildren(canvas);
     const ctx=canvas.getContext('2d');
     ctx.scale(8,8);
@@ -197,11 +200,11 @@
       }
     }
     function grid() {
-      ctx.fillStyle='#fffdf6';
+      ctx.fillStyle=paperColor;
       ctx.fillRect(0,0,square,square);
       ctx.setLineDash([1.25,1.55]);
-      linePath([[0,54.5],[109,54.5]],'#d8d4c8',.47);
-      linePath([[54.5,0],[54.5,109]],'#d8d4c8',.47);
+      linePath([[0,54.5],[109,54.5]],ruleColor,.47);
+      linePath([[54.5,0],[54.5,109]],ruleColor,.47);
       ctx.setLineDash([]);
     }
     function traceLine(i,color,width) {

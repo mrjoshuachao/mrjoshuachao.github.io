@@ -1,19 +1,19 @@
 const brand=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="52" height="44" aria-hidden="true">
- <circle cx="30" cy="30" r="27" fill="#fcf8ee" stroke="#203b55" stroke-width="1.6"/>
+ <circle cx="30" cy="30" r="27" fill="#faebd4" stroke="#563327" stroke-width="1.6"/>
  <circle cx="36" cy="19" r="10" fill="#bc4a35"/>
- <path fill="#fcf8ee" d="M23 16h11l-1.5 1h-6zm14 5h14v1H35zm-13-1h5v1h-6z"/>
- <path d="M5 35 16 23l3 1 7-9 12 14 4-4 4 4 2-1 8 8-13 6-23 1-13-3Z" fill="#203b55"/>
- <path fill="#fcf8ee" d="m12 31 4-6 3 2 7-10 8 11-6-4 2 5-5-4-2 5-2-2-5 4 1-4zm23 2 7-6 4 5-4-2-2 3-1-2z"/>
- <path fill="#607e94" d="m15 37 10-10-4 8 6-5-2 5 8-3-5 5zm26 0 7-7 5 6-5-3-4 4z"/>
- <path fill="#203b55" d="M5 37q25 9 50 0C49 62 13 64 5 37"/>
- <g fill="#fcf8ee"><path d="M6 37q9-1 20 0t28 0c-6 3-16 2-24 2l-3 1 11 1c6 1 4 3-1 3l-11 1c-2 .4-2 1 2 2l10 3-5 3-12-5q-6-3 5-4l8-1q5-.6-2-1l-12-1q-5-1 2-3L7 39z"/><path d="M9 41h9l-2 1h-6zm3 3h7l-2 1h-4zm27 2h7l-2 1h-9zm4-5h8l-1 1h-5z"/></g>
+ <path fill="#faebd4" d="M23 16h11l-1.5 1h-6zm14 5h14v1H35zm-13-1h5v1h-6z"/>
+ <path d="M5 35 16 23l3 1 7-9 12 14 4-4 4 4 2-1 8 8-13 6-23 1-13-3Z" fill="#563327"/>
+ <path fill="#faebd4" d="m12 31 4-6 3 2 7-10 8 11-6-4 2 5-5-4-2 5-2-2-5 4 1-4zm23 2 7-6 4 5-4-2-2 3-1-2z"/>
+ <path fill="#b4855b" d="m15 37 10-10-4 8 6-5-2 5 8-3-5 5zm26 0 7-7 5 6-5-3-4 4z"/>
+ <path fill="#563327" d="M5 37q25 9 50 0C49 62 13 64 5 37"/>
+ <g fill="#faebd4"><path d="M6 37q9-1 20 0t28 0c-6 3-16 2-24 2l-3 1 11 1c6 1 4 3-1 3l-11 1c-2 .4-2 1 2 2l10 3-5 3-12-5q-6-3 5-4l8-1q5-.6-2-1l-12-1q-5-1 2-3L7 39z"/><path d="M9 41h9l-2 1h-6zm3 3h7l-2 1h-4zm27 2h7l-2 1h-9zm4-5h8l-1 1h-5z"/></g>
 </svg>`
 const fox=`<svg viewBox="0 0 48 48" width="39" height="39" aria-hidden="true">
- <circle cx="24" cy="24" r="23" fill="#e8eef0" stroke="#96a8af"/>
- <path d="M8 8Q15 8 20 15Q24 14 28 15Q33 8 40 8L38 24Q39 31 29 37L24 41L19 37Q9 31 10 24Z" fill="#fffaf0" stroke="#203b55" stroke-width="1.6" stroke-linejoin="round"/>
- <path fill="#b34432" d="M11 11 18 16 12 22ZM37 11 30 16 36 22ZM21 16 24 22 27 16 24 18zM11 24l9 5-7-1zm26 0-9 5 7-1zM14 30l3 4 4 1-3-3zm20 0-3 4-4 1 3-3z"/>
- <path d="M14 21q5 0 7 6-5-1-7-6m20 0q-5 0-7 6 5-1 7-6M21 31q3-1 6 0l-3 3z" fill="#203b55"/>
- <path d="m21 36 3-2 3 2" stroke="#b34432" stroke-width="1.1" fill="none"/>
+ <circle cx="24" cy="24" r="23" fill="#f6dbba" stroke="#be9067"/>
+ <path d="M8 8Q15 8 20 15Q24 14 28 15Q33 8 40 8L38 24Q39 31 29 37L24 41L19 37Q9 31 10 24Z" fill="#fff0d5" stroke="#563327" stroke-width="1.6" stroke-linejoin="round"/>
+ <path fill="#ac3928" d="M11 11 18 16 12 22ZM37 11 30 16 36 22ZM21 16 24 22 27 16 24 18zM11 24l9 5-7-1zm26 0-9 5 7-1zM14 30l3 4 4 1-3-3zm20 0-3 4-4 1 3-3z"/>
+ <path d="M14 21q5 0 7 6-5-1-7-6m20 0q-5 0-7 6 5-1 7-6M21 31q3-1 6 0l-3 3z" fill="#563327"/>
+ <path d="m21 36 3-2 3 2" stroke="#ac3928" stroke-width="1.1" fill="none"/>
 </svg>`
 const navs=[['home','House','今日學習'],['plan','CalendarDays','讀書計畫'],['kana','Kana','五十音表'],['review','BookMarked','錯題本'],['guide','Torii','留學指南']]
 function header(){

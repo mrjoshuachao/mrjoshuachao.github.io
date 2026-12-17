@@ -3,12 +3,12 @@
  min-width:0;font-size:14px;line-height:1.55;color:var(--faint);
 }
 .ref-summary{gap:5px 9px;margin:12px 0 0}
-.ref-summary>.ico{color:var(--indigo)}
+.ref-summary>.ico{color:var(--tea)}
 .ref-summary span{font-size:13px}
 .ref-actions a,.ref-summary a,.ref-question a,.ref-tools a,.ref-index a{
  display:inline;overflow-wrap:anywhere;line-height:1.65;
  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;
- text-decoration-color:#92a8b6
+ text-decoration-color:#c59e7a
 }
 .ref-actions a:hover,.ref-summary a:hover,.ref-question a:hover,.ref-tools a:hover,.ref-index a:hover{color:var(--deep);text-decoration-color:currentColor}
 .ref-tools,.ref-question{margin-top:15px;padding-top:12px;border-top:1px solid var(--border)}
@@ -29,14 +29,14 @@ details.ref-practice>summary,details.ref-compare>summary{
 }
 details.ref-compare>summary{padding:12px 0}
 details.ref-practice>summary::marker,details.ref-compare>summary::marker{color:var(--line-ink)}
-.ref-compare-body{margin:0 0 10px;padding:2px 15px;background:#f1f5f7;border-radius:6px}
+.ref-compare-body{margin:0 0 10px;padding:2px 15px;background:var(--tile);border-radius:6px}
 .ref-paper-row{padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:6px 15px;flex-wrap:wrap}
 .ref-paper-row+.ref-paper-row{border-top:1px solid var(--border)}
 .ref-paper-row b{font-size:14px;color:var(--deep)}
 .ref-paper-row small,.ref-catalog small{color:var(--faint);font-size:13px}
 .ref-paper-row .ref-actions{gap:5px 12px}
 .ref-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
-.ref-catalog>div{border-radius:6px;background:#f9f0e9;padding:12px 15px}
+.ref-catalog>div{border-radius:6px;background:#fae7d7;padding:12px 15px}
 .ref-catalog small{color:#794130;margin-bottom:4px}
 .ref-index .ref-compare>summary{font-size:15px}
 @media(max-width:620px){
@@ -52,12 +52,12 @@ details.ref-practice>summary::marker,details.ref-compare>summary::marker{color:v
 .taskGroup{min-width:0}
 .source-strip{padding:4px 8px 0}
 .real-exams{font-size:14px;color:var(--ink);margin-top:7px}
-.real-exams>summary{padding:9px 0;font-size:14px;color:var(--indigo);font-weight:610}
+.real-exams>summary{padding:9px 0;font-size:14px;color:var(--tea);font-weight:610}
 .real-exams>summary span{color:var(--faint);display:inline-block;font-size:13px;font-weight:500;margin-left:7px}
 .real-exams p{font-size:14px;margin:6px 0}
 .real-exams .task{font-size:15px;padding:12px 0}
 .real-exams .task small{font-size:13px;display:block}
 dialog:has(.ref-index){width:min(780px,95%)}
-.qbox .ref-practice .out{padding:9px 12px;background:var(--mist);border-radius:5px;color:var(--indigo);text-decoration:none}
-.qbox .ref-practice .out:hover{background:var(--mist)}
+.qbox .ref-practice .out{padding:9px 12px;background:var(--apricot);border-radius:5px;color:var(--tea);text-decoration:none}
+.qbox .ref-practice .out:hover{background:var(--apricot)}
 @media (min-width:751px) and (max-width:940px){.heroCopy p{text-wrap:balance}}
