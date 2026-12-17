@@ -78,6 +78,7 @@
     const step=el.dataset.kpStep, focus=step?'[data-kp-step="'+step+'"]':'[data-kp-choose]';
     root.innerHTML=content(id);
     markJapanese(root);
+    deviceStudy.saveDraft();
     const matched=root.querySelector(focus);
     (matched?.disabled?root.querySelector('[data-kp-choose]'):matched)?.focus({preventScroll:true});
   }

@@ -3,36 +3,36 @@
 .kp-path .kp-head,.kp-total,.kp-actions,.kp-step,.kp-unit,.kp-action span,.kp-meter{display:flex;align-items:center}
 .kp-path .kp-head{justify-content:space-between;gap:10px;margin-bottom:13px;line-height:1.4}
 .kp-path h2{font-size:19px;gap:9px}
-.kp-total{gap:15px;color:#566f68;font-size:14px;white-space:nowrap}
+.kp-total{gap:15px;color:var(--faint);font-size:14px;white-space:nowrap}
 .kp-total b{color:var(--deep)}
 .kp-meter{gap:3px}
-.kp-meter i{height:7px;width:10px;border-radius:2px;background:#e5ebe4}
+.kp-meter i{height:7px;width:10px;border-radius:2px;background:#eeece5}
 .kp-meter .kp-level-1{background:#eab58e}
 .kp-meter .kp-level-2{background:#db8456}
-.kp-meter .kp-level-3{background:var(--green)}
+.kp-meter .kp-level-3{background:var(--indigo)}
 .kp-body{display:grid;align-items:stretch;grid-template-columns:minmax(300px,1fr) minmax(330px,1.15fr);gap:24px}
-.kp-picker{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;border-radius:13px;align-items:center;background:#f8f6ee;border:1px solid #ebe7dc;min-width:0}
-.kp-step{height:100%;min-height:44px;width:44px;color:var(--green);border-radius:11px}
+.kp-picker{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;border-radius:6px;align-items:center;background:var(--sand);border:1px solid var(--border);min-width:0}
+.kp-step{height:100%;min-height:44px;width:44px;color:var(--indigo);border-radius:5px}
 .kp-step:disabled{opacity:.28}
-.kp-choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:60px;padding:4px 0;line-height:1.35;border-radius:10px}
+.kp-choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:60px;padding:4px 0;line-height:1.35;border-radius:5px}
 .kp-choice select{position:absolute;inset:0;width:100%;height:100%;cursor:pointer;opacity:0;font-size:16px;padding:0;appearance:none;-webkit-appearance:none}
-.kp-choice:focus-within{outline:2px solid #d88952;outline-offset:-1px}
+.kp-choice:focus-within{outline:2px solid #bb6b55;outline-offset:-1px}
 .kp-unit{justify-content:center;gap:8px;white-space:nowrap;font-size:17px;line-height:1.5}
-.kp-index{color:#aa4825;font-size:13px;font-weight:700;letter-spacing:.05em}
-.kp-unit svg{color:var(--green)}
-.kp-sample{font-size:14px;line-height:1.45;color:#546962;white-space:nowrap;letter-spacing:.05em}
+.kp-index{color:var(--vermilion);font-size:13px;font-weight:700;letter-spacing:.05em}
+.kp-unit svg{color:var(--indigo)}
+.kp-sample{font-size:14px;line-height:1.45;color:var(--faint);white-space:nowrap;letter-spacing:.05em}
 .kp-sample[lang=ja]{font-family:var(--japan);font-size:15px;line-height:1.35}
 .kp-actions{gap:10px;align-items:stretch}
-.kp-action{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px;min-height:60px;padding:7px 3px;line-height:1.42;color:var(--deep);background:white;border:1px solid #d7e3db;border-radius:12px}
+.kp-action{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px;min-height:60px;padding:7px 3px;line-height:1.42;color:var(--deep);background:var(--paper);border:1px solid var(--border);border-radius:6px}
 .kp-action span{gap:7px;font-weight:600}
-.kp-action small{color:#5c746c;font-size:13px;white-space:nowrap}
-.kp-action.kp-next{background:var(--green);color:white;border-color:var(--green)}
-.kp-next small{color:#dfefea}
-.kp-finished{background:#eef6ef}
-.kp-finished small{color:#346b5a}
+.kp-action small{color:var(--faint);font-size:13px;white-space:nowrap}
+.kp-action.kp-next{background:var(--indigo);color:white;border-color:var(--indigo)}
+.kp-next small{color:#ffffff}
+.kp-finished{background:var(--mist)}
+.kp-finished small{color:var(--indigo)}
 .kp-announce{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(hover:hover){
- .kp-action:hover{background:#f2f7f1;border-color:#83ae9e}
+ .kp-action:hover{background:#f1f5f7;border-color:var(--line-ink)}
  .kp-action.kp-next:hover{background:var(--deep)}
  .kp-step:hover,.kp-choice:hover{background:#f1eee3}
 }

@@ -121,6 +121,7 @@ function mountQuestion(){
 function selectAnswer(j){
  let i=quiz.i,q=quiz.questions[i],v=q.options[j]
  quiz.answers[i]={value:v,correct:v===q.answer}
+ deviceStudy.saveDraft()
  $$('.answer').forEach((b,k)=>b.classList.toggle('chosen',k===j))
 }
 function captureInk(){
@@ -152,7 +153,7 @@ function finishPaper(){
  if(kind==='daily')mark(d,'quiz',{right,total})
  db.history.unshift({d,date,kind,right,total,items,sid:window.studySync?.stamp()})
  db.history=db.history.slice(0,35)
- save();quiz=null;viewId=0;goto('result')
+ save();deviceStudy.clear();quiz=null;viewId=0;goto('result')
 }
 function correction(q,a){
  let c=a.correct,ink=q.type==='ink'

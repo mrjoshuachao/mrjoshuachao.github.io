@@ -23,7 +23,7 @@ function loadProgress(){
 function save(){
  try{
   if(invalidStored)throw Error('Unreadable saved progress')
-  localStorage.setItem(storeKey,JSON.stringify(db));failed=false
+  localStorage.setItem(storeKey,studySync.beforeSave());failed=false
  }catch(e){failed=true;msg('這次進度無法儲存。請到設定匯出備份。')}
 }
 const maxDay=()=>Math.max(1,diff(`2028-${n2(db.term)}-01`,db.start)),dateFor=d=>addDay(db.start,d-1),dayNow=()=>clamp(diff(today,db.start)+1,1,maxDay()),weekOf=d=>Math.ceil(d/7)
@@ -38,7 +38,7 @@ let lastKana=null
 let timer, audio=null,speakingToken=0,tts=null
 function msg(t){const s=$("#toast");(modal.open?modal:document.body).append(s);s.textContent=t;s.classList.add("show");clearTimeout(timer);timer=setTimeout(()=>s.classList.remove("show"),3700)}
 const mark=(d,k,v=true)=>{db.progress[d]={...status(d),[k]:v};studySync.progress(d,k);save()}
-const icon=(k,size=20)=>`<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconset[k]||''}</svg>`
+const icon=(k,size=20)=>`<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconset[k]||''}</svg>`
 const ext=(href,t)=>`<a class="out" target="_blank" rel="noopener noreferrer" href="${htm(href)}">${htm(t)} ${icon('ArrowUpRight',15)}</a>`
 const btn=(t,act,cl='btn',ic='',after='',extra='')=>`<button class="${cl}" onclick="${htm(act)}" ${extra}>${ic?icon(ic,cl.includes('small')?16:19):''}${t}${after?icon(after,18):''}</button>`
 const ib=(ic,t,act,cl='ib')=>btn('',act,cl,ic,'',`title="${htm(t)}" aria-label="${htm(t)}"`)

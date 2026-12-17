@@ -1,4 +1,4 @@
-function flashMove(i){flash=i;let card=$('#reader');card.innerHTML=reader(lesson());markJapanese(card);halt()}
+function flashMove(i){flash=i;let card=$('#reader');card.innerHTML=reader(lesson());markJapanese(card);deviceStudy.saveDraft();halt()}
 function prevNext(i,n,fn){return `<div class="row carousel">${ib('ChevronLeft','上一張',`${fn}(${(i-1+n)%n})`)}<span>${i+1} / ${n}</span>${ib('ChevronRight','下一張',`${fn}(${(i+1)%n})`)}</div>`}
 function reader(l){
  let p=l.kana?l.r[flash]:l.pairs[flash],n=(l.r||l.pairs).length
@@ -27,7 +27,7 @@ function finishRead(){mark(day,"read");goto("write")}
 function inkBoard(learning){
  return `<div class="board" id="pad"></div><div class="row tools">${ib('Undo2','復原上一筆','board.undo()')}${btn("清除","board.clear()","outline small","Eraser")}${learning?`${btn("看筆順","board.play()","outline small","Play")}${ib(guideOn?"EyeOff":"Eye",guideOn?"隱藏描紅":"顯示描紅","toggleGuide()","ib guideToggle")}`:''}</div><label class="penPref"><input id="penOnly" type="checkbox" onchange="setPenOnly(this.checked)" ${db.penOnly?'checked':''}>僅限手寫筆</label><div id="inknote" aria-live="polite"></div>`
 }
-function toggleGuide(){guideOn=!guideOn;board.setGuide(guideOn);let b=$('.guideToggle');b.title=guideOn?'隱藏描紅':'顯示描紅';b.setAttribute('aria-label',b.title);b.innerHTML=icon(guideOn?'EyeOff':'Eye')}
+function toggleGuide(){guideOn=!guideOn;board.setGuide(guideOn);let b=$('.guideToggle');b.title=guideOn?'隱藏描紅':'顯示描紅';b.setAttribute('aria-label',b.title);b.innerHTML=icon(guideOn?'EyeOff':'Eye');deviceStudy.saveDraft()}
 function inkHint(n){
  return n?'已寫 '+n+' 筆':db.penOnly?'僅接收 Apple Pencil 等手寫筆，手指不會留下筆跡。':'用 Apple Pencil、手指或滑鼠在格子裡寫字'
 }
@@ -39,7 +39,7 @@ function setPenOnly(on){
 }
 function setInk(c,learn,fn){
  board?.destroy()
- board=KanaPad($('#pad'),{target:c,guide:learn&&guideOn,penOnly:!!db.penOnly,onChange:b=>{$('#inknote').textContent=inkHint(b.count());if(fn)fn(b)}})
+ board=KanaPad($('#pad'),{target:c,guide:learn&&guideOn,penOnly:!!db.penOnly,onChange:b=>{$('#inknote').textContent=inkHint(b.count());if(fn)fn(b);deviceStudy.saveDraft()}})
  $('#inknote').textContent=inkHint(0)
 }
 function checkInk(){
@@ -69,7 +69,7 @@ function recordInk(){
 }
 function writeNext(){if(!recordInk())return;let g=checkInk();let l=lesson(),tr=status(day).trained,i=l.chars.findIndex((c,i)=>i>studyChar&&!tr.includes(c));if(i<0)i=l.chars.findIndex(c=>!tr.includes(c));if(i<0){mark(day,'write');goto('home');msg('本課手寫完成，可以開始小測驗了。')}else {learnChar(i);msg(g.reason)}}
 function writeFinish(){if(board.hasInk())recordInk();if(!status(day).trained?.length){msg("先試著寫一個字，再開始測驗。");return}mark(day,'write');begin()}
-function chartSwitch(k){modeK=k;goto("kana",true)}
+function chartSwitch(k){modeK=k;goto("kana",true);deviceStudy.saveDraft()}
 function chart(){
  let f=rs=>`<div class="chartgrid">${rs.map(row=>`<div>${row.map(p=>`<button onclick="${htm(call('openChar',p[modeK]))}"><b lang="ja">${p[modeK]}</b><small>${p.r}</small></button>`).join('')}</div>`).join('')}</div>`
  const selected=lastKana;lastKana=null
@@ -84,5 +84,5 @@ function drawChar(){
  let s=chartLetters,c=s[letterIndex],p=kanaData(s),mem=p?.memo
  lightbox(`<span lang="ja">${htm(s)}　${p?.r||''}</span>`,`<div class="center">${s.length>1?`<div class="row center chips">${[...s].map((v,i)=>btn(`練 <span lang="ja">${htm(v)}</span>`,`letterIndex=${i};drawChar()`,letterIndex===i?'chip chosen':'chip')).join('')}</div>`:''}
  ${mem?`<p>${mem}</p>`:''}<p class="muted"><span lang="ja">${htm(c)}</span> 共 ${KanaPad.strokeCount(c)} 筆　·　${kanaData(s)?voice(s,'聽發音','outline small'):''}</p>${inkBoard(true)}
- ${btn('檢查筆跡','checkInk()','btn','CircleCheck')}</div>`);setInk(c,true)
+ ${btn('檢查筆跡','checkInk()','btn','CircleCheck')}</div>`);setInk(c,true);deviceStudy.saveDraft()
 }

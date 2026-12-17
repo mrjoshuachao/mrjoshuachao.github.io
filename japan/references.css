@@ -1,24 +1,24 @@
 .ref-summary,.ref-actions,.ref-question-line{
  display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px;
- min-width:0;font-size:14px;line-height:1.55;color:#576d67;
+ min-width:0;font-size:14px;line-height:1.55;color:var(--faint);
 }
 .ref-summary{gap:5px 9px;margin:12px 0 0}
-.ref-summary>.ico{color:var(--green)}
+.ref-summary>.ico{color:var(--indigo)}
 .ref-summary span{font-size:13px}
 .ref-actions a,.ref-summary a,.ref-question a,.ref-tools a,.ref-index a{
  display:inline;overflow-wrap:anywhere;line-height:1.65;
  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;
- text-decoration-color:#abc5bc
+ text-decoration-color:#92a8b6
 }
 .ref-actions a:hover,.ref-summary a:hover,.ref-question a:hover,.ref-tools a:hover,.ref-index a:hover{color:var(--deep);text-decoration-color:currentColor}
 .ref-tools,.ref-question{margin-top:15px;padding-top:12px;border-top:1px solid var(--border)}
-.ref-tools>small{font-size:13px;color:#5a716b;margin-bottom:2px}
+.ref-tools>small{font-size:13px;color:var(--faint);margin-bottom:2px}
 .ref-tools>.out{font-size:15px;font-weight:620}
 .ref-tools .ref-actions{margin-top:6px}
 .ref-actions a{padding:3px 0}
-.ref-copy,.ref-practice p,.ref-index p{font-size:14px;line-height:1.75;color:#506a63;margin:10px 0}
+.ref-copy,.ref-practice p,.ref-index p{font-size:14px;line-height:1.75;color:var(--faint);margin:10px 0}
 .ref-question-line{gap:4px 11px}
-.ref-question-line>span{font-size:13px;color:#586f69}
+.ref-question-line>span{font-size:13px;color:var(--faint)}
 .qbox .ref-question{border:0;margin-top:8px;padding:0}
 .qbox .ref-question-line a{font-size:13px}
 .qbox .ref-question+.bar{margin-top:12px}
@@ -28,16 +28,16 @@ details.ref-practice>summary,details.ref-compare>summary{
  padding:6px 0;color:var(--deep);font-size:14px;line-height:1.7;margin:0;overflow-wrap:anywhere
 }
 details.ref-compare>summary{padding:12px 0}
-details.ref-practice>summary::marker,details.ref-compare>summary::marker{color:#698d83}
-.ref-compare-body{margin:0 0 10px;padding:2px 15px;background:#f2f7f2;border-radius:13px}
+details.ref-practice>summary::marker,details.ref-compare>summary::marker{color:var(--line-ink)}
+.ref-compare-body{margin:0 0 10px;padding:2px 15px;background:#f1f5f7;border-radius:6px}
 .ref-paper-row{padding:12px 0;display:flex;align-items:center;justify-content:space-between;gap:6px 15px;flex-wrap:wrap}
-.ref-paper-row+.ref-paper-row{border-top:1px solid #dce7de}
+.ref-paper-row+.ref-paper-row{border-top:1px solid var(--border)}
 .ref-paper-row b{font-size:14px;color:var(--deep)}
-.ref-paper-row small,.ref-catalog small{color:#59716c;font-size:13px}
+.ref-paper-row small,.ref-catalog small{color:var(--faint);font-size:13px}
 .ref-paper-row .ref-actions{gap:5px 12px}
 .ref-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
-.ref-catalog>div{border-radius:12px;background:#faf3e7;padding:12px 15px}
-.ref-catalog small{color:#855028;margin-bottom:4px}
+.ref-catalog>div{border-radius:6px;background:#f9f0e9;padding:12px 15px}
+.ref-catalog small{color:#794130;margin-bottom:4px}
 .ref-index .ref-compare>summary{font-size:15px}
 @media(max-width:620px){
  .ref-summary>.ico{display:none}
@@ -52,12 +52,12 @@ details.ref-practice>summary::marker,details.ref-compare>summary::marker{color:#
 .taskGroup{min-width:0}
 .source-strip{padding:4px 8px 0}
 .real-exams{font-size:14px;color:var(--ink);margin-top:7px}
-.real-exams>summary{padding:9px 0;font-size:14px;color:var(--green);font-weight:610}
-.real-exams>summary span{color:#657770;display:inline-block;font-size:13px;font-weight:500;margin-left:7px}
+.real-exams>summary{padding:9px 0;font-size:14px;color:var(--indigo);font-weight:610}
+.real-exams>summary span{color:var(--faint);display:inline-block;font-size:13px;font-weight:500;margin-left:7px}
 .real-exams p{font-size:14px;margin:6px 0}
 .real-exams .task{font-size:15px;padding:12px 0}
 .real-exams .task small{font-size:13px;display:block}
 dialog:has(.ref-index){width:min(780px,95%)}
-.qbox .ref-practice .out{padding:9px 12px;background:#eff5ed;border-radius:9px;color:#175149;text-decoration:none}
-.qbox .ref-practice .out:hover{background:#e3efe3}
+.qbox .ref-practice .out{padding:9px 12px;background:var(--mist);border-radius:5px;color:var(--indigo);text-decoration:none}
+.qbox .ref-practice .out:hover{background:var(--mist)}
 @media (min-width:751px) and (max-width:940px){.heroCopy p{text-wrap:balance}}

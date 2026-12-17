@@ -33,24 +33,24 @@ body{padding-top:env(safe-area-inset-top);padding-bottom:calc(var(--dock) + env(
  .words .soundTile .glyph{font-size:clamp(16px,4.45cqi,20px)}
  .words .soundTile .lengthy{font-size:clamp(16px,4.15cqi,19px)}
 }
-.speechbar{margin-top:10px;border-top:1px solid #e9ece5;padding-top:5px;gap:8px}
+.speechbar{margin-top:10px;border-top:1px solid var(--border);padding-top:5px;gap:8px}
 .speechbar .link{min-height:44px;gap:6px;font-weight:600}
 .voicePrefs{min-width:0;white-space:nowrap}
-.voicePrefs span{margin-left:3px;overflow:hidden;text-overflow:ellipsis;max-width:11em;font-weight:430;color:#586f69}
+.voicePrefs span{margin-left:3px;overflow:hidden;text-overflow:ellipsis;max-width:11em;font-weight:430;color:var(--faint)}
 #playRow{white-space:nowrap;flex:none}
-#playRow[aria-pressed="true"]{color:var(--orange)}
+#playRow[aria-pressed="true"]{color:var(--vermilion)}
 .deckVoice{margin-top:7px}
 .talkPrefs{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
-.voiceSample{background:linear-gradient(120deg,#eef5ee,#f5f5e8);border-radius:15px;padding:18px 12px 14px}
+.voiceSample{background:linear-gradient(120deg,var(--mist),#f1f5f7);border-radius:6px;padding:18px 12px 14px}
 .voiceSample p{font:600 22px/1.65 var(--japan);text-align:center;text-wrap:balance;color:var(--deep);margin:0 0 13px}
-.voiceSample .ib{border:1px solid #cfdcd2;background:var(--paper)}
+.voiceSample .ib{border:1px solid var(--border);background:var(--paper)}
 .voiceSample .row{gap:8px}
 .voiceSelect{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .talkPrefs label{font-weight:630}
 .talkPrefs select{display:block;width:100%;font-size:16px;font-weight:400;min-width:0;min-height:46px;text-overflow:ellipsis}
 .voiceFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .voiceFields select{margin-top:5px}
-.talkPrefs small,.talkPrefs details p{color:#5e7470;font-size:14px;margin:0}
+.talkPrefs small,.talkPrefs details p{color:var(--faint);font-size:14px;margin:0}
 .talkPrefs details,.talkPrefs details:not(.panel){margin:0;border-top:1px solid var(--border);padding-top:12px}
 .talkPrefs details p+p{margin-top:10px}
 .talkPrefs summary{min-height:38px}
@@ -148,10 +148,10 @@ footer.bound .link{min-height:44px}
  .top{flex-wrap:nowrap;height:64px;padding:0}
  .options .user>svg+svg{display:none}
  .top .options{gap:4px}
- .top nav{position:fixed;z-index:20;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(var(--dock) + env(safe-area-inset-bottom));padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:#fffefa;border-top:1px solid #dfe5db;box-shadow:0 -4px 14px #18373708}
+ .top nav{position:fixed;z-index:20;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));height:calc(var(--dock) + env(safe-area-inset-bottom));padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--paper);border-top:1px solid var(--border);box-shadow:0 -4px 14px #1b355417}
  .top nav button{flex-direction:column;gap:3px;font-size:12px;min-width:0;letter-spacing:0}
  .top nav button .ico{width:21px;height:21px}
- .top nav .active{color:var(--green);background:linear-gradient(#eff5ed,transparent)}
+ .top nav .active{color:var(--indigo);background:linear-gradient(var(--mist),transparent)}
  .top nav .active:after{top:-1px;bottom:auto;height:3px;left:24%;right:24%}
  html{scroll-padding-bottom:calc(var(--dock) + 15px + env(safe-area-inset-bottom))}
  .hero{min-height:318px;padding:18px 18px clamp(127px,36vw,180px);background-size:auto 68%;background-position:79% bottom}
@@ -262,8 +262,8 @@ footer.bound .link{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 
-.kanaShortcut{border:1px solid var(--border);background:var(--paper);padding:17px 19px;border-radius:16px;color:var(--green);text-align:left;gap:13px}
+.kanaShortcut{border:1px solid var(--border);background:var(--paper);padding:17px 19px;border-radius:8px;color:var(--indigo);text-align:left;gap:13px}
 .kanaShortcut:hover{background:var(--mist)}
-.kanaShortcut small{font-size:13px;color:#607775}
+.kanaShortcut small{font-size:13px;color:var(--faint)}
 @media(min-width:751px) and (max-width:940px){.hero .heroCopy p{max-width:19.8em;text-wrap:pretty}}
 @media(max-width:590px){.home .speechbar{margin-top:7px}.voiceSample .btn,.voiceSample .outline{min-height:44px}.home .hero{background-size:auto 66%}}

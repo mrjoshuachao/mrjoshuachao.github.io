@@ -1,6 +1,21 @@
-const brand=`<svg viewBox="0 0 58 48" width="52" height="44" aria-hidden="true"><circle cx="37" cy="14" r="11" fill="#e4704d"/><path fill="#206660" d="m2 34 18-25 11 15 6-7 19 19-18-3-8 4-12-5z"/><path fill="#fffaf0" d="M13 23l7-10 8 11-6-3-2 4-3-4zm19 3 5-6 7 8-7-3-3 3z"/><path d="M5 38q10-4 22 2 12-6 25-1M14 42q9 0 13 3 7-4 16-3" stroke="#206660" fill="none" stroke-width="2.3" stroke-linecap="round"/></svg>`
-const fox=`<svg viewBox="0 0 52 52" width="39" height="39" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#f4e8d0"/><path d="M10 21 9 7Q15 8 21 15L31 15Q39 8 43 7L42 22 47 31Q38 40 26 44 12 40 5 31Z" fill="#de8043"/><path d="M11 11 13 21 18 16ZM41 11 34 16 39 21Z" fill="#884735"/><path d="M5 31q10-5 21 6 11-11 21-6-13 13-21 13T5 31" fill="ivory"/><g fill="#233d38"><ellipse cx="17" cy="27" rx="1.8" ry="2.2"/><ellipse cx="35" cy="27" rx="1.8" ry="2.2"/><path d="M22 35Q26 33 30 35L26 39Z"/></g></svg>`
-const navs=[['home','House','今日學習'],['plan','CalendarDays','讀書計畫'],['kana','BookOpen','五十音表'],['review','BookMarked','錯題本'],['guide','GraduationCap','留學指南']]
+const brand=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60" width="52" height="44" aria-hidden="true">
+ <circle cx="30" cy="30" r="27" fill="#fcf8ee" stroke="#203b55" stroke-width="1.6"/>
+ <circle cx="36" cy="19" r="10" fill="#bc4a35"/>
+ <path fill="#fcf8ee" d="M23 16h11l-1.5 1h-6zm14 5h14v1H35zm-13-1h5v1h-6z"/>
+ <path d="M5 35 16 23l3 1 7-9 12 14 4-4 4 4 2-1 8 8-13 6-23 1-13-3Z" fill="#203b55"/>
+ <path fill="#fcf8ee" d="m12 31 4-6 3 2 7-10 8 11-6-4 2 5-5-4-2 5-2-2-5 4 1-4zm23 2 7-6 4 5-4-2-2 3-1-2z"/>
+ <path fill="#607e94" d="m15 37 10-10-4 8 6-5-2 5 8-3-5 5zm26 0 7-7 5 6-5-3-4 4z"/>
+ <path fill="#203b55" d="M5 37q25 9 50 0C49 62 13 64 5 37"/>
+ <g fill="#fcf8ee"><path d="M6 37q9-1 20 0t28 0c-6 3-16 2-24 2l-3 1 11 1c6 1 4 3-1 3l-11 1c-2 .4-2 1 2 2l10 3-5 3-12-5q-6-3 5-4l8-1q5-.6-2-1l-12-1q-5-1 2-3L7 39z"/><path d="M9 41h9l-2 1h-6zm3 3h7l-2 1h-4zm27 2h7l-2 1h-9zm4-5h8l-1 1h-5z"/></g>
+</svg>`
+const fox=`<svg viewBox="0 0 48 48" width="39" height="39" aria-hidden="true">
+ <circle cx="24" cy="24" r="23" fill="#e8eef0" stroke="#96a8af"/>
+ <path d="M8 8Q15 8 20 15Q24 14 28 15Q33 8 40 8L38 24Q39 31 29 37L24 41L19 37Q9 31 10 24Z" fill="#fffaf0" stroke="#203b55" stroke-width="1.6" stroke-linejoin="round"/>
+ <path fill="#b34432" d="M11 11 18 16 12 22ZM37 11 30 16 36 22ZM21 16 24 22 27 16 24 18zM11 24l9 5-7-1zm26 0-9 5 7-1zM14 30l3 4 4 1-3-3zm20 0-3 4-4 1 3-3z"/>
+ <path d="M14 21q5 0 7 6-5-1-7-6m20 0q-5 0-7 6 5-1 7-6M21 31q3-1 6 0l-3 3z" fill="#203b55"/>
+ <path d="m21 36 3-2 3 2" stroke="#b34432" stroke-width="1.1" fill="none"/>
+</svg>`
+const navs=[['home','House','今日學習'],['plan','CalendarDays','讀書計畫'],['kana','Kana','五十音表'],['review','BookMarked','錯題本'],['guide','Torii','留學指南']]
 function header(){
  clearTimeout(timer); $("#toast").classList.remove("show");let on=isKanaDay(day)?'kana':['lesson','write','result','quiz'].includes(page)?'home':page
  return `<header><div class="bound top"><button class="brand" onclick="todayGo()">${brand}<b>東川日和</b></button>
@@ -23,6 +38,7 @@ function goto(p,keep=false){
   lastPage=page;flash=0;studyChar=0;guideOn=true
   if(p==='write')studyChar=Math.max(0,lesson().chars.findIndex(c=>!(status(day).trained||[]).includes(c)))
  }
+ if(!['quiz','write','lesson','kana'].includes(p))deviceStudy.clear()
  page=p
  const content={home:home,plan:plan,kana:chart,review:review,guide:guide,lesson:readPage,write:writePage,quiz:quizPage,result:resultPage}[p]()
  app.innerHTML=header()+`<main class="bound ${p}">${failed?'<div class="notice">進度暫時無法保存。請從右上角設定匯出備份。</div>':''}${content}</main><footer class="bound"><span>東川日和　·　北海道留學手帳</span><div class="row">${btn("語音設定","readingVoice.open()","link","AudioLines")}${btn("考題出處","openPaperIndex()","link","FileText")}${btn("iPad 使用方式","ipadHelp()","link","Tablet")}${btn("教材來源","credits()","link","LibraryBig")}${btn("設定與備份","settings()","link","Settings")}</div></footer>`
@@ -30,11 +46,12 @@ function goto(p,keep=false){
  if(!keep)window.scrollTo(0,0)
  if(p==="write")mountWrite()
  if(p==="quiz")mountQuestion()
+ if(!keep||['lesson','quiz','write'].includes(p))deviceStudy.saveDraft()
 }
 function lightbox(title,body){halt();document.body.append($('#toast'));modal.innerHTML=`<div class="dialogContent"><div class="row split"><h2>${title}</h2>${ib("X","關閉","closeBox()")}</div>${body}</div>`;markJapanese(modal);if(!modal.open)modal.showModal();modal.scrollTop=0}
 function closeBox(){modal.close();halt()}
 modal.addEventListener('click',e=>{if(e.target===modal)closeBox()})
-modal.addEventListener('close',()=>{if(modal.open)return;document.body.append($('#toast'));if(page==='kana'&&board){board.destroy();board=null}halt()})
+modal.addEventListener('close',()=>{if(modal.open)return;document.body.append($('#toast'));if(page==='kana'&&board){board.destroy();board=null;deviceStudy.saveDraft()}halt()})
 function titlebar(){
  if(isKanaDay(day))return `<div class="row split pre">${btn('五十音專區',"goto('kana')","link","ArrowLeft")}<span>第 ${kanaUnit(day)} 組 · ${rows[kanaUnit(day)-1][2]}</span></div>`
  return `<div class="row split pre">${btn("課程首頁","goto('home')","link","ArrowLeft")}<span>第 ${weekOf(day)} 週　 /　 DAY ${n2(day)}　 ·　${md(dateFor(day))}（${dow(dateFor(day))}）</span></div>`}
@@ -57,7 +74,7 @@ function changeScript(k){script=k;goto('home',true)}
 function home(){
  let l=lesson(),title=l.heroTitle||l.title,p=status(day),act=!p.read?"goto('lesson')":!p.write?"goto('write')":!p.quiz?"begin()":"goto('lesson')",ds=steps(day),dif=day!==dayNow(),month=db.term
  const legend=l.kana?l.stage:l.stage+`　/　第 ${l.no} 課`,head=dif?'本課':"今日"
- return `${dif?`<div class="row split pre"><span>${dateFor(day)}　星期${dow(dateFor(day))}</span>${btn('回到今天','todayGo()','link','RotateCcw')}</div>`:''}
+ return `${deviceStudy.hint()}${dif?`<div class="row split pre"><span>${dateFor(day)}　星期${dow(dateFor(day))}</span>${btn('回到今天','todayGo()','link','RotateCcw')}</div>`:''}
  <section class="hero"><div class="heroCopy">
  <div class="row kicker"><span>DAY ${n2(day)}</span><i></i>${legend}</div>
  <h1 lang="ja" class="${title.length>=9?'long':''}">${htm(title)}</h1>

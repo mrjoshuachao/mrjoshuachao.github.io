@@ -1,5 +1,5 @@
 function settings(){
- lightbox("學習設定",`<div class="row split cloudPref"><b>跨裝置學習</b>${studySync.badge()}</div><form class="stack settings" onsubmit="applySettings(event)">
+ lightbox("學習設定",`${deviceStudy.info()}<div class="row split cloudPref"><b>跨裝置學習</b>${studySync.badge()}</div><form class="stack settings" onsubmit="applySettings(event)">
  <button type="button" class="outline" onclick="readingVoice.open()">${icon('AudioLines')} 日語聲音與試聽 ${icon('ChevronRight',16)}</button>
  <label>計畫第一天<input type="date" required id="start" value="${db.start}" min="2026-01-01" max="2028-09-15"></label>
  <label>目標入學月份<select id="term">${[10,4].map(t=>`<option value="${t}" ${db.term===t?'selected':''}>2028 年 ${t} 月 · ${t===10?'秋季':'春季'}</option>`).join('')}</select></label>
@@ -38,18 +38,18 @@ function upgradePlan(o){
   errors:Object.fromEntries(Object.entries(o.errors).map(([,e])=>[qfix(e.q).id,{...e,q:qfix(e.q)}])),
   history:o.history.map(r=>({...r,d:remap(r.d),items:r.items.map(i=>({...i,q:qfix(i.q)}))}))}
 }
+const validQuestion=q=>q&&Number.isInteger(q.day)&&q.day>0&&q.day<1100&&typeof q.type==='string'&&Object.hasOwn(labelType,q.type)&&(q.sound==null||typeof q.sound==='string')&&typeof q.prompt==='string'&&typeof q.answer==='string'&&(q.type==='ink'?KanaPad.supports(q.answer):Array.isArray(q.options)&&q.options.every(s=>typeof s==="string")&&q.options.includes(q.answer))&&typeof q.id==='string'&&!Object.hasOwn(Object.prototype,q.id)
 function validateProgress(o){
  o=upgradePlan(o)
   const date=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&iso(asDate(s))===s
   const assert=b=>{if(!b)throw 0}
   const isRecord=x=>x&&typeof x==='object'&&!Array.isArray(x)
   const dayNum=n=>Number.isInteger(n)&&n>0&&n<1100
-  const checkQ=q=>q&&dayNum(q.day)&&typeof q.type==='string'&&Object.hasOwn(labelType,q.type)&&(q.sound==null||typeof q.sound==='string')&&typeof q.prompt==='string'&&typeof q.answer==='string'&&(q.type==='ink'?KanaPad.supports(q.answer):Array.isArray(q.options)&&q.options.every(s=>typeof s==="string")&&q.options.includes(q.answer))&&typeof q.id==='string'&&!Object.hasOwn(Object.prototype,q.id)
   assert(isRecord(o)&&[10,4].includes(o.term)&&[.65,.85,1].includes(o.rate)&&date(o.start)&&o.start>='2026-01-01'&&o.start<`2028-${n2(o.term)}-01`)
   assert([o.errors,o.progress,o.notes,o.boxes,o.master||{}].every(isRecord))
-  assert(Object.values(o.errors).every(e=>checkQ(e.q)&&date(e.due)&&Number.isInteger(e.round)&&e.round>=0&&e.round<3&&Number.isInteger(e.times)))
+  assert(Object.values(o.errors).every(e=>validQuestion(e.q)&&date(e.due)&&Number.isInteger(e.round)&&e.round>=0&&e.round<3&&Number.isInteger(e.times)))
   assert(Object.values(o.progress).every(v=>isRecord(v)&&(!v.trained||Array.isArray(v.trained))))
-  assert(Object.values(o.notes).every(s=>typeof s==='string')&&Array.isArray(o.history)&&o.history.length<=35&&o.history.every(r=>date(r.date)&&dayNum(r.d)&&Number.isInteger(r.right)&&Number.isInteger(r.total)&&r.items.every(({q,a})=>checkQ(q)&&typeof a.correct==='boolean')))
+  assert(Object.values(o.notes).every(s=>typeof s==='string')&&Array.isArray(o.history)&&o.history.length<=35&&o.history.every(r=>date(r.date)&&dayNum(r.d)&&Number.isInteger(r.right)&&Number.isInteger(r.total)&&r.items.every(({q,a})=>validQuestion(q)&&typeof a.correct==='boolean')))
   return {curriculum:2,sync:studySync.metadata(o.sync),start:o.start,term:o.term,rate:o.rate,progress:o.progress,errors:o.errors,boxes:o.boxes,notes:o.notes,history:o.history,master:o.master||{},seen:!!o.seen,penOnly:o.penOnly===true}
 }
 async function importDb(file){
@@ -59,13 +59,13 @@ async function importDb(file){
   const json=JSON.parse(await file.text())
   if(json.app!==storeKey)throw 0
   const o=validateProgress(json.db)
-  if(confirm(`即將用 ${o.start} 開始的計畫取代這台裝置的紀錄，確定匯入？`)){localStorage.setItem(storeKey,JSON.stringify(o));db=o;invalidStored=false;failed=false;studySync.touch();closeBox();jump(studySync.resume());msg('進度已匯入。')}
+  if(confirm(`即將用 ${o.start} 開始的計畫取代這台裝置的紀錄，確定匯入？`)){localStorage.setItem(storeKey,JSON.stringify(o));db=o;deviceStudy.clear(true);invalidStored=false;failed=false;studySync.touch();closeBox();jump(studySync.resume());msg('進度已匯入。')}
  }catch(e){msg('無法匯入。請確認是本站備份，且瀏覽器空間充足。')}
 }
 function credits(){lightbox("教材與授權",`<h3>學習內容</h3><p>參考日本國際交流基金《いろどり 生活の日本語》入門（A1）、初級 1、初級 2（A2）共 54 課。每課詞語與句型連結原課本。中文講解、情境短文和每日基本題依教材重新編寫。選練歷屆試題會連到原題，另附本站撰寫的解析。A1、A2 是教材分級，不能直接換算 JLPT 級數。</p><div class="sources">${ext(KP,'官方假名表')}${ext(KIT,'課程詞表與句型')}${ext(links.tw,'繁體中文教材')}${ext(links.jf,'JLPT 題型')}</div>
  ${btn('查看官方問題集與歷屆出處','openPaperIndex()','link','FileText','ChevronRight')}<h3>發音與記憶</h3><p>可在「語音設定」切換裝置日文朗讀和假名真人錄音。104 個假名示範由 FUN Japanese Learning（Asuka Tsuchiya）錄音、Arsalan Anwari 彙編，取自 ${ext('https://huggingface.co/datasets/arsalan-anwari/kana-sounds','Kana Sounds')}，依 ${ext('https://creativecommons.org/licenses/by/4.0/','CC BY 4.0')} 使用，原始 MP3 未變更。詞句則使用瀏覽器的日語合成語音。重音及斷句以各課真人原音為準。若朗讀沒有聲音，請檢查音量與日文語音設定。圖像、台語和華語聯想僅幫助記憶。</p>
  <div class="sources">${ext(links.memo,'王可樂日語')}${ext(links.wunan,'五南・聯想法')}</div>
- <h3>手寫、圖示與插畫</h3><p>假名筆順圖取自 ${ext('https://kanjivg.tagaini.net/','KanjiVG')} © 2009–2026 Ulrich Apel，擷取、重繪與動畫依 ${ext('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0')} 分享。依筆畫特徵做近似比對，可能誤判個人筆跡。圖示採用 ${ext('https://lucide.dev/license','Lucide')}，授權文字保留於 icons.js。</p>
+ <h3>手寫、圖示與插畫</h3><p>假名筆順圖取自 ${ext('https://kanjivg.tagaini.net/','KanjiVG')} © 2009–2026 Ulrich Apel，擷取、重繪與動畫依 ${ext('https://creativecommons.org/licenses/by-sa/3.0/','CC BY-SA 3.0')} 分享。依筆畫特徵做近似比對，可能誤判個人筆跡。網站標誌與主要圖示為原創，部分操作圖示採用 ${ext('https://lucide.dev/license','Lucide')}，授權文字保留於 icons.js。</p>
  <h3>網站字型</h3><p>中文標題使用 ${ext('https://seed.line.me/index_tw.html','LINE Seed TW')} 700 與 800，採用 ${ext('./LINESeedTW-OFL.txt','SIL Open Font License 1.1')}。日文使用裝置提供的日文字型。</p>
  <details><summary>北海道三十一景</summary><p>以內建 ImageGen 繪製的浮世繪風當代創作。靈感來自北海道四季、和紙與木版套色，景色與年代皆為藝術想像。每天依裝置的本地日期輪替。地名可參閱 ${ext('https://www.visit-hokkaido.jp/spot/','北海道官方觀光網站')}。</p>${btn('翻閱風景','views.open()','link','MapPin','ChevronRight')}</details>`)}
 function ipadHelp(){lightbox('用 iPad 與 Apple Pencil 練習',`<ol>
@@ -73,7 +73,7 @@ function ipadHelp(){lightbox('用 iPad 與 Apple Pencil 練習',`<ol>
 <li>打開「手寫練習」或測驗的手寫題，把筆尖落在方格內。點眼睛可切換範本，按「看筆順」可以重播示範。</li>
 <li>如果手掌碰到畫面會留下筆跡，勾選「僅限手寫筆」。若沒有偵測到筆，確認 Apple Pencil 已配對並有電，也可以先取消勾選測試手指書寫。</li>
 <li>需要捲動網頁時，請從方格外側滑動。交卷後可以在錯題本的「測驗紀錄」看到筆跡與訂正。</li></ol>
- <p class="notice">用 Safari 或主畫面圖示開啟網站，在常用的入口點「雲端同步」，與 Mac 登入同一個 Puter 帳號。交卷後等到顯示「已同步」，就可以換裝置。面試筆記與筆跡圖片保留在原本的瀏覽器。</p>
+ ${deviceStudy.info()}<p class="notice">若想在不同裝置接續學習，請用 Safari 或主畫面圖示開啟網站，在常用的入口點「雲端同步」，與 Mac 登入同一個 Puter 帳號。交卷後等到顯示「已同步」，就可以換裝置。面試筆記與筆跡圖片保留在原本的瀏覽器。</p>
  ${btn('雲端同步','studySync.open()','btn','RefreshCw')}`)}
 loadProgress()
 day=studySync.resume()
@@ -96,7 +96,7 @@ function refreshDate(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDate()})
 addEventListener('pageshow',refreshDate)
 refreshDate()
-goto('home')
+if(location.hash||!deviceStudy.resume())goto('home')
 studySync.start()
 const shortLinks={'#views':()=>views.open(),'#voice':()=>readingVoice.open(),'#kana':()=>goto('kana'),'#calendar':()=>planAt(day),'#sync':()=>studySync.open(),'#papers':()=>openPaperIndex()}
 function sharedView(){

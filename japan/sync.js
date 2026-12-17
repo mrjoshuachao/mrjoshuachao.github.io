@@ -97,7 +97,7 @@ const studySync=(()=>{
   return before!==json(portable(db))
  }
  const labels={off:'雲端同步',wait:'等待同步',busy:'同步中',ok:'已同步',offline:'離線中',login:'請登入',fail:'同步暫停'}
- const cloudIcon='<svg class="ico" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18.5a5 5 0 0 1-.9-9.7A7 7 0 0 1 18.7 10a4.3 4.3 0 0 1-.6 8.5"/><path d="M8 14l4-4 4 4m-4-4v11"/></svg>'
+ const cloudIcon=icon('CloudUpload',21)
  function badge(){
   return `<button class="syncBadge ${mode}" onclick="studySync.open()" aria-label="雲端同步，${labels[mode]}" title="${labels[mode]}">${mode==='ok'?icon('CircleCheck',19):mode==='busy'?icon('RefreshCw',19):['fail','login','offline'].includes(mode)?icon('TriangleAlert',19):cloudIcon}<span>${labels[mode]}</span></button>`
  }
@@ -115,6 +115,7 @@ const studySync=(()=>{
   const actions=need?btn(connecting?'正在登入…':!ready?(loaded?'連線中…':'重新連線'):linked?'重新登入 Puter':'登入 Puter 並啟用','studySync.connect()','btn','UserRound','',(connecting||(!ready&&loaded))?'disabled':''):
     btn('立即同步','studySync.run()','btn','RefreshCw','',active?'disabled':'')
   return `${status}
+   ${linked?'':deviceStudy.info()}
    <p>在 iPad 和 Mac 各開啟一次這個頁面，登入<strong>同一個 Puter 帳號</strong>。之後完成練習、交卷或重新開啟網頁時會自動同步。</p>
    <ul><li>同步課表日期、上次選課、已練的字、成績、錯題排程和最近 35 份答卷的文字。</li>
    <li>面試筆記、申請清單、手寫圖與觸控筆設定只留在這個瀏覽器。</li></ul>
@@ -156,7 +157,7 @@ const studySync=(()=>{
    const user=await p.auth.getUser()
    if(user.is_temp||!user.uuid||!user.username){await p.auth.signOut();return paint(config?'login':'off','請使用可在兩台裝置登入的正式帳號。')}
    if(config&&config.uid!==user.uuid){await p.auth.signOut();return paint('login','帳號不同，沒有上傳。請登入原本的帳號。')}
-   if(!config&&!confirm(`要將這個瀏覽器的學習進度與 Puter 帳號 ${user.username} 合併並開啟自動同步嗎？`)){
+   if(!config&&!confirm(`請先確認這個瀏覽器的進度都是你的。要將這些學習紀錄與 Puter 帳號 ${user.username} 合併並開啟自動同步嗎？`)){
     await p.auth.signOut();return paint('off')
    }
    const c=config||{uid:user.uuid,user:user.username,device:rand()}
@@ -170,7 +171,7 @@ const studySync=(()=>{
   return run()
  }
  async function stop(){
-  if(!confirm('要關閉這台裝置的同步嗎？已存的本機和雲端紀錄都會保留。'))return
+  if(!confirm('要關閉這台裝置的同步嗎？已存的本機和雲端紀錄都會保留。使用相同瀏覽器設定檔的人仍能看到本機資料。'))return
   clearTimeout(waiting)
   localStorage.removeItem(configKey);config=null;cache.clear()
   paint('off','已關閉自動同步。')
@@ -284,7 +285,55 @@ const studySync=(()=>{
    if(config&&rerun)queue(100)
   }
  }
+ // A storage event can arrive after the next edit in another tab. Keep the
+ // previous values so an edit to one field need not replace the others.
+ let tab
+ function rememberLocal(raw){
+  tab={db,raw,notes:{...db.notes},boxes:{...db.boxes}}
+ }
+ function mergeLocal(raw){
+  const other=validateProgress(JSON.parse(raw)),snapshot=checked(other)
+  const savedResult=page==='result'?db.history[viewId]:null
+  let changed=merge(snapshot)
+  if(savedResult)viewId=Math.max(0,db.history.indexOf(savedResult))
+  if(other.sync.rev&&(!meta().rev||other.sync.rev>meta().rev))meta().rev=other.sync.rev
+  // Only the local browser can supply these fields. Never add them to portable().
+  for(const field of ['notes','boxes']){
+   const prev=tab[field],current=db[field],incoming=other[field]
+   for(const id of new Set([...Object.keys(prev),...Object.keys(incoming)])){
+    if(!/^\d+$/.test(id)||current[id]!==prev[id])continue
+    if(!Object.hasOwn(incoming,id))delete current[id]
+    else if(field==='notes'||typeof incoming[id]==='boolean')current[id]=incoming[id]
+   }
+  }
+  const originals=new Map(other.history.map(r=>[recordId(r),r]))
+  for(const row of db.history){
+   const source=originals.get(recordId(row))
+   if(!source)continue
+   row.items.forEach(({q,a},i)=>{
+    if(q.type!=='ink'||a.img)return
+    const item=source.items[i]
+    if(item?.q.id===q.id&&item.q.answer===q.answer&&/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(item.a.img)){
+     a.img=item.a.img
+     changed=true
+    }
+   })
+  }
+  return changed
+ }
+ function beforeSave(){
+  // importDb() deliberately replaces the entire db. Never merge the prior
+  // browser state into a newly imported backup.
+  if(!failed&&tab?.db===db){
+   const raw=localStorage.getItem(storeKey)
+   if(raw&&raw!==tab.raw)mergeLocal(raw)
+  }
+  const raw=json(db)
+  rememberLocal(raw)
+  return raw
+ }
  function start(){
+  if(!failed)rememberLocal(localStorage.getItem(storeKey))
   for(const v of Object.values(meta().at))clock=Math.max(clock,+v.slice(0,13))
   if(config)run()
   const awake=()=>{if(!document.hidden&&config)queue(150)}
@@ -295,11 +344,12 @@ const studySync=(()=>{
    if(e.key===configKey&&config&&readConfig()?.device!==config.device){config=null;paint('off')}
    if(e.key===storeKey&&e.newValue&&!failed){
     try{
-     const other=validateProgress(JSON.parse(e.newValue))
-     if(merge(checked(other))){
-      if(other.sync.rev&&(!meta().rev||other.sync.rev>meta().rev))meta().rev=other.sync.rev
-      pendingView=true;refresh()
-     }
+     if(e.storageArea&&e.storageArea!==localStorage)return
+     const raw=localStorage.getItem(storeKey)
+     if(!raw||raw===tab?.raw||tab?.db!==db)return
+     const changed=mergeLocal(raw)
+     rememberLocal(raw)
+     if(changed){pendingView=true;refresh()}
     }catch{/* Ignore unreadable data from another tab. */}
    }
   })
@@ -310,7 +360,7 @@ const studySync=(()=>{
   })
   setInterval(()=>{if(!document.hidden&&config&&navigator.onLine&&!active)run()},90000)
  }
- return {metadata,touch,remember,resume,answer,stamp,progress,badge,open,connect,run,stop,start,enabled:()=>!!config}
+ return {metadata,touch,remember,resume,answer,stamp,progress,badge,open,connect,run,stop,start,beforeSave,enabled:()=>!!config}
 })()
 window.studySync=studySync
 window.rememberDay=studySync.remember

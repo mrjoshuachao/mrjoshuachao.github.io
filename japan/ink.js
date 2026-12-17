@@ -16,7 +16,7 @@
   const avg = values => values.reduce((a,b)=>a+b,0)/values.length;
   const mix = (a,b,f) => [lerp(a[0],b[0],f),lerp(a[1],b[1],f)];
   const square = 109, N = 24;
-  const guideColor = '#c7d7d2', penColor = '#164e46', accent = '#cf602f';
+  const guideColor = '#a3b4bf', penColor = '#1c3046', accent = '#b34432';
 
   // Every path selected from this KanjiVG release uses one M followed by relative cubic curves.
   function flatten(d) {
@@ -175,7 +175,7 @@
     }
     updateMode();
     canvas.className='kana-ink';
-    canvas.style.cssText='display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:none;overscroll-behavior:contain;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:crosshair;background:#fffcf6;box-shadow:0 0 0 1px #d9ded6;border-radius:12px';
+    canvas.style.cssText='display:block;width:100%;height:auto;aspect-ratio:1/1;touch-action:none;overscroll-behavior:contain;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:crosshair;background:#fffdf6;box-shadow:0 0 0 1px #d8d4c8;border-radius:12px';
     container.replaceChildren(canvas);
     const ctx=canvas.getContext('2d');
     ctx.scale(8,8);
@@ -197,11 +197,11 @@
       }
     }
     function grid() {
-      ctx.fillStyle='#fffcf6';
+      ctx.fillStyle='#fffdf6';
       ctx.fillRect(0,0,square,square);
       ctx.setLineDash([1.25,1.55]);
-      linePath([[0,54.5],[109,54.5]],'#dcd9ca',.47);
-      linePath([[54.5,0],[54.5,109]],'#dcd9ca',.47);
+      linePath([[0,54.5],[109,54.5]],'#d8d4c8',.47);
+      linePath([[54.5,0],[54.5,109]],'#d8d4c8',.47);
       ctx.setLineDash([]);
     }
     function traceLine(i,color,width) {
@@ -215,7 +215,7 @@
       ctx.font='600 6.2px system-ui,sans-serif';
       ctx.textBaseline='alphabetic';
       data[target][1].forEach(([x,y],i)=>{
-        ctx.fillStyle=i===activeIndex?'#aa491e':accent;
+        ctx.fillStyle=i===activeIndex?'#8f3225':accent;
         ctx.fillText(String(i+1),clamp(x,.8,103),clamp(y,6.2,108));
       });
     }
