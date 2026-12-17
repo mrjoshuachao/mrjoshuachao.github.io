@@ -162,11 +162,12 @@
     if (score<81) reason=prefix+'的筆順與輪廓大致吻合。再留意第 '+(m.i+1)+' 筆，從格子'+location(ref.paths[m.i].pts[0])+'起筆。';
     return {score,pass:true,reason};
   }
-  // Both handwriting surfaces use one pointer owner. A touch can be primary at
-  // the same time as a Pencil, and can arrive or be cancelled before the pen.
+  // One physical stroke can have both a PointerEvent ID and a WebKit Touch ID.
+  // Neither a finger nor the second event stream should start a second line.
   let lastPen=-Infinity;
   function listen(canvas, {onlyPen,begin,sample,finish}) {
     let owner=null, type='', bounds, fallback=false;
+    let stylus=null, startX, startY, moving='';
     const prevent=e=>{if(e.cancelable!==false)e.preventDefault();};
     const mine=e=>owner!==null&&e.pointerId===owner&&(!e.pointerType||type===e.pointerType);
     const outsideEvents=['pointermove','pointerup','pointercancel'];
@@ -180,37 +181,59 @@
       fallback=true;
       for(const name of outsideEvents)root.addEventListener?.(name,outside,{passive:false});
     }
-    function stop(commit) {
-      if(owner===null)return;
-      const id=owner,kind=type;
-      owner=null;type='';
-      if(kind==='pen')lastPen=performance.now();
+    function release() {
+      const id=owner;
+      owner=null;
       if(fallback)for(const name of outsideEvents)root.removeEventListener?.(name,outside);
       fallback=false;
-      try{if(canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id);}catch{}
+      if(id!==null)try{if(canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id);}catch{}
+    }
+    function stop(commit) {
+      if(!type)return;
+      const kind=type;
+      type='';stylus=null;moving='';
+      release();
+      if(kind==='pen')lastPen=performance.now();
       finish(commit,kind);
     }
     const cancel=()=>stop(false);
     function down(e) {
-      const pen=e.pointerType==='pen';
-      if(e.button!==0&&!(pen&&e.button===-1&&e.buttons===1))return;
+      if(e.button!==0&&!(e.pointerType==='pen'&&e.button===-1))return;
       prevent(e);
+      start(e);
+    }
+    function start(e,touchId=null) {
+      const pen=e.pointerType==='pen';
       if(!pen&&onlyPen())return;
       if(pen){
-        // Preempt even a small, single, already-moving palm contact.
+        // Match only the other event stream at the same contact. Reusing a
+        // pointer ID, even at the same pixel, always starts a fresh stroke.
+        const paired=type==='pen'&&(touchId===null?owner===null:stylus===null)
+          &&Math.abs(e.clientX-startX)<3&&Math.abs(e.clientY-startY)<3;
+        if(paired){
+          if(touchId===null)capture(e);
+          else stylus=touchId;
+          return;
+        }
+        // A missing lift must not erase the last pen stroke. Discard palms.
+        if(type)stop(type==='pen');
         lastPen=performance.now();
-        if(owner!==null)cancel();
       }else if(e.pointerType==='touch'){
         if(type==='touch'&&owner!==e.pointerId){cancel();return;}
         if(performance.now()-lastPen<1050||e.isPrimary===false)return;
         if(Math.min(e.width,e.height)>32&&Math.max(e.width,e.height)>52)return;
       }
-      if(owner!==null)return;
+      if(type)return;
       // Touch gestures are disabled over the paper. No synchronous layout
       // reads are needed in the hot path while the pencil moves.
       bounds=canvas.getBoundingClientRect();
       if(!bounds.width||!bounds.height||begin(e,bounds)===false)return;
-      type=e.pointerType;owner=e.pointerId;
+      type=e.pointerType||'mouse';startX=e.clientX;startY=e.clientY;
+      if(touchId===null)capture(e);
+      else stylus=touchId;
+    }
+    function capture(e) {
+      owner=e.pointerId;
       try{canvas.setPointerCapture(owner);}catch{followOutside(e);}
     }
     function move(e) {
@@ -218,6 +241,8 @@
       prevent(e);
       if(type==='pen'&&e.type==='pointermove'&&e.isTrusted&&e.buttons===0&&e.pressure===0)return;
       if(e.type==='pointermove'){
+        if(moving==='stylus')return;
+        moving='pointer';
         let batch;
         try{batch=e.getCoalescedEvents?.();}catch{}
         if(batch)for(const pt of batch)sample(pt,bounds,type);
@@ -227,13 +252,42 @@
     function up(e) {
       if(!mine(e))return;
       const commit=e.type==='pointerup';
+      if(!commit&&stylus!==null){
+        release();moving='';
+        return;
+      }
       if(commit)move(e);
-      stop(commit);
+      stop(commit||type==='pen');
+    }
+    function paperTouch(e) {
+      // Pointer-event preventDefault alone does not suppress iPadOS Scribble.
+      // Cancel the parallel touch gesture from the first tap, on paper only.
+      prevent(e);
+      const touches=e.changedTouches;
+      for(let i=0;i<touches?.length;i++){
+        const t=touches[i];
+        if(t.touchType!=='stylus')continue;
+        const pt={pointerType:'pen',clientX:t.clientX,clientY:t.clientY,pressure:t.force};
+        if(e.type==='touchstart')start(pt,t.identifier);
+        else if(t.identifier===stylus){
+          if(e.type==='touchmove'){
+            // Take the first moving stream, never draw samples twice.
+            if(moving==='pointer')continue;
+            moving='stylus';
+            sample(pt,bounds,'pen');
+          }else if(e.type==='touchcancel'&&owner!==null){
+            stylus=null;moving='';
+          }else{
+            if(e.type==='touchend')sample(pt,bounds,'pen');
+            stop(true);
+          }
+        }
+      }
     }
     // Protect against a second contact starting a browser gesture or pressing
     // an adjacent control mid-stroke. Leave normal page navigation untouched.
     function shield(e) {
-      if(type!=='pen'&&!(e.target===canvas&&onlyPen()))return;
+      if(type!=='pen'||e.target===canvas)return;
       const touches=e.changedTouches;
       if(touches?.length&&Array.from(touches).every(t=>t.touchType==='direct'))prevent(e);
     }
@@ -241,6 +295,7 @@
       if(type==='pen'&&e.pointerType==='touch'){prevent(e);e.stopImmediatePropagation();}
     }
     const events=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up],
+      ['touchstart',paperTouch],['touchmove',paperTouch],['touchend',paperTouch],['touchcancel',paperTouch],
       ['lostpointercapture',followOutside],['contextmenu',prevent],['selectstart',prevent],['dragstart',prevent],
       ['gesturestart',prevent],['gesturechange',prevent],['gestureend',prevent]];
     for(const [key,fn] of events)canvas.addEventListener(key,fn,{passive:false});
@@ -248,7 +303,7 @@
     for(const name of ['touchstart','touchmove'])doc?.addEventListener(name,shield,{capture:true,passive:false});
     doc?.addEventListener('click',blockPalmClick,true);
     return {
-      cancel, commit:()=>stop(true), active:()=>owner!==null,
+      cancel, commit:()=>stop(true), active:()=>!!type,
       destroy(){
         cancel();
         for(const [key,fn] of events)canvas.removeEventListener(key,fn);
