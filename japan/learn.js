@@ -66,7 +66,7 @@ function learnChar(i){studyChar=+i;goto('write',true)}
 function writePage(){
  let l=lesson(),chars=l.chars,c=chars[studyChar],trained=status(day).trained||[],p=kanaData(c)
  return titlebar()+`<div class="stack"><div class="row split"><h1>手寫練習</h1><span class="muted">約 10 分鐘</span></div>
- ${l.kana?'':panel('整詞連寫',`<p>選一組詞語，一次寫完整句。每組有十遍練習空間，範字會一遍比一遍少，短詞會提早留白。最後三遍完全默寫。寫完一行就能進入測驗，也可以往下練單字筆順。</p>
+ ${l.kana?'':panel('整詞連寫',`<p>選一組詞語，一次寫完整句。每組練習十遍。直接在下一行落筆或按「下一遍」，先前的筆跡和範字就會被遮住。範字逐遍減少，最後三遍完全默寫。寫完一行就能進入測驗，也可以往下練單字筆順。</p>
  <div class="row chips">${l.pairs.map((w,i)=>btn(`<span lang="ja">${htm(w[0])}</span>`,`wordPad.open(${i})`,'chip','PencilLine')).join('')}</div>`,'NotebookPen')}
  <div class="cols"><section class="panel center"><div class="row split"><h2 lang="ja">${c}　${p?.r||''}</h2><span class="muted">共 ${KanaPad.strokeCount(c)} 筆</span></div>${inkBoard(true)}
  <div class="row center buttons">${btn('檢查筆跡','checkInk()','outline')}${btn('寫好了，下一字','writeNext()','btn','','ArrowRight')}</div></section>

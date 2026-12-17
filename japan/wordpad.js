@@ -26,12 +26,12 @@ window.wordPad=(function wordPadModule(){
     return new Promise((resolve,reject)=>{
       const tx=handle.transaction('words',value?'readwrite':'readonly')
       const words=tx.objectStore('words')
-      const req=!value?words.get(key):value.cells.length?words.put(value,key):words.delete(key)
+      const req=!value?words.get(key):(value.cells.length||value.current)?words.put(value,key):words.delete(key)
       tx.oncomplete=()=>resolve(req.result)
       tx.onabort=()=>reject(tx.error)
     })
   }
-  const reads=new Map()
+  const reads=new Map(),positions=new Map()
   // Keep the surviving hints in their original cells. Short words run out
   // of letters before row 8. A missing letter never reappears further down.
   function examples(letters){
@@ -65,15 +65,16 @@ window.wordPad=(function wordPadModule(){
     lightbox(`${icon('NotebookPen',22)} 整句練習簿`,`
       <div class="wp-book">
         <div class="wp-heading">
-          <div><strong lang="ja">${htm(word)}</strong>
+          <div><div class="wp-answer"><strong lang="ja">${htm(word)}</strong>
           <div class="wp-reading">${word===reading||hira(word)===hira(reading)?'':'<span lang="ja">'+htm(reading)+'</span> · '}${htm(latin)}</div>
-          <div>${htm(meaning)}</div></div>
+          <b class="wp-count" aria-live="polite"></b></div>
+          <div class="wp-meaning">${htm(meaning)}</div></div>
           <button type="button" data-wp="listen" aria-label="聽整個詞的發音">${icon('Volume2',24)}</button>
         </div>
-        <div class="wp-nav"><b>範字逐遍減少，最後三遍默寫</b><label class="wp-pen"><input type="checkbox" ${db.penOnly?'checked':''}>僅限手寫筆<span>防手掌誤觸</span></label></div>
+        <div class="wp-nav"><b class="wp-tip">換行自動遮住前一遍，最後三遍默寫</b><label class="wp-pen"><input type="checkbox" ${db.penOnly?'checked':''}>僅限手寫筆<span>防手掌誤觸</span></label></div>
         <div class="wp-controls">
           ${tool('undo','Undo2','復原')}${tool('clear','Eraser','清空此頁')}
-          ${tool('size','',large?'還原格子':'加大格子')}${tool('guide','EyeOff','隱藏範字')}${tool('cover','PenLine','進入默寫')}
+          ${tool('size','',large?'還原格子':'加大格子')}${tool('guide','EyeOff','隱藏範字')}${tool('advance','ChevronDown','下一遍')}
         </div>
         <div class="wp-paper"><div class="wp-gutter" aria-hidden="true"></div><div class="wp-sheet">
           <div class="wp-guides" lang="ja" aria-hidden="true"></div>
@@ -87,16 +88,17 @@ window.wordPad=(function wordPadModule(){
     const canvas=field('canvas'),ctx=canvas.getContext('2d',{desynchronized:true}),guide=field('.wp-guides'),sheet=field('.wp-sheet')
     const status=field('.wp-status')
     let cells=[],undoClear,stroke=null,handle,ready=false,revision=0
+    let current=positions.get(key)??0,review=false,previous=null
     let cols=1,rows=1,size=64,ratio=2,lastPoint=null
     let closed=false,dirty=false,timer
     const alive=()=>!closed&&root.isConnected&&modal.open
     const report=(text,warn=false)=>{status.textContent=text;status.classList.toggle('wp-warn',warn)}
-    const saved='沿左邊數字滑動捲頁。筆跡只存於此瀏覽器。'
+    const saved='沿左側數字欄滑動捲頁。筆跡只存於此瀏覽器。'
     const temporary='無法存取本機筆跡，這次練習只會保留到網頁重新載入。'
     function flush(){
       clearTimeout(timer)
       if(!dirty||!ready)return
-      const value={copies,cells:cells.slice()},serial=revision
+      const value={copies,current,cells:cells.slice()},serial=revision
       dirty=false
       if(!handle){fallback.set(key,value);report(temporary,true);return}
       return store(handle,key,value).then(()=>{
@@ -114,37 +116,51 @@ window.wordPad=(function wordPadModule(){
       dirty=true;revision++;schedule()
     }
     function refresh(){
-      button('undo').disabled=!cells.length&&!undoClear
-      button('clear').disabled=!ready||!cells.length
+      const hasInk=cells.at(-1)?.[0]?.[0]===current||cells.some(line=>line[0]?.[0]===current)
+      button('undo').disabled=review||(!hasInk&&!undoClear)
+      button('advance').disabled=!ready||(!review&&!hasInk)
+      button('clear').disabled=!ready||(!cells.length&&!current)
       root.classList.toggle('wp-waiting',!ready)
     }
     async function fetchInk(){
       // If the notebook was quickly reopened, first let its previous instance
       // finish restoring and saving. The canvas stays writable during this read.
       await reads.get(key)
-      let old=[]
+      let old=[],resume
       try{
         const storage=await database(),data=await store(storage,key)
         if(data){
           if(!Number.isInteger(data.copies)||data.copies<1||data.copies>12||
             !Array.isArray(data.cells)||!data.cells.every(s=>Array.isArray(s)&&s.every(pt=>Array.isArray(pt)&&pt.length===4&&pt.every(Number.isFinite))))throw new Error('Invalid word draft')
           old=data.cells
+          resume=data.current
         }
         handle=storage
         report(saved)
       }catch{report(temporary,true)}
       if(fallback.has(key)){
         old=fallback.get(key).cells
+        resume=fallback.get(key).current
         handle=null
         report(temporary,true)
       }
       ready=true
+      // Legacy notebooks only stored strokes. Resume at the last written
+      // attempt, unless the learner has already begun writing on this open.
+      if(!revision&&!stroke){
+        if(!Number.isInteger(resume))resume=old.reduce((n,line)=>Math.max(n,line[0]?.[0]||0),0)
+        if(Number.isInteger(resume))current=clamp(resume,0,copies-1)
+      }
       if(old.length)cells=old.concat(cells)
       if(!alive())return flush()
       // Never resize or clear a live stroke to restore older work.
+      showAttempt()
       if(old.length)paint(old)
       refresh()
-      if(!stroke)schedule()
+      if(!stroke){
+        if(current&&!revision)centerLine()
+        schedule()
+      }
     }
     function layout(){
       if(!alive()||!sheet.clientWidth)return
@@ -161,7 +177,7 @@ window.wordPad=(function wordPadModule(){
       guide.style.setProperty('--wp-size',`${size}px`)
       field('.wp-gutter').innerHTML=clues.map((_,i)=>`<b style="height:${rows*size}px">${i+1}</b>`).join('')
       guide.innerHTML=clues.map(row=>`<div>${row.map(c=>`<span>${htm(c)}</span>`).join('')}</div>`).join('')
-      root.style.setProperty('--wp-curtain',`${7*rows*size}px`)
+      showAttempt()
       ratio=Math.min(3,window.devicePixelRatio||1.5,3900/height,3900/width,Math.sqrt(12000000/(height*width)))
       canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio)
       ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0)
@@ -186,7 +202,13 @@ window.wordPad=(function wordPadModule(){
       ctx.moveTo(sx,sy);ctx.lineTo(x,y);ctx.stroke()
     }
     function paint(lines){
-      for(const line of lines)line.forEach((pt,n)=>segment(line[n-1],pt))
+      // Do not even replay earlier attempts into the live canvas when
+      // rotating, restoring a notebook or undoing a stroke.
+      for(const line of lines)line.forEach((pt,n)=>{
+        if(!review&&pt[0]!==current)return
+        const prev=line[n-1]
+        segment(prev?.[0]===pt[0]?prev:null,pt)
+      })
     }
     function repaint(){
       ctx.clearRect(0,0,cols*size,rows*copies*size)
@@ -194,9 +216,9 @@ window.wordPad=(function wordPadModule(){
     }
     function sample(e,r,kind){
       const x=clamp((e.clientX-r.left)/r.width*cols,0,cols-.001)
-      const y=clamp((e.clientY-r.top)/r.height*rows*copies,0,rows*copies-.001)
-      if(y/rows>=7&&!root.classList.contains('wp-recall'))cover(true)
-      if(y/rows<7&&root.classList.contains('wp-recall'))return
+      // A long Pencil stroke can cross a rule. Only a fresh pen-down
+      // may advance the attempt, never a move or a coalesced sample.
+      const y=clamp((e.clientY-r.top)/r.height*rows*copies,current*rows,(current+1)*rows-.001)
       const width=kind==='pen'?(e.pressure>0?1.25+e.pressure*2.4:stroke.at(-1)?.[3]||2.2):2.2
       const [sx,sy]=lastPoint||[x,y]
       const distance=Math.hypot(x-sx,y-sy)
@@ -215,7 +237,15 @@ window.wordPad=(function wordPadModule(){
     const input=KanaPad.listen(canvas,{
       onlyPen:()=>db.penOnly,
       begin(e,r){
-        if((e.clientY-r.top)/r.height<.7&&root.classList.contains('wp-recall'))return false
+        const row=clamp(Math.floor((e.clientY-r.top)/r.height*copies),0,copies-1)
+        if(review||row<current)return false
+        previous=null
+        if(row!==current){
+          previous=current
+          current=row
+          showAttempt()
+          ctx.clearRect(0,0,cols*size,rows*copies*size)
+        }
         clearTimeout(timer)
         stroke=[]
         sample(e,r,e.pointerType)
@@ -226,9 +256,10 @@ window.wordPad=(function wordPadModule(){
           cells.push(stroke);undoClear=null
           refresh();save()
         }else{
-          repaint();schedule()
+          if(previous!==null){current=previous;showAttempt()}
+          refresh();repaint();schedule()
         }
-        stroke=null;lastPoint=null
+        stroke=null;lastPoint=null;previous=null
       }
     })
     button('size').onclick=e=>{
@@ -236,42 +267,89 @@ window.wordPad=(function wordPadModule(){
       try{localStorage.setItem(sizeKey,large?'large':'standard')}catch{}
       e.currentTarget.textContent=large?'還原格子':'加大格子'
       layout()
-      if(root.classList.contains('wp-recall'))guide.children[7].scrollIntoView({block:'center'})
+      centerLine()
     }
     button('listen').onclick=e=>speak(readVoice(pair),e.currentTarget)
-    function cover(on){
-      root.classList.toggle('wp-recall',on)
-      button('cover').innerHTML=on?icon('Eye',18)+'看前七遍':icon('EyeOff',18)+'進入默寫'
-      button('guide').disabled=on
-      field('.wp-heading').inert=on
-      if(on)halt()
+    function centerLine(){
+      guide.children[review?0:current]?.scrollIntoView({block:'center',behavior:'instant'})
     }
-    button('cover').onclick=()=>{
-      const on=!root.classList.contains('wp-recall')
-      cover(on)
-      guide.children[on?7:0].scrollIntoView({block:'center'})
+    function showAttempt(){
+      const recall=!review&&current>=7,hidden=guide.classList.contains('wp-hide')
+      positions.set(key,current)
+      root.dataset.copy=String(current+1)
+      root.classList.toggle('wp-review',review)
+      root.classList.toggle('wp-recall',recall)
+      root.classList.toggle('wp-masked',!review&&(current>0||hidden))
+      const count=field('.wp-count')
+      const text='第 '+(current+1)+' 遍 ／ '+copies+(recall?'　默寫':'')
+      if(count.textContent!==text)count.textContent=text
+      const nums=field('.wp-gutter').children
+      for(let i=0;i<copies;i++){
+        const row=guide.children[i]
+        row.classList.toggle('wp-past',!review&&i<current)
+        row.classList.toggle('wp-future',!review&&i>current)
+        nums[i].classList.toggle('wp-active',!review&&i===current)
+        nums[i].classList.toggle('wp-done',!review&&i<current)
+      }
+      field('.wp-tip').textContent=review?'對照筆跡與範字，這時不能書寫。':'換行自動遮住前一遍，最後三遍默寫'
+      const advance=button('advance')
+      const action=review?'return':current===copies-1?'review':'advance'
+      if(advance.dataset.action!==action){
+        advance.dataset.action=action
+        advance.innerHTML=review?icon('PenLine',18)+'回到練習':action==='review'?icon('Eye',18)+'完成對照':icon('ChevronDown',18)+'下一遍'
+      }
+      button('guide').disabled=recall||review
+      button('listen').disabled=recall
+      if(recall)halt()
+    }
+    function completed(copy){
+      const coverage=Array.from({length:copies},()=>new Set())
+      for(const line of cells)for(const [n,pos] of line)coverage[n]?.add(Math.floor(pos))
+      const full=row=>letters.every((c,i)=>/[、。！？・\s]/u.test(c)||row.has(i))
+      return copy===undefined?coverage.some(full):full(coverage[copy])
+    }
+    button('advance').onclick=()=>{
+      input.commit()
+      if(current<copies-1){
+        current++
+        undoClear=null
+        save()
+      }else{
+        if(!review&&!completed(current)){
+          msg('請先寫完第十遍，每個字都要寫在對應的格子裡。')
+          return
+        }
+        review=!review
+      }
+      showAttempt();repaint();refresh();centerLine()
     }
     button('guide').onclick=e=>{
       const hidden=guide.classList.toggle('wp-hide')
       e.currentTarget.innerHTML=hidden?icon('Eye',18)+'顯示範字':icon('EyeOff',18)+'隱藏範字'
+      showAttempt()
     }
     field('input').onchange=e=>{input.cancel();setPenOnly(e.target.checked)}
     button('undo').onclick=()=>{
       input.commit()
-      if(undoClear){cells=undoClear;undoClear=null}
-      else cells.pop()
+      if(undoClear){
+        cells=undoClear.cells;current=undoClear.current;undoClear=null
+        showAttempt();centerLine()
+      }else{
+        // An empty line must never undo a stroke on a covered line.
+        const i=cells.findLastIndex(line=>line[0]?.[0]===current)
+        if(i<0)return
+        cells.splice(i,1)
+      }
       refresh();repaint();save()
     }
     button('clear').onclick=()=>{
       input.commit()
-      undoClear=cells;cells=[]
-      refresh();repaint();save()
+      undoClear={cells,current};cells=[];current=0;review=false
+      showAttempt();refresh();repaint();save();centerLine()
     }
     if(button('next'))button('next').onclick=()=>{
       input.commit()
-      const coverage=Array.from({length:copies},()=>new Set())
-      for(const line of cells)for(const [copy,pos] of line)coverage[copy]?.add(Math.floor(pos))
-      if(!coverage.some(row=>letters.every((c,i)=>/[、。！？・\s]/u.test(c)||row.has(i)))){
+      if(!completed()){
         msg('請先寫完一整遍，每個字都要在對應的格子留下筆跡。')
         return
       }
