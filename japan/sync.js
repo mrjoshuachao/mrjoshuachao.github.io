@@ -44,7 +44,7 @@ const studySync=(()=>{
  // No access tokens, notes, submission files or handwriting images are serialized.
  function portable(s){
   const {start,term,progress,errors,history,master={},sync={}}=s
-  return {curriculum:2,calendarBase:defaultStart,start,term,progress,errors,master,sync:{last:sync.last,at:sync.at||{}},
+  return {curriculum:2,introDays:111,calendarBase:defaultStart,start,term,progress,errors,master,sync:{last:sync.last,at:sync.at||{}},
    history:history.map(({d,date,kind,right,total,items,sid,papers,spent,trip})=>({d,date,kind,right,total,sid,papers,spent,
     trip:['fill','row','photo','street'].includes(trip)?trip:undefined,
     items:items.map(({q,a})=>({q:{...q,hints:q.hints?.[a.value]?{[a.value]:q.hints[a.value]}:undefined},
@@ -74,6 +74,7 @@ const studySync=(()=>{
    if(p.read)l.read=true
    if(p.write)l.write=true
    if(p.souvenir)l.souvenir=true
+   if(p.priorComplete)l.priorComplete=true
    if(p.trained){
     l.trained=uniq([...(l.trained||[]),...p.trained])
     if(lesson(+d).chars.every(c=>l.trained.includes(c)))l.write=true

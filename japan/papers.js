@@ -162,8 +162,12 @@ const examPapers=(()=>{
   const other=byLesson[l.index].filter(id=>id%100>=8)
   return other.length?qInfo(other[l.step%other.length]):null
  }
- const forDay=d=>card(forStudy(d,lesson(d)),d,false)
- const forQuestion=q=>card(forQuiz(q,lesson(q.day)),q.day,true)
+ const forDay=d=>{
+  const l=lesson(d)
+  const hits=(l.activities||[0]).map(step=>forStudy(d,{...l,step}))
+  return hits.filter((h,i)=>hits.findIndex(x=>x.id===h.id)===i).map(h=>card(h,d,false)).join('')
+ }
+ const forQuestion=q=>card(forQuiz(q,studyPlan.origin(q)),q.day,true)
  function issue(r){
   const {url,name}=qInfo(r*100+1)
   return `<details class="ref-compare"><summary>${name} · 聽解 31 題</summary><div class="ref-compare-body">

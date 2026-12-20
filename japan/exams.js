@@ -9,9 +9,9 @@ window.exams=(()=>{
  const keys=specs.map(r=>r[0])
  const label=k=>k==='bundle'?'合併測驗':specs.find(([key])=>key===k)?.[1]
  // Use local civil dates. The first month may be shorter than a whole month.
- function list(d){
-  if(!Number.isInteger(d)||d<1||d>maxDay())return []
-  const date=dateFor(d),end=addDay(date,1).endsWith('-01')
+ function list(d,start){
+  if(!Number.isInteger(d)||d<1||d>(start?1004:maxDay()))return []
+  const date=start?addDay(start,d-1):dateFor(d),end=addDay(date,1).endsWith('-01')
   return specs.filter(([, ,n])=>n?d%n===0:end).map(([key,name,n,parts])=>({
    key,name,from:Math.max(1,d-(n||+date.slice(-2))+1),to:d,
    parts,count:parts.reduce((s,x)=>s+x,0)
@@ -159,6 +159,19 @@ window.exams=(()=>{
   // Preserve records from before the addition of separate scheduled papers.
   return !!s.quiz&&(isKanaDay(d)||!s.exams||!pending(d).length)
  }
+ // Default route combines only pending short papers. A month-end timed
+ // mock always has its own start screen and cannot join a bundle.
+ function shortName(d){
+  const rows=pending(d).filter(p=>p.key!=='monthly')
+  return rows.length>1?'合併短卷':rows[0]?.name||(!complete(d)&&n5Mock.isMonth(d)?'前往月考':'每日小考')
+ }
+ function session(d){
+  const short=pending(d).filter(p=>p.key!=='monthly')
+  if(short.length)return start(d,short.length===1?short[0].key:'bundle')
+  if(!complete(d)&&n5Mock.isMonth(d))return n5Mock.open(d)
+  if(list(d).length>1)return open(d)
+  start(d,'daily')
+ }
  function task(d){
   const ps=list(d)
   return ps.length>1?['本日測驗',ps.map(p=>p.name).join('、')+` · ${ps.length-pending(d).length}/${ps.length} 份`,'exams.open('+d+')']:
@@ -175,7 +188,7 @@ window.exams=(()=>{
      <span class="grow"><b>${p.name}</b><small>${p.key==='monthly'?'67 題 · 90 分鐘 · 獨立計時':span(p)+' · '+p.count+' 題＋手寫'}</small></span>
      <span class="ex-go">${result?`${+result.right} / ${+result.total} · 重考`:'開始'} ${icon('ChevronRight',16)}</span></button>`
     }).join('')}
-    ${short.length>1?`<div class="ex-bundle">${btn('合併作答',`exams.start(${d},'bundle')`,'btn small','ClipboardCheck')}<small>尚餘 ${short.length} 份短卷。共用題目只答一次，各卷分別計分，最後手寫一次。</small></div>`:''}`
+    ${short.length>1?`<div class="ex-bundle">${btn('合併作答',`exams.start(${d},'bundle')`,'btn small','ClipboardCheck')}<small>約 ${studyPlan.minutes(d).quiz} 分鐘完成 ${short.length} 份短卷。共用題目只答一次，各卷分別計分，最後手寫一次。</small></div>`:''}`
  }
  function how(){
   return `<details class="ex-rules"><summary>測驗安排與檢定依據</summary>
@@ -257,5 +270,5 @@ window.exams=(()=>{
   if(!q.code||!q.sound)return ''
   return `<p class="ex-script"><b>聽力稿</b>　<span lang="ja">${htm(q.sound)}</span>${oral(q)?`<span lang="ja">${q.options.map((o,i)=>`　${i+1}. ${htm(o)}`).join('')}</span>`:''}</p>`
  }
- return {play,official,complete,task,list,valid,keys,label,pending,score,start,compose,record,card,dates,summary,open,name,report,heading,oral,listen,transcript}
+ return {play,official,complete,shortName,session,task,list,valid,keys,label,pending,score,start,compose,record,card,dates,summary,open,name,report,heading,oral,listen,transcript}
 })()

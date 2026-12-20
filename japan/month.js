@@ -23,7 +23,7 @@
     if(!within(d)) return '<span class="mc-blank" aria-hidden="true">'+label+'</span>';
     const l = lesson(d), complete = done(d), partial = !complete && (steps(d)>0 || !!status(d).quiz || exams.list(d).some(exams.score));
     const current = s===today, active = d===selected;
-    const description = s+' 星期'+dow(s)+'，第 '+d+' 天，'+l.short+'，每日小測驗'+(exams.dates(d)?'、'+exams.dates(d):'')+'，'+(complete?'已完成':'完成 '+steps(d)+' 項，共 3 項');
+    const description = s+' 星期'+dow(s)+'，第 '+d+' 天，'+l.short+'，每日小測驗'+(exams.dates(d)?'、'+exams.dates(d):'')+'，'+(complete?'已完成':'完成 '+steps(d)+' 項，共 '+taskCount(d)+' 項');
     const extra = exams.dates(d);
     const cls = [extra?"ex-mark":"",'mc-day',!sameMonth?'mc-adjacent':'',current?'mc-today':'',active?'mc-selected':'',complete?'mc-done':partial?'mc-started':''].filter(Boolean).join(' ');
     return `<button type="button" class="${cls}" data-mc-day="${d}" tabindex="${active?'0':'-1'}" aria-pressed="${active}" ${current?'aria-current="date"':''} title="${htm(description)}" aria-label="${htm(description)}">
@@ -35,11 +35,13 @@
     const title=l.kana?l.title:l.focus;
     const intro=l.kana?l.sub:l.sprint?l.action:l.study?l.goal:l.ip[2];
     const stage=l.study?l.stage+' 第 '+l.no+' 課':l.stage;
+    const t=studyPlan.minutes(d);
     const score=Number.isInteger(result?.right)&&Number.isInteger(result?.total)?result.right+' / '+result.total:'';
     const sessions = [
-      ['lesson','Headphones',task.read?'複習課程':'開始上課',12,task.read],
-      ['write','PencilLine',task.write?'再練手寫':'手寫練習',10,task.write],
-      ['quiz','ClipboardCheck',task.quiz?'重考小考':'每日小考',8,task.quiz]
+      ['lesson','Headphones',task.read?'複習課程':'開始上課',t.read,task.read],
+      ['write','PencilLine',task.write?'再練手寫':'手寫練習',t.write,task.write],
+      ['fill','Kana','五十音五題',t.fill,task.kanaFill],
+      ['quiz','ClipboardCheck',t.monthly?'本日測驗':exams.shortName(d),t.quiz,exams.complete(d)]
     ];
     return `<div class="mc-detail">
       <div class="mc-kicker"><span>DAY ${n2(d)}</span><b>第 ${weekOf(d)} 週</b>
@@ -48,13 +50,15 @@
       <div class="mc-copy" aria-live="polite" aria-atomic="true">
         <div class="mc-date"><time datetime="${date}">${+date.slice(5,7)} 月 ${+date.slice(-2)} 日（${dow(date)}）</time><span>${htm(stage)}</span></div>
         <h3>${htm(title)}</h3><p>${htm(intro)}</p>
+        <small>${l.study?'本課第 '+l.position+' 天（共 '+l.length+' 天）':studyPlan.progressLabel(l,d)}　·　${l.pairs.length} 組詞卡</small>
       </div>
       ${exams.summary(d)}
-      <div class="mc-session-title"><span>已完成 ${steps(d)} / 3 項</span><span>${n5Mock.isMonth(d)?'含月考約 120 分鐘':score?'每日小考 '+score:'共 30 分鐘'}</span></div>
+      <div class="mc-session-title"><span>已完成 ${steps(d)} / ${taskCount(d)} 項</span><span>${t.monthly?'含月考 90 分鐘，':''}約 ${t.total} 分鐘</span></div>
       <div class="mc-actions">${sessions.map(([to,ic,text,time,done])=>`<button type="button" data-mc-go="${to}" class="${done?'mc-achieved':''}" aria-label="${text}，${time} 分鐘${done?'，已完成':''}">
         ${icon(ic,18)}<strong>${text}</strong><small>${time} 分鐘</small>${icon(done?'CircleCheck':'ChevronRight',17)}
       </button>`).join('')}
-      <button type="button" data-mc-go="fill" class="${task.kanaFill?'mc-achieved':''}">${icon('Kana',18)}<strong>日本生活填空</strong><small>${task.kanaFill?'答對 '+task.kanaFill.right+' / 5':'五十音 5 題'}</small>${icon(task.kanaFill?'CircleCheck':'ChevronRight',17)}</button></div>
+      </div>
+      ${score||task.kanaFill?`<small>${[score?'小考 '+score:'',task.kanaFill?'五十音 '+task.kanaFill.right+' / 5':''].filter(Boolean).join('　·　')}</small>`:''}
     </div>`;
   }
   function render(d) {
@@ -128,7 +132,7 @@
       quiz=null;
     }
     day=d;week=weekOf(d);script='h';
-    if(dest==='quiz') begin();
+    if(dest==='quiz') exams.session(d);
     else goto(dest);
     window.rememberDay?.(day);
   }

@@ -51,7 +51,7 @@ window.japanNotes=(()=>{
  }
  function shelf(){
   const unlocked=range(maxDay()).map(i=>i+1).filter(done)
-  lightbox('日本小知識',`<p>已收藏 ${unlocked.length} 篇。每天完成三項課程任務，就能打開當天的故事。</p><section class="jn-list">${unlocked.map(d=>btn(`<span>第 ${issue(d)} 篇 · ${md(dateFor(d))}</span><b>${htm(japanIssues[d-1][1])}</b>`,`japanNotes.open(${d})`,'task','','ChevronRight')).join('')}</section>`)
+  lightbox('日本小知識',`<p>已收藏 ${unlocked.length} 篇。每天完成聽讀、手寫、五十音五題和當天測驗，就能打開當天的故事。</p><section class="jn-list">${unlocked.map(d=>btn(`<span>第 ${issue(d)} 篇 · ${md(dateFor(d))}</span><b>${htm(japanIssues[d-1][1])}</b>`,`japanNotes.open(${d})`,'task','','ChevronRight')).join('')}</section>`)
  }
  function link(d){
   if(isKanaDay(d)||!done(d)||!japanIssues[d-1])return ''

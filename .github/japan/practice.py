@@ -6,6 +6,12 @@ from functools import lru_cache
 
 START = dt.date(2027, 1, 1)
 DAYS = (dt.date(2028, 10, 1) - START).days
+# Textbook indexes are zero-based. Keep a seventh day for lessons 1, 9 and 12.
+INTRO = tuple(no - 1 for no in range(1, 19)
+              for _ in range(7 if no in (1, 9, 12) else 6))
+N5_START = len(INTRO) + 1
+ELEMENTARY_START = N5_START + 74
+CONVERSATION_START = ELEMENTARY_START + 36 * 7
 
 # One pass through all 14 formats per book, alternating skills.
 SKILLS = {
@@ -42,14 +48,14 @@ REVIEW = (
 
 
 def lesson_index(day):
-    """Mirror the default day-to-textbook mapping in japan/data.js."""
-    if day <= 126:
-        return (day - 1) // 7
-    if day <= 200:
-        return (day - 127) % 18
-    if day <= 452:
-        return 18 + (day - 201) // 7
-    offset = day - 453
+    """Mirror the website's default day-to-textbook mapping."""
+    if day < N5_START:
+        return INTRO[day - 1]
+    if day < ELEMENTARY_START:
+        return (day - N5_START) % 18
+    if day < CONVERSATION_START:
+        return 18 + (day - ELEMENTARY_START) // 7
+    offset = day - CONVERSATION_START
     return (7 * offset + offset // 54) % 54
 
 

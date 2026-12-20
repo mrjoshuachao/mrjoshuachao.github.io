@@ -6,7 +6,7 @@ const storeKey="higashikawa-studies-v1", app=$("#app"), modal=$("#modal")
 // iPadOS can request desktop sites with a Mac user agent.
 const defaultPenOnly=/iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.platform||navigator.userAgent)&&navigator.maxTouchPoints>1)
 const defaultStart='2027-01-01'
-let db={penOnly:defaultPenOnly,curriculum:2,calendarBase:defaultStart,start:defaultStart,term:10,progress:{},errors:{},history:[],boxes:{},notes:{},rate:1,calendar:{},seen:false},failed=false
+let db={penOnly:defaultPenOnly,curriculum:2,introDays:111,calendarBase:defaultStart,start:defaultStart,term:10,progress:{},errors:{},history:[],boxes:{},notes:{},rate:1,calendar:{},seen:false},failed=false
 // Migrate only the old default. An explicit selection of the same date on
 // the new calendar carries calendarBase and survives reloading or syncing.
 function upgradeCalendar(o){
@@ -47,7 +47,10 @@ const isKanaDay=d=>d>=1051&&d<=1065
 const kanaUnit=d=>d-1050
 const unitName=d=>isKanaDay(d)?'五十音 · 第 '+kanaUnit(d)+' 組':'第 '+d+' 天'
 const unitTag=d=>isKanaDay(d)?unitName(d):'DAY '+n2(d)
-const status=d=>db.progress[d]||{},steps=d=>['read','write'].filter(k=>status(d)[k]).length+Number(exams.complete(d)),done=d=>steps(d)===3
+const status=d=>db.progress[d]||{}
+const taskCount=d=>isKanaDay(d)||status(d).priorComplete&&!status(d).kanaFill?3:4
+const steps=d=>['read','write'].filter(k=>status(d)[k]).length+Number(exams.complete(d))+Number(!isKanaDay(d)&&!!status(d).kanaFill)
+const done=d=>steps(d)===taskCount(d)
 let day=dayNow(),week=weekOf(day),page='home',script='h',board=null,flash=0,studyChar=0,modeK='h',guideOn=true,section="school",quiz=null,viewId=0,picked=0,logTab="due",nonce=0,lastPage='home'
 let lastKana=null
 let timer, audio=null,speakingToken=0,tts=null
@@ -95,21 +98,21 @@ function lesson(d=day){
   if(i===13)chars=uniq(r.flatMap(p=>[...p.h])).filter(KanaPad.supports); if(i===14)chars=[...'ぬめねれわシツソン']
   return {kana:true,r,chars,tip:details[3],title,sub,short:i===0?'あ行・五個母音':i>0&&i<9?details[2]+'・'+r.map(p=>p.h).join(''):details[2],stage:'五十音入門',focus:'聽音與跟讀',url:KP,audio:KIT}
  }
- const sprint=d>=127&&d<=200,study=d<=126||d>=201&&d<=452
- let j=d-(sprint?127:d<=126?1:study?201:453),step=j%7,index=study?Math.floor(j/7)+(d<=126?0:18):sprint?j%18:(j*7+Math.floor(j/54))%54
+ const unit=studyPlan.placement(d)
+ const {sprint,study,step,index,part,activities}=unit
  const intro=study&&index===0?starterLesson(step):null
  const reviewStage=sprint&&dateFor(d)>'2027-07-04'?'N5 考後複習':'N5 考前練習'
  let L=IRODORI[index],stage=sprint?reviewStage:study?`いろどり ${L.level}`:'東川行前會話'
- const full=[...L.pairs,...(EXTRA[index]||[])],part=sprint?Math.floor(j/18):Math.floor(j/54)
- let pairs=study?(index<18?cycle(full,step*Math.ceil(full.length/7),Math.max(5,Math.ceil(full.length/7))):cycle(full,(step*3)%8,5)):cycle(full,part*5+step,6)
- if(intro)pairs=intro.pairs
- let ip=interviews[(sprint||study?index:Math.floor(j/3))%18]
- let focus=sprint?n5Topics[step]:study?focuses[step]:ip[0]
- let action=sprint?drills[step]:study?actions[step]:`${ip[2]} ${actions[step]}`
+ const full=[...L.pairs,...(EXTRA[index]||[])]
+ const compact=study&&unit.length===6?studyPlan.compact(unit,full):null
+ const stride=Math.ceil(full.length/7)
+ const pairs=intro?.pairs||compact?.pairs||(study?(index<18?cycle(full,step*stride,Math.max(5,stride)):cycle(full,(step*3)%8,5)):cycle(full,part*5+step,6))
+ let ip=interviews[(sprint||study?index:Math.floor((d-studyPlan.travel)/3))%18]
+ let focus=sprint?n5Topics[step]:study?activities.map(i=>focuses[i]).join("與"):ip[0]
+ let action=sprint?drills[step]:study?activities.map(i=>actions[i]).join(""):`${ip[2]} ${actions[step]}`
  if(intro){focus=intro.focus;action=intro.action;L={...L,...intro}}
- let chars=uniq(pairs.flatMap(p=>[...(p[0].match(/^[ァ-ヶー]+$/)?p[0]:p[2])]).filter(c=>KanaPad.supports(c)&&!/[っッゃゅょャュョー]/.test(c)))
- let write=cycle(chars,(step*2)%chars.length,5)
- return {...L,full,pairs,chars:write,index,step,stage,sprint,study,action,focus,ip,short:`${L.level} ${n2(L.no)}・${focus}`,sub:L.goal+'。',tip:L.tip,title:L.title,passage:index<18&&!intro?passages[index]:null}
+ const write=compact?.chars||studyPlan.handwriting(pairs,step)
+ return {...L,...unit,full,pairs,chars:write,stage,action,focus,ip,short:`${L.level} ${n2(L.no)}・${focus}`,sub:L.goal+'。',tip:L.tip,title:L.title,passage:index<18&&!intro?passages[index]:null}
 }
 function sources(l){
  return `<div class="sources">${icon('BookMarked',16)} ${ext(l.url,l.kana?'《いろどり》假名表':`${l.level} 第 ${l.no} 課 PDF`)} ${l.kana?ext(IRODORI[0].audio,'平假名原音 01-30 起')+' '+ext(IRODORI[1].audio,'片假名原音 02-24 起'):ext(l.audio,'課本原音')}${l.kana?' '+ext(links.memo,'圖像諧音法')+' '+ext(links.wunan,'台語聯想法'):' '+ext(links.tw,'繁中課本')}${l.sprint?' '+ext(links.book,'N5 官方練習集'):''}</div>`

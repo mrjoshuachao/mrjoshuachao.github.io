@@ -28,13 +28,17 @@ const originals=(()=>{
  }
  function choose(d){
   const l=lesson(d),all=window.n5Examples||[]
-  const want=l.kana?'V2':l.sprint?['V1','V3','G1','R4','R6','L2','G2'][l.step]:['V3','L2','G1','L4','R4','V1','V4'][l.step]
-  let rows=all.filter(x=>x.code===want)
-  if(!rows.length)rows=all.filter(x=>x.code[0]===want[0])
-  if(!rows.length)rows=all
-  const item=rows[Math.floor((d-1)/7+(l.kana?d:0))%rows.length]
+  function pick(step){
+   const want=l.kana?'V2':l.sprint?['V1','V3','G1','R4','R6','L2','G2'][step]:['V3','L2','G1','L4','R4','V1','V4'][step]
+   let rows=all.filter(x=>x.code===want)
+   if(!rows.length)rows=all.filter(x=>x.code[0]===want[0])
+   if(!rows.length)rows=all
+   const source=l.kana?d:d>=studyPlan.n5?d+15:l.index*7+step+1
+   const item=rows[Math.floor((source-1)/7+(l.kana?d:0))%rows.length]
+   return item&&official(n5Id(item))
+  }
   const fg=typeof paperDayInfo==='function'&&paperDayInfo(d,true)
-  return [item&&official(n5Id(item)),ready(fg)&&official(fgId(fg))].filter(Boolean)
+  return [...(l.activities||[0]).map(pick),ready(fg)&&official(fgId(fg))].filter(Boolean)
  }
  function start(id){
   const ex=official(id)
@@ -60,7 +64,7 @@ const originals=(()=>{
  function homePanel(l,d){
   const qs=choose(d)
   return `<div class="source-strip">${refSummary(l,d)}
-   ${qs.length?`<details class="real-exams"><summary>選練歷屆試題 <span>${qs.length===2?'JLPT N5 ／ J.TEST F–G':qs[0].title.split(' · ')[0]}</span></summary>
+   ${qs.length?`<details class="real-exams"><summary>選練歷屆試題 <span>${qs.some(q=>q.id.startsWith('fg:'))?'JLPT N5 ／ J.TEST F–G':qs[0].title.split(' · ')[0]}</span></summary>
     <p>每次看原題作答一題，再寫一個本課假名。答錯會排入複習。${l.kana?'五十音階段可以先認字，學完基礎句型再回來做。':'這是額外練習，不影響當日完成度。'}</p>
     ${qs.map(ex=>`<button class="task" onclick="${htm(call('originals.start',ex.id))}"><span class="grow"><small>${htm(ex.title)}</small><b>${htm(ex.name)}</b></span>${icon('ChevronRight',18)}</button>`).join('')}
     ${btn('查看所有官方出處','openPaperIndex()','link','BookMarked','ChevronRight')}</details>`:''}</div>`

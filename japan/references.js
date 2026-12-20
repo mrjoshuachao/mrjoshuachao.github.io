@@ -66,7 +66,7 @@ const studyRefs=(()=>{
  const sourceLink=(l,d)=>ext(l.kana?KP+'#page='+(is14(d)?3:1):l.url,sourceName(l))
  const weekly=l=>l.kana?['V2']:l.sprint?
   [['V1','V2'],['V3','V4'],['G1','G2'],['R4','R5'],['R6'],['L4','L2'],['L1','G3']][l.step]:
-  [['V3'],['L2'],['G1'],['L4'],['R4'],['V1'],['V4']][l.step]
+  l.activities.map(i=>['V3','L2','G1','L4','R4','V1','V4'][i])
  function questionKind(q){
   if(q.game)return kanaTrip.label(q)
   if(q.code==='L3'&&q.fig)return '看圖選說法'
@@ -86,7 +86,7 @@ const studyRefs=(()=>{
   if(q.type==='sound')return '自編聽辨題'
   return '自編練習'
  }
- const qSkill=q=>Object.hasOwn(types,q.code)?q.code:q.type==='read'&&[12,14,15,16].includes(lesson(q.day).no)?'R6':
+ const qSkill=q=>Object.hasOwn(types,q.code)?q.code:q.type==='read'&&[12,14,15,16].includes(studyPlan.origin(q).no)?'R6':
   ({sound:'L2',listen:'L2',read:'R4',grammar:'G1',mean:'V4',word:'V3',pron:'V1',letter:'V2',pair:'V2',ink:'V2'}[q.type])
  function bookTools(l,d,writing=false){
   const kataLinks=ext(KP+'#page='+(is14(d)?3:1),'平假名表')+ext(KP+'#page='+(is14(d)?6:4),'片假名表')
@@ -105,14 +105,14 @@ const studyRefs=(()=>{
     '單字選自本課詞表，中文解說及例句依課程目標編寫。'
   const activity=l.kana?'假名聽辨、平片對照與手寫':l.passage?'詞彙、句型、短文聽讀與手寫':'詞彙、句型、聽辨與手寫'
   return `${bookTools(l,d)}<p class="ref-copy">${topic}本站自編${activity}，正式 JLPT 採選擇題。</p>
-   <details class="ref-practice" ${l.sprint?'open':''}><summary>對照官方題型 · ${types[weekly(l)[0]][0]}</summary>
+   <details class="ref-practice" ${l.sprint?'open':''}><summary>對照官方題型 · ${weekly(l).map(c=>types[c][0]).join("、")}</summary>
    <p>以下是延伸練習，站內小考另行編寫。${editionNote}${archiveNote}</p>
    ${weekly(l).map((c,i)=>compare(c,l.sprint&&i===0)).join('')}
    </details>${typeof paperForDay==='function'?paperForDay(d):''}`
  }
  function question(q,graded=false){
   if(kanaTrip.fill(q))return kanaTrip.source(q)
-  const l=lesson(q.day),kind=origin(q)
+  const l=studyPlan.origin(q),kind=origin(q)
   const extra=q.type==='ink'?ext('https://kanjivg.tagaini.net/','KanjiVG 筆順'):''
   const compareRef=graded?`<details class="ref-practice"><summary>延伸練習 · JLPT N5 ${types[qSkill(q)][0]}</summary>
    <p>${q.type==='ink'?'JLPT 不考手寫，可改做文字寫法選擇題。':'下列是相關技能的官方練習，本題由本站編寫。'}${editionNote}${archiveNote}</p>

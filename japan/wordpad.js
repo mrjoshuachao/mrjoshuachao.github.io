@@ -58,7 +58,7 @@ window.wordPad=(function wordPadModule(){
     const letters=[...word.normalize('NFC')]
     if(!letters.length)return
     session?.()
-    const key=JSON.stringify(['lines',db.curriculum,day,word,reading])
+    const key=JSON.stringify(['lines',db.curriculum,studyPlan.notebookDay(day,l,word),word,reading])
     const clues=examples(letters),copies=clues.length
     const latin=window.romaji?.(reading,word)||''
     const tool=(id,name,label)=>`<button type="button" data-wp="${id}">${name?icon(name,18):''}${label}</button>`
@@ -81,7 +81,7 @@ window.wordPad=(function wordPadModule(){
           <canvas aria-label="整詞連寫練習紙"></canvas>
         </div></div>
         <div class="wp-status" role="status">可以開始寫字，正在讀取舊筆跡…</div>
-        ${page==='write'?'<div class="center wp-next">'+tool('next','ArrowRight','寫好了，進入測驗')+'</div>':''}
+        ${page==='write'?'<div class="center wp-next">'+tool('next','ArrowRight','寫好了，'+afterWriteLabel())+'</div>':''}
       </div>`)
     const root=modal.querySelector('.wp-book'),field=q=>root.querySelector(q)
     const button=id=>field(`[data-wp="${id}"]`)
@@ -360,8 +360,7 @@ window.wordPad=(function wordPadModule(){
       const wasDone=done(day)
       mark(day,'write')
       if(!wasDone&&done(day))return goto('home')
-      if(exams.dates(day))exams.open(day)
-      else begin()
+      afterWrite()
     }
     function saveNow(){input.commit();flush()}
     function hidden(){if(document.hidden)saveNow()}

@@ -68,7 +68,7 @@ function quizSound(q){
  if(q.code&&q.sound)return exams.listen(q)
  if(q.type==='sound'&&!isKanaDay(q.day)){
   const word=q.id.split('_').slice(2).join('_')
-  const p=lesson(q.day).full.find(p=>p[0]===word)
+  const p=studyPlan.origin(q).full.find(p=>p[0]===word)
   if(p)return readVoice(p)
  }
  return q.sound
@@ -187,10 +187,12 @@ function correction(q,a){
 function showResult(i){viewId=i;goto('result')}
 function resultPage(){
  let r=db.history[viewId],n=r.total-r.right
+ const next=!isKanaDay(r.d)&&r.d<=maxDay()&&(r.trip==='fill'||r.papers)?dailyNext(r.d):null
  if(n5Report.isFull(r))return n5Report.view(r)
  return `<div class="quizwrap stack"><div class="row split pre">${btn('回到課程',`jump(${r.d})`,'link','ArrowLeft')}<span>${unitTag(r.d)} · ${r.date}</span></div>
  <section class="panel resulttop"><small>${exams.name(r)}</small><h1>${r.right} <i>/ ${r.total} 題答對${(r.papers||r.items[0]?.q.officialCode)?"（含加練）":""}</i></h1>${exams.report(r)}
  <p>${n?'下方每題都有訂正。新錯題隔天起再考，答對後隔 3 天、7 天追蹤。':'這次全部答對了！回到讀書計畫，看看下一個學習目標。'}</p>
+ ${next?'<div class="row center">'+btn('接著做'+next[0],next[1],'btn','','ArrowRight')+'</div>':''}
  <div class="row center buttons">${btn('查看錯題本',"goto('review')",'outline','BookMarked')}${btn('回到課程',`jump(${r.d})`,'btn','','ArrowRight')}</div></section>
  ${r.papers&&exams.pending(r.d).length?btn('查看當天剩餘測驗',call('exams.open',r.d),'outline','ClipboardCheck','ChevronRight'):''}
  ${kanaTrip.result(r)}${japanNotes.link(r.d)}<h2>逐題解析</h2>

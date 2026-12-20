@@ -26,8 +26,31 @@ const deviceStudy=(()=>{
  }
  function read(){
   try{
-   const d=JSON.parse(localStorage.getItem(key))
-   if(valid(d))return d
+   const raw=localStorage.getItem(key),d=JSON.parse(raw)
+   if(d&&d.introDays==null&&Number.isInteger(d.day)&&d.day>=1&&d.day<=1004){
+    if(d.page==='quiz'&&Array.isArray(d.quiz?.questions)){
+     for(const q of d.quiz.questions)q.previousPlan=true
+    }else if(d.page==='lesson'||d.page==='write'){
+     const old=d.day
+     d.day=studyPlan.revisedDay(old)
+     if(old<=126&&studyPlan.placement(d.day).length===6){
+      const unit=studyPlan.placement(d.day)
+      d.day=unit.first+Math.min(5,(old-1)%7)
+      if((old-1)%7===6){
+       const field=d.page==='lesson'?'pairs':'chars'
+       const choices=range(6).map(i=>unit.first+i).filter(n=>lesson(n)[field].length===6)
+       const found=d.page==='write'?choices.find(n=>lesson(n).chars[5]===d.letter):
+        choices.find(n=>lesson(n).pairs[5]===studyPlan.previousCard(lesson(n).full,d.flash))
+       if(found){d.day=found;d[d.page==='write'?'pos':'flash']=5}
+      }
+     }
+    }
+    d.introDays=111
+   }
+   if(valid(d)){
+    Object.defineProperty(d,'original',{value:raw})
+    return d
+   }
   }catch{}
  }
  // Keep JSON serialization and synchronous storage off the pen event path.
@@ -54,7 +77,7 @@ const deviceStudy=(()=>{
  function saveDraft(){
   waitingFor=null;clearTimeout(inkTimer)
   if(invalidStored||restoring)return
-  const d={plan:db.curriculum,page,day}
+  const d={plan:db.curriculum,introDays:111,page,day}
   if(page==='lesson')d.flash=flash
   else if(page==='write'){
    d.pos=studyChar;d.letter=lesson().chars[studyChar];d.guide=guideOn
@@ -94,7 +117,7 @@ const deviceStudy=(()=>{
     board.setStrokes(d.ink,true)
     $('#inknote').textContent=inkHint(board.count())
    }
-   owned=JSON.stringify(d)
+   owned=d.original
    return true
   }catch{
    quiz=null;day=studySync.resume();week=weekOf(day)

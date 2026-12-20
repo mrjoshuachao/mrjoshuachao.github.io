@@ -52,7 +52,7 @@ window.kanaTrip=(()=>{
   const score=status(d).kanaFill,date=dateFor(d)
   const title=score?'再練一次':'開始填空'
   return `<section class="kf-banner${compact?' kf-home':''}"><div class="kf-store">${snackArt('store')}</div>
-  <div class="kf-intro"><small>${md(date)}　·　五十音每日五題</small><h2>日本生活填空</h2>
+  <div class="kf-intro"><small>${md(date)}　·　五十音每日五題 · ${studyPlan.minutes(d).fill} 分鐘</small><h2>日本生活填空</h2>
   <p>${score?'已完成，答對 '+score.right+' / 5 題':'看羅馬拼音，補上生活詞裡的假名。'}</p></div>
   <div class="kf-go">${btn(title,call('kanaTrip.start',d),'btn','','ArrowRight')}
   ${btn('換日期',call('planAt',d),'link small','CalendarDays')}</div></section>`
@@ -131,7 +131,7 @@ window.kanaTrip=(()=>{
  }
  function view(){
   const q=curr(),{i,answers,questions,pen}=quiz,a=answers[i],row=quiz.trip==='row'
-  const caption=q.retest?'錯題回顧':row?unitName(quiz.day):md(dateFor(quiz.day))+'　·　每日五題'
+  const caption=q.retest?'錯題回顧':row?unitName(quiz.day):md(dateFor(quiz.day))+'　·　五題約 '+studyPlan.minutes(quiz.day).fill+' 分鐘'
   const exit=q.retest?'review':row?'kana':'home'
   const spell=q.word===q.reading?'':`<b lang="ja">${htm(q.word)}</b>　`
   const englishLabel=english[q.word]?' <span lang="en">('+english[q.word]+')</span>':''

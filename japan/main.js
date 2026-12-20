@@ -3,7 +3,7 @@ function settings(){
  <button type="button" class="outline" onclick="readingVoice.open()">${icon('AudioLines')} 日語聲音與試聽 ${icon('ChevronRight',16)}</button>
  <label>計畫第一天<input type="date" required id="start" value="${db.start}" min="2026-01-01" max="2028-09-15"></label>
  <label>目標入學月份<select id="term">${[10,4].map(t=>`<option value="${t}" ${db.term===t?'selected':''}>2028 年 ${t} 月 · ${t===10?'秋季':'春季'}</option>`).join('')}</select></label>
- <small>預設 2027/1/1 開課，從《いろどり》入門第 1 課開始。進度按課程天數保存，調整第一天會移動課表日期。JLPT N5 預告考日為 2027/7/4，以當期公告為準。</small>
+ <small>預設 2027/1/1 開課，《いろどり》入門共 111 天，接著用 74 天練習 N5。進度按課程天數保存，調整第一天會移動課表日期。JLPT N5 預告考日為 2027/7/4，以當期公告為準。</small>
  <button class="btn" type="submit">套用設定</button></form>
  <hr><h3>進度與備份</h3><p>在不同裝置登入同一個帳號即可自動同步。也可以匯出完整 JSON 備份，保留本機筆跡與私人筆記。匯入會取代本機紀錄，啟用同步時再與雲端合併。</p>
  <div class="row wrapbuttons">${btn("匯出進度","exportDb()","outline small","Download")}${btn("匯入備份","$('#loadDb').click()","outline small","Upload")}<input type="file" accept=".json,application/json" id="loadDb" hidden onchange="importDb(this.files[0]);this.value=\'\'"></div><hr>
@@ -51,7 +51,18 @@ function validateProgress(o){
   assert(Object.values(o.progress).every(v=>isRecord(v)&&(!v.trained||Array.isArray(v.trained))&&(!v.exams||isRecord(v.exams)&&Object.entries(v.exams).every(([k,x])=>exams.keys.slice(1).includes(k)&&dayNum(x.from)&&Number.isInteger(x.right)&&Number.isInteger(x.total)&&x.right>=0&&x.total>=x.right))))
   assert(Object.values(o.notes).every(s=>typeof s==='string')&&Array.isArray(o.history)&&o.history.length<=35&&o.history.every(r=>exams.valid(r)&&date(r.date)&&dayNum(r.d)&&Number.isInteger(r.right)&&Number.isInteger(r.total)&&r.items.every(({q,a})=>validQuestion(q)&&typeof a.correct==='boolean')))
   assert(Object.values(o.progress).every(({kanaFill:k})=>k==null||k.total===5&&Number.isInteger(k.right)&&k.right>=0&&k.right<=5))
-  return {curriculum:2,calendarBase:defaultStart,sync:studySync.metadata(o.sync),start:o.start,term:o.term,rate:o.rate,progress:o.progress,errors:o.errors,boxes:o.boxes,notes:o.notes,history:o.history,master:o.master||{},seen:!!o.seen,penOnly:o.penOnly===true||(!o.penModeChosen&&defaultPenOnly),penModeChosen:o.penModeChosen===true}
+  // Do not remove a previously earned day or relock a knowledge article.
+  if(o.introDays==null){
+   for(const [key,p] of Object.entries(o.progress)){
+    const d=Number(key)
+    if(!dayNum(d)||isKanaDay(d)||!p.read||!p.write||!p.quiz||p.kanaFill)continue
+    if(!p.exams||exams.list(d,o.start).every(t=>t.key==='daily'||p.exams[t.key]?.from===t.from&&
+       (t.key!=='monthly'||p.exams[t.key].total===67)))p.priorComplete=true
+   }
+   for(const e of Object.values(o.errors))e.q.previousPlan=true
+   for(const r of o.history)for(const i of r.items)i.q.previousPlan=true
+  }
+  return {curriculum:2,introDays:111,calendarBase:defaultStart,sync:studySync.metadata(o.sync),start:o.start,term:o.term,rate:o.rate,progress:o.progress,errors:o.errors,boxes:o.boxes,notes:o.notes,history:o.history,master:o.master||{},seen:!!o.seen,penOnly:o.penOnly===true||(!o.penModeChosen&&defaultPenOnly),penModeChosen:o.penModeChosen===true}
 }
 async function importDb(file){
  if(!file)return
