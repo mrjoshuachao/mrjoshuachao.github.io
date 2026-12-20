@@ -1,207 +1,193 @@
-// Games share the paper, draft, scoring and spaced review mechanisms with the regular course.
+// A fixed selection per study day keeps dates, retries, and device restores in sync.
 window.kanaTrip=(()=>{
- const names={find:'招牌找字',fish:'聽音撈金魚',photo:'實景尋寶',match:'結緣繪馬',spell:'點心拼盤',beat:'太鼓節拍',ink:'手寫御守'}
- const active=()=>!!quiz?.questions[quiz.i]?.game
+ const fill=q=>q?.game==='fill'
  const curr=()=>quiz.questions[quiz.i]
- const parts=s=>s.match(/.[ゃゅょャュョァィゥェォ]?/gu)||[]
- const pick=a=>mix(a)[0]
- const localWord=q=>kanaStops.flat().find(w=>w.word===q.word)
- const orig=q=>kanaPhotos.find(p=>p.word===q.photo)
- const target=g=>g==='ー'?'長音符號':g==='ッ'?'表示停一拍的小 tsu':kanaData(g)?.r||romaji(g,g).toLowerCase()
- const mascot='<img class="kt-fox" src="./kita.svg" alt="揮手的小狐">'
- const prizes='noodles curry sushi goldfish rice tea milk fruit snack bread fish dango ice cake lantern'.split(' ')
- function banner(d){
-  const n=kanaUnit(d),earned=prizes.filter((_,i)=>status(1051+i).souvenir).length
-  return `<section class="kt-banner"><div class="kt-street">${snackArt('lantern')}${mascot}${snackArt('lantern')}</div>
-   <div class="kt-copy"><span>第 ${n2(n)} 站　·　七關集一枚章</span><h2>小狐的假名商店街</h2>
-   <p>撈金魚、敲太鼓，跟著小狐在日本街頭找假名。</p>
-   <div class="row">${btn('出發闖關',`openKanaUnit(${d},'quiz')`,'btn','Flag','ArrowRight')}${btn('實景尋寶',`kanaTrip.start(${d},true)`,'outline','Search')}</div></div>
-   <div class="kt-pass">${btn(`集章冊　${earned} / 15`,'kanaTrip.book()','link','BookMarked')}${btn('玩法與出處','kanaTrip.about()','link','BookOpen')}</div></section>`
+ const active=()=>fill(quiz?.questions[quiz.i])
+ const kanaType=g=>g==='ー'?'長音符號':kata(g)===g?'片假名':'平假名'
+ const english={ゲーム:'Game',バス:'Bus',カメラ:'Camera',テレビ:'Television',コーヒー:'Coffee',ミルク:'Milk',タクシー:'Taxi',ノート:'Notebook',ホテル:'Hotel',ケーキ:'Cake',コンビニ:'Convenience store',スマホ:'Smartphone',アイス:'Ice cream',レジ:'Cash register',トイレ:'Toilet',スーパー:'Supermarket',チケット:'Ticket',エアコン:'Air conditioner',ハンバーガー:'Hamburger',スプーン:'Spoon',サラダ:'Salad',カレー:'Curry',ラジオ:'Radio',エレベーター:'Elevator',バター:'Butter',ピアノ:'Piano',パン:'Bread',チーズ:'Cheese',マスク:'Mask',カレンダー:'Calendar',テーブル:'Table',メニュー:'Menu',ギター:'Guitar',ペン:'Pen',ピザ:'Pizza',ジュース:'Juice',サッカー:'Soccer',テニス:'Tennis',トマト:'Tomato',ヨーグルト:'Yogurt',チョコ:'Chocolate'}
+ const topics=('日常問候 課堂會話 初次見面 認識朋友 飲食喜好 餐廳點餐 房間設備 找人問路 日常作息 工作用品 休閒興趣 邀約朋友 大眾運輸 街頭問路 商店採買 結帳付款 休閒活動 週末出遊 '+
+  '生活與工作 興趣喜好 季節變化 天氣預報 居住環境 指路問路 朋友聚會 休閒活動 日語學習 社區課程 購買食材 午餐時間 工作進度 請假休息 看病買藥 健康管理 收送禮物 挑選禮物 '+
+  '初到日本 人物介紹 餐廳用餐 飲食習慣 旅遊安排 觀光旅行 戶外活動 祭典攤位 節日習俗 穿搭禮儀 商店會員 家電採買 公共設施 理髮美容 節能生活 地震防災 學習心得 未來規劃').split(' ')
+ const special={ゲーム:'電玩店',おにぎり:'便利商店',バス:'公車站',すし:'壽司店',カメラ:'電器行',コーヒー:'咖啡店',パン:'麵包店',アイス:'冰品店'}
+ // Only custom plans starting before 2027 can exceed 639 days. Extend those
+ // with another letter of earlier words, never the same gap or exercise.
+ let extension
+ function longerPlan(){
+  if(extension)return extension
+  extension=[]
+  for(const [word,r,zh,src,j,scene] of lifeWords){
+   const k=[...hira(r)].findIndex((c,i)=>i!==j&&kanaData(c)&&!/[をぢづはへあいうえお]/.test(c)&&!/[ゃゅょぁぃぅぇぉ]/.test(hira(r[i+1]||'')))
+   if(k>=0)extension.push([word,r,zh,src,k,scene])
+  }
+  return extension
  }
- function about(){
-  lightbox('商店街探險指南',`${mascot}<p>選好上方的假名組別，按「出發闖關」。找出店名裡的聲音，撈起同音金魚，在真實照片找到文字，把寫著平、片假名的繪馬配對，拼出商品名，打出音拍，最後寫一張御守。</p>
-   <p>完成七關並交卷就能收集這一站的印章。繪馬以第一次配對計分，答錯可以慢慢配完。錯題排進下一次到期複習。只想看照片時，選「實景尋寶」連玩三張，不影響課程進度。</p>
-   <h3>學習方法與素材</h3><p>以 ${ext(KP,'《いろどり》假名表')} 的假名為範圍。遊戲設計參考 ${ext('https://www.jpf.go.jp/j/kansai/clip/kanamemoryhint/','國際交流基金的圖像聯想')}、${ext('https://jp.ikuchannel.com/practice','Iku 老師的配對練習')} 與 ${ext('https://learnaboutjapan.com/katakana/','生活招牌辨讀')}。</p><p>插圖題取材自店家官網，實景題使用 Wikimedia Commons 授權照片。每題附個別出處。這裡是自編練習，不列入日檢考古題。</p>`)
- }
- function book(){
-  lightbox('小狐的集章冊',`<p>每一站都藏著不同的圖章。選一站開始探險！</p><div class="kt-stamps">${prizes.map((art,i)=>{
-   const d=i+1051,on=status(d).souvenir
-   return btn(`${on?snackArt(art):'<i>？</i>'}<b>第 ${n2(i+1)} 站</b>`, `openKanaUnit(${d},'quiz')`,'kt-stamp'+(on?' earned':''))
-  }).join('')}</div>`)
- }
- function freshOrder(seq){
-  const shuffled=mix(seq)
-  if(shuffled.join('')===seq.join(''))shuffled.push(shuffled.shift())
-  return shuffled
- }
- function newQ(day,game,prompt,answer,why,data={}){
-  return {day,game,prompt,answer,why,id:`kt:${game}:${data.word||answer}`,type:'letter',options:[answer],...data}
- }
- function selectPhoto(d,kind){
-  const pool=kanaPhotos.filter(p=>!kind||p.kind===kind)
-  const seen=db.history.flatMap(r=>r.items.map(x=>x.q.photo)).filter(Boolean)
-  const rank=p=>seen.includes(p.word)?seen.indexOf(p.word):Infinity
-  const p=mix(pool).sort((a,b)=>rank(b)-rank(a))[0]
-  return newQ(d,'photo',`在照片裡點出「${p.word}」的位置`,p.word,`${p.hint} ${p.why}`,{photo:p.word,sound:p.word,options:[p.word,'點到其他位置']})
+ function question(item,d){
+  const [word,reading,zh,src,gap,scene]=item
+  const answer=reading.slice(gap,gap+(d===1063?2:1))
+  const cue=kanaData(answer)?.r||({'っ':'促音','ッ':'促音','ー':'長音'})[answer]
+  const prompt=reading.slice(0,gap)+'＿'+reading.slice(gap+answer.length)
+  const tip=answer==='ー'?'把前面的母音拉長一拍。':hira(answer)==='っ'?'下一個子音前停一拍，記得用小字。':
+   cue+' 寫成'+kanaType(answer)+'「'+answer+'」。'+(answer.length===2?'拗音的小字要縮小，兩個字合念一拍。':'')
+  return {day:d,id:'kf:'+reading+':'+gap,type:'letter',game:'fill',word,reading,zh,src,gap,answer,cue,prompt,
+    scene:special[word]||scene||topics[src-1]||'日本生活',sound:reading,options:[answer],
+    why:tip+'「'+word+'」的意思是「'+zh+'」'+(english[word]?'（'+english[word]+'）':'')+'。'}
  }
  function paper(d){
-  const n=kanaUnit(d),pool=mix(n===15?base:n===14?[...'こひのときぷ'].map(kanaData):lesson(d).r)
-  const visits=db.history.filter(r=>r.d===d&&r.kind==='daily'&&r.trip).length
-  const [a,b,c]=cycle(kanaStops[n-1],visits%3,3)
-  const p=pool[0],items=pool.slice(0,3),targetLetter=p[modeK],m=parts(c.word)
-  const fish=pool.slice(0,4).map(t=>t[modeK]),tiles=parts(a.word)
-  const ink=makePaper(d).filter(q=>q.type==='ink')
-  const finish=ink.find(q=>modeK==='h'?hira(q.answer)===q.answer:kata(q.answer)===q.answer)||ink[0]
-  const qs=[
-   newQ(d,'find',`在「${a.zh}」裡，點出 ${target(a.focus)}`,a.focus,a.tip,{options:uniq(tiles),word:a.word,sound:a.reading,tiles}),
-   newQ(d,'fish','聽一聽，撈起讀這個音的金魚',targetLetter,`${p.h}／${p.k} 讀 ${p.r==='wo'?'o（記作 wo）':p.r}。${kanaData(p.h)?.memo||rows[p.row][3]}`,{type:'sound',sound:p.h,options:mix(fish),hints:Object.fromEntries(fish.map(x=>[x,`你撈到的 ${x} 標作 ${kanaData(x).r}。`]))}),
-   selectPhoto(d),
-   newQ(d,'match','把同音的平假名與片假名結成對',items.map(t=>t.h+'・'+t.k).join('　'),items.map(t=>`${t.h} 與 ${t.k} 都讀 ${t.r==='wo'?'o':t.r}`).join('，')+'。',{type:'pair',left:items.map(t=>t.h),right:freshOrder(items.map(t=>t.k))}),
-   newQ(d,'spell',`聽發音，把「${b.zh}」的招牌拼回去`,b.word,`${parts(b.word).join(' → ')}。${b.tip}`,{type:'word',word:b.word,sound:b.reading,tiles:freshOrder(parts(b.word))}),
-   newQ(d,'beat',`「${c.word}」有幾拍？`,m.length+' 拍',`${m.join('・')}，一共 ${m.length} 拍。${c.tip}`,{word:c.word,sound:c.reading}),
-   {...finish,game:'ink'}
-  ]
-  const extra=dueFor(d).filter(e=>!qs.some(q=>q.id===e.q.id)).slice(0,2).map(e=>({...e.q,retest:true}))
-  return [...qs,...extra]
+  const row=isKanaDay(d),offset=((row?kanaUnit(d):d)-1)*5
+  if(!Number.isInteger(offset)||offset<0||!row&&d>maxDay())return []
+  const data=row?rowWords:lifeWords
+  return range(5).map(i=>question(data[offset+i]||longerPlan()[offset+i-data.length],d))
  }
- function start(d,photo=false){
-  if(!isKanaDay(d))return
+ function start(d=day){
+  if(n5Mock.active())return
+  const row=isKanaDay(d)
+  if(!row&&(!Number.isInteger(d)||d<1||d>maxDay()))return
+  if(page==='quiz'&&quiz&&!confirm('要結束目前測驗並開始生活填空嗎？'))return
+  quiz={day:d,kind:row?'daily':'challenge',trip:row?'row':'fill',questions:paper(d),answers:[],i:0,date:today}
   day=d
-  const questions=photo?mix(['招牌','菜單','包裝']).map(k=>selectPhoto(d,k)):paper(d)
-  quiz={day:d,kind:photo?'challenge':'daily',trip:photo?'photo':'street',i:0,questions,answers:[],date:today}
+  if(!row){week=weekOf(d);rememberDay(d)}
   goto('quiz')
  }
- function credit(p){
-  return `<figcaption>${htm(p.scene)} · ${ext(p.url,p.title)} · ${htm(p.author)} · ${ext(p.licenseUrl,p.license)}<br>原圖未修改，框線為互動提示。</figcaption>`
- }
- function photoCard(q,answer=false,point=null){
-  const p=orig(q)
-  if(!p)return ''
-  const [x,y,w,h]=p.box
-  const picture=`<img alt="${htm(p.scene)}" src="./${p.file}" draggable="false">${answer?`<span class="kt-region" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></span>`:''}${point?`<i style="left:${clamp(+point[0],0,100)}%;top:${clamp(+point[1],0,100)}%"></i>`:''}`
-  return `<figure class="kt-photo">${answer?`<div class="kt-lens">${picture}</div>`:`<button class="kt-lens" aria-label="在${htm(p.scene)}上找字，鍵盤按下 Enter 可改用拼字" onclick="kanaTrip.locate(event)">${picture}</button>`}${credit(p)}</figure>`
- }
- function locate(e){
-  if(!e.detail){return alternate()}
-  const r=e.currentTarget.getBoundingClientRect(),x=100*(e.clientX-r.left)/r.width,y=100*(e.clientY-r.top)/r.height
-  const p=orig(curr()),[l,t,w,h]=p.box
-  const hit=Math.abs(x-l-w/2)<=Math.max(w/2+1,20*100/r.width)&&Math.abs(y-t-h/2)<=Math.max(h/2+1,20*100/r.height)
-  grade(hit?p.word:'點到其他位置',hit?{}:{point:[x,y]})
- }
- function alternate(){
-  const q=curr()
-  q.tiles=freshOrder(parts(q.photo));state().alternate=true;redraw()
+ function banner(d,compact=false){
+  const score=status(d).kanaFill,date=dateFor(d)
+  const title=score?'再練一次':'開始填空'
+  return `<section class="kf-banner${compact?' kf-home':''}"><div class="kf-store">${snackArt('store')}</div>
+  <div class="kf-intro"><small>${md(date)}　·　五十音每日五題</small><h2>日本生活填空</h2>
+  <p>${score?'已完成，答對 '+score.right+' / 5 題':'看羅馬拼音，補上生活詞裡的假名。'}</p></div>
+  <div class="kf-go">${btn(title,call('kanaTrip.start',d),'btn','','ArrowRight')}
+  ${btn('換日期',call('planAt',d),'link small','CalendarDays')}</div></section>`
  }
  function source(q){
-  const w=localWord(q)
-  return w?`<small class="kt-cite">${w.kind}取材自 ${ext(w.url,w.shop)}　·　情境插畫</small>`:''
+  if(!fill(q))return ''
+  const lessonRef=IRODORI[q.src-1],note=japanIssues[-q.src-1]
+  const ref=lessonRef?ext(lessonRef.url,'《いろどり》'+lessonRef.level+' 第 '+lessonRef.no+' 課'):
+   note?ext(note[7],'日本小知識 · '+note[1]):ext('https://jisho.org/search/'+encodeURIComponent(q.word),'查日文詞典')
+  return `<div class="kf-source">${ref}<span>本站自編填空 · ${ext(KP,'假名表')}</span></div>`
  }
- function opening(w){
-  return `<div class="kt-shop">${snackArt(w.art)}<span>${w.kind}<b>${htm(w.zh)}</b></span></div>`
+ function picture(q){
+  const art={おにぎり:'rice',すし:'sushi',コーヒー:'coffee',カレー:'curry',アイス:'ice',ケーキ:'cake',ラーメン:'noodles',コンビニ:'store',パン:'bread',ミルク:'milk',魚:'fish',お茶:'tea',団子:'dango',お団子:'dango'}
+  if(q.word==='ゲーム')return `<svg viewBox="0 0 120 110" aria-hidden="true" stroke="#532f24" stroke-width="3" stroke-linejoin="round">
+   <ellipse cx="60" cy="94" rx="45" ry="6" fill="#cca675" opacity=".4" stroke="none"/>
+   <path d="M58 41C34 6 104 29 75 6" fill="none"/><path d="M29 32Q16 33 12 54L6 80Q6 99 24 90L41 74H78L96 90Q114 99 114 80L108 54Q104 32 91 32Z" fill="#447062"/>
+   <rect x="12" y="31" width="96" height="41" rx="20" fill="#ffe2ad"/><path fill="#653d2c" d="M28 40h8v8h8v8h-8v8h-8v-8h-8v-8h8Z"/>
+   <circle cx="80" cy="56" r="6" fill="#bb432f"/><circle cx="94" cy="47" r="6" fill="#dc8845"/><path d="M49 59h8m4 0h8M20 21l6 4m5-14 2 9m63-3-4 7" stroke-linecap="round"/></svg>`
+  if(art[q.word])return snackArt(art[q.word])
+  return '<img src="./kita.svg" alt="">'
  }
- const state=()=>quiz.play??={picks:[],paired:[],beats:0}
- function redraw(){
-  const root=$('#kt-zone')
-  root.innerHTML=game(curr());markJapanese(root);deviceStudy.saveDraft()
+ function keys(q){
+  const k=kata(q.answer)===q.answer?'k':'h'
+  const glyphs=base.map(p=>p[k]).concat(kanaRows.slice(10,12).flat().map(p=>p[k]),[...(k==='k'?'ャュョッー':'ゃゅょっー')])
+  return `<details class="kf-keys"><summary>沒有日文鍵盤？點這裡選字</summary><div lang="ja">${glyphs.map(c=>btn(c,call('kanaTrip.key',c),'kf-key')).join('')}</div></details>`
  }
- function grade(value,more={}){
-  if(quiz.answers[quiz.i])return
-  const q=curr()
-  if(!q.options.includes(value))q.options.push(value)
-  quiz.answers[quiz.i]={value,correct:q.answer===value,...more}
-  delete quiz.play;goto('quiz')
- }
- function handIn(){
-  if(!board?.hasInk())return msg('先在御守寫一個字。')
-  captureInk();delete quiz.play;goto('quiz')
- }
- function choose(i){
-  const q=curr(),s=state()
-  if(q.game==='find'||q.game==='fish')return grade((q.tiles||q.options)[i])
-  if(i===-1)s.picks.pop()
-  else if(!s.picks.includes(i))s.picks.push(i)
-  redraw()
- }
- function pair(col,i){
-  const s=state(),q=curr(),v=q[col][i]
-  if(s.paired.includes(hira(v)))return
-  s[col]=v;s.notice=''
-  if(s.left&&s.right){
-   if(kata(s.left)===s.right){
-    s.paired.push(s.left);s.notice=`${s.left} ・ ${s.right}　配對成功！`
-    if(s.paired.length===q.left.length)return grade(s.miss||q.answer,s.miss?{feedback:s.explain}:{})
-   }else{
-    if(!s.miss){s.miss=s.left+'・'+s.right;s.explain=`第一次錯配了 ${s.miss}。${s.left} 要找的是 ${kata(s.left)}。`}
-    s.notice=`${s.left} 和 ${s.right} 沒有配成對。找找 ${kata(s.left)}，再試一次。`
-   }
-   delete s.left;delete s.right
+ function key(c){
+  const el=$('#kf-input'),q=curr()
+  el.value=q.answer.length===2&&el.value.length===1?el.value+c:c
+  edit(el)
+  if(el.value.length===q.answer.length){
+   $('.kf-keys').open=false
+   el.scrollIntoView({block:'center',behavior:'instant'})
   }
-  redraw()
  }
- let ac
- function beat(delta){
-  const s=state()
-  if(delta>0&&s.beats>=12)return msg('先復原一拍或送出答案。')
-  s.beats=Math.max(0,s.beats+delta)
-  if(delta>0)try{
-   ac??=new (window.AudioContext||window.webkitAudioContext)()
-   if(ac.state==='suspended')ac.resume()
-   const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime
-   o.frequency.setValueAtTime(155,t);o.frequency.exponentialRampToValueAtTime(55,t+.13)
-   g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.22)
-   o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.23)
-  }catch{}
-  $('#kt-dots').innerHTML=dots(s);$('#kt-submit').disabled=!s.beats
+ function edit(el){
+  quiz.entry=el.value.normalize('NFKC').replace(/[^ぁ-ゖァ-ヶー]/gu,'').slice(0,2)
   deviceStudy.saveDraft()
  }
- const dots=s=>`<span aria-hidden="true">${'● '.repeat(s.beats)}</span><strong>${s.beats} 拍</strong>`
- function submit(){
-  const s=state(),q=curr()
-  if(q.game==='beat')return s.beats&&grade(s.beats+' 拍')
-  if(s.picks.length===q.tiles.length)grade(s.picks.map(i=>q.tiles[i]).join(''))
+ function toggle(){
+  quiz.pen=!quiz.pen
+  goto('quiz',true)
  }
- const hint=text=>`<details class="kt-hint"><summary>${icon('Lightbulb',17)} 看提示</summary>${htm(text)}</details>`
- const button=(c,i,used=false)=>btn(htm(c),`kanaTrip.choose(${i})`,'kt-tile','','',`lang="ja"${used?' disabled':''}`)
- function game(q){
-  const s=state(),w=localWord(q),p=orig(q),listen=voice(q.sound,'聽發音','outline')
-  if(q.game==='ink')return `<div class="kt-ink">${q.extra?`<small>${htm(q.extra)}</small>`:''}${inkBoard(false)}${btn('封好御守','kanaTrip.handIn()','btn','Check')}</div>`
-  if(q.game==='photo'&&!s.alternate)return `<div class="row center">${listen}<span>${htm(p.zh)}</span></div>${photoCard(q)}${hint(p.hint)}${btn('改用拼字作答','kanaTrip.alternate()','link small')}`
-  if(q.game==='find')return `${opening(w)}<div class="kt-tiles">${q.tiles.map((c,i)=>button(c,i)).join('')}</div>${listen}${hint(w.tip)}${source(q)}`
-  if(q.game==='fish')return `${voice(q.sound,'聽金魚的聲音','btn')}<div class="kt-pond">${q.options.map((c,i)=>btn(`${snackArt('goldfish')}<b lang="ja">${htm(c)}</b>`,`kanaTrip.choose(${i})`,'kt-swim')).join('')}</div>${hint('找標作 '+kanaData(q.answer).r+' 的假名。')}`
-  if(q.game==='match')return `<p>左右各選一塊繪馬。配完三組就能過關，第一次配錯會記入錯題。</p><div class="kt-ema">${['left','right'].map(side=>`<div>${q[side].map((v,i)=>{
-   const ok=s.paired.includes(hira(v))
-   return btn(`${ok?snackArt(['dango','rice','ice'][q.left.indexOf(hira(v))]):''}<b lang="ja">${htm(v)}</b>`,call('kanaTrip.pair',side,i),'kt-wood'+(s[side]===v?' active':''),'','',ok?'disabled':`aria-pressed="${s[side]===v}"`)
-  }).join('')}</div>`).join('')}</div><p role="status">${htm(s.notice||'三組繪馬裡藏著三樣小點心。')}</p>`
-  if(q.game==='beat')return `${listen}<button class="kt-drum" aria-label="敲一拍" onclick="kanaTrip.beat(1)">${snackArt('drum')}</button><div id="kt-dots" role="status">${dots(s)}</div><div class="row center">${btn('退一拍','kanaTrip.beat(-1)','outline','Undo2')}${btn('送出節拍','kanaTrip.submit()','btn','','ArrowRight',`id="kt-submit"${s.beats?'':' disabled'}`)}</div>${hint('每敲一下算一拍。小っ、ッ、ん、ン、ー 各占一拍。きゃ、シュ、チョ 這類拗音合起來各算一拍。')}${source(q)}`
-  return `${w?opening(w):''}${listen}<div class="kt-tiles kt-slots">${q.tiles.map((_,i)=>`<b lang="ja">${htm(q.tiles[s.picks[i]]||'')}</b>`).join('')}</div>
-   <div class="kt-tiles">${q.tiles.map((v,i)=>button(v,i,s.picks.includes(i))).join('')}</div>
-   <div class="row center">${btn('退一格','kanaTrip.choose(-1)','outline','Undo2')}${btn('送出拼盤','kanaTrip.submit()','btn','','ArrowRight',s.picks.length===q.tiles.length?'':'disabled')}</div>${hint(w?w.tip:p.hint)}${source(q)}`
+ function submit(skip=false){
+  if(!active()||quiz.answers[quiz.i])return
+  const q=curr(),el=$('#kf-input')
+  let value,feedback='',img
+  if(skip)value='未作答'
+  else if(quiz.pen){
+   if(!board?.hasInk())return msg('請先在方格裡寫下假名。')
+   const g=board.grade()
+   value=g.pass?q.answer:'筆跡需修正';feedback=g.reason;img=board.snapshot(128)
+  }else{
+   value=el.value.trim().normalize('NFKC')
+   if(!/^[ぁ-ゖァ-ヶー]+$/.test(value)||value.length!==q.answer.length){
+    msg('請填入 '+q.answer.length+' 個假名。可展開下方的假名鍵盤。');return
+   }
+   if(value!==q.answer){
+    const r=kanaData(value)?.r
+    feedback=hira(value)===hira(q.answer)?'讀音相同，這一格要用'+kanaType(q.answer)+'。':
+     r?'你填的「'+value+'」讀 '+r+'。':'留意字的大小、濁點和長音符號。'
+   }
+  }
+  // Keep the answer in the same validated format as existing review drafts.
+  if(!q.options.includes(value))q.options.push(value)
+  quiz.answers[quiz.i]={value,correct:value===q.answer,feedback,img}
+  delete quiz.entry
+  if(quiz.questions[quiz.i+1]?.answer.length!==1)quiz.pen=false
+  goto('quiz')
+ }
+ function wordLine(q,answered){
+  const [l,r]=q.prompt.split('＿')
+  const middle=answered?'<b>'+htm(q.answer)+'</b>':quiz.pen?'<span class="kf-empty"></span>':
+   `<input id="kf-input" lang="ja" aria-label="填入${kanaType(q.answer)} ${htm(q.cue)}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${htm(quiz.entry||'')}" oninput="if(!event.isComposing)kanaTrip.edit(this)" oncompositionend="kanaTrip.edit(this)">`
+  return `<div class="kf-line" lang="ja" style="--count:${q.reading.length+1}">${htm(l)}<span class="kf-slot${q.answer.length===2?' kf-pair':''}">${middle}<small lang="ja-Latn">${htm(q.cue)}</small></span>${htm(r)}</div>`
  }
  function view(){
-  const {i,questions,answers}=quiz,q=questions[i],a=answers[i],end=i+1===questions.length
-  let streak=0
-  for(let j=i;j>=0&&answers[j]?.correct;j--)streak++
-  const feedback=a?`<div class="kt-feedback ${a.correct?'kt-win':''}" role="status">
-   ${mascot}<div><h2>${a.correct?(streak>1?`連續 ${streak} 關答對！`:['找到了！','好眼力！','太棒了！'][i%3]):'小狐陪你記一次'}</h2>
-   <p>${htm(q.prompt)}</p></div></div>
-   ${photoCard(q,true,a.point)}${correction(q,a)}${source(q)}
-   <div class="row center">${btn(end?'交卷看成績':'下一關','nextQ()','btn','','ArrowRight','id="next"')}</div>`:''
-  return `<div class="quizwrap kt-round"><div class="row split pre">${btn('離開闖關',"goto('kana')",'link','ArrowLeft')}<span>${q.retest?'錯題回顧':quiz.trip==='photo'?'實景尋寶':'小狐的假名商店街'}</span></div>
-  <section class="panel"><div class="row split"><strong>${htm(names[q.game])}</strong><b>${i+1} / ${questions.length}</b></div>
-  ${progress(i+Number(!!a),questions.length)}
-  ${a?feedback:`<h2>${htm(q.prompt)}</h2><div id="kt-zone">${game(q)}</div>`}</section></div>`
+  const q=curr(),{i,answers,questions,pen}=quiz,a=answers[i],row=quiz.trip==='row'
+  const caption=q.retest?'錯題回顧':row?unitName(quiz.day):md(dateFor(quiz.day))+'　·　每日五題'
+  const exit=q.retest?'review':row?'kana':'home'
+  const spell=q.word===q.reading?'':`<b lang="ja">${htm(q.word)}</b>　`
+  const englishLabel=english[q.word]?' <span lang="en">('+english[q.word]+')</span>':''
+  const hand=KanaPad.supports(q.answer)
+  const feedback=a?`<section class="kf-result" role="status">
+   <h2 class="${a.correct?'green':'orange'}">${a.correct?'答對了！':a.value==='未作答'?'一起記住這個詞':'再看一次'} </h2>
+   <div class="kf-meaning">${spell}${htm(q.zh)}${englishLabel}</div>
+   ${!a.correct?'<p>你的答案　<b lang="ja">'+htm(a.value)+'</b>　正解　<b lang="ja">'+htm(q.answer)+'</b></p>':''}
+   <p>${htm(a.feedback||'')} ${htm(q.why.split('「'+q.word+'」的意思')[0])}</p>
+   ${a.img?inkCompare(q,a):''}
+   <div class="row center">${voice(q.sound,'聽整個詞','outline')}${btn(i===questions.length-1?'交卷看成績':'下一題','nextQ()','btn','','ArrowRight','id="next"')}</div>
+  </section>`:''
+  return `<div class="quizwrap kf-wrap"><div class="row split pre">${btn('離開練習',call('goto',exit),'link','ArrowLeft')}<span>${caption}</span></div>
+   <section class="panel kf-card"><div class="row split"><h2>日本生活填空</h2><b>${i+1} / ${questions.length}</b></div>
+   ${progress(i+Number(!!a),questions.length)}
+   <form id="kf-form" onsubmit="event.preventDefault();kanaTrip.submit()">
+   <div class="kf-sign"><div class="kf-art">${picture(q)}</div><div><small>日本生活</small><strong>${htm(q.scene)}</strong></div></div>
+   ${wordLine(q,!!a)}
+   ${a?'':`<div class="row center kf-mode"><b>${pen?'寫下':'填入'}${kanaType(q.answer)}${q.answer.length===2?'（兩字一拍）':''}</b>
+    ${voice(q.sound,'聽發音','link small')}${hand?btn(pen?'切換鍵盤':'用手寫','kanaTrip.toggle()','link small',pen?'Undo2':'PenLine'):''}</div>
+    ${pen?inkBoard(false):keys(q)}
+    <div class="row center kf-submit">${btn('還不會','kanaTrip.submit(true)','link')}${btn('確認答案','kanaTrip.submit()','btn','Check','','id="kf-check"')}</div>`}
+   </form>
+   ${feedback}${a?source(q):''}</section></div>`
+ }
+ function correction(q,a){
+  return `<div class="row compare"><span class="${a.correct?'green':'orange'}">你的答案　<b lang="ja">${htm(a.value)}</b></span><span>正解　<b lang="ja">${htm(q.answer)}</b></span>${voice(q.sound)}</div>
+   ${inkCompare(q,a)}<p>${htm(a.feedback||'')} ${htm(q.why)}</p>`
+ }
+ function inkCompare(q,a){
+  if(!/^data:image\/png;base64,[a-z0-9+/=]+$/i.test(a.img))return ''
+  return `<div class="kf-ink-pair"><img alt="作答筆跡" src="${a.img}"><div>${KanaPad.diagram(q.answer)}</div></div>`
  }
  function mount(){
-  const q=curr()
+  const form=$('#kf-form')
+  for(const b of form.querySelectorAll('button'))b.type='button'
   if(quiz.answers[quiz.i])return
-  if(q.game==='ink')setInk(q.answer,false)
-  const img=$('.kt-lens img')
-  if(img)img.addEventListener('error',()=>{if(img.isConnected)alternate()},{once:true})
+  if(quiz.pen&&KanaPad.supports(curr().answer))setInk(curr().answer,false)
+  const el=$('#kf-input')
+  if(el)el.addEventListener('keydown',e=>{
+   if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();submit()}
+  })
+ }
+ // Keep corrections from retired activities readable in saved reports.
+ function photoCard(q){
+  const p=q.photo&&kanaPhotos.find(p=>p.word===q.photo)
+  if(!p)return ''
+  const [x,y,w,h]=p.box
+  return `<figure class="kt-photo"><div class="kt-lens"><img alt="${htm(p.scene)}" src="./${p.file}"><span class="kt-region" style="left:${x}%;top:${y}%;width:${w}%;height:${h}%"></span></div>
+   <figcaption>${ext(p.url,p.title)} · ${htm(p.author)} · ${ext(p.licenseUrl,p.license)}</figcaption></figure>`
  }
  function result(r){
-  if(!r.trip)return ''
-  const photo=r.trip==='photo',d=r.d,n=kanaUnit(d)
-  return `<section class="panel kt-prize">${snackArt(photo?'goldfish':prizes[n-1])}<div><h2>${photo?'街頭尋寶完成':`第 ${n2(n)} 站集章成功`}</h2><div class="row">${btn(photo?'再找三張照片':'下一站',`kanaTrip.start(${photo?d:d===1065?1051:d+1},${photo})`,'btn small','','ArrowRight')}${btn('集章冊','kanaTrip.book()','link','BookMarked')}</div></div></section>`
+  if(!['fill','row'].includes(r.trip))return ''
+  const next=r.d+1,row=r.trip==='row'
+  return `<section class="panel kf-list"><h2>這次學到的五個詞</h2>${r.items.map(({q,a})=>`<div class="row"><b class="${a.correct?'green':'orange'}">${a.correct?'✓':'✕'}</b><div class="grow"><b lang="ja">${htm(q.word)}</b>　${htm(q.zh)} ${english[q.word]||''}<small lang="ja">${htm(q.reading)}</small></div>${voice(q.sound)}</div>`).join('')}
+    <div class="row center">${btn('五十音表',"goto('kana')",'outline','BookOpen')}${next<=(row?1065:maxDay())?btn(row?'下一組':'下一天的五題',call('kanaTrip.start',next),'btn','','ArrowRight'):''}</div></section>`
  }
- return {active,view,mount,banner,start,paper,result,book,about,source,photoCard,choose,grade,pair,locate,alternate,submit,beat,handIn,label:q=>names[q.game]}
+ return {active,fill,paper,start,banner,view,mount,submit,key,edit,toggle,source,result,photoCard,correction,label:q=>fill(q)?'日本生活填空':'五十音複習'}
 })()

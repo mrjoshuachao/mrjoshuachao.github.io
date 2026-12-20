@@ -126,7 +126,7 @@ window.exams=(()=>{
    r.papers.every(p=>p&&keys.includes(p.key)&&p.to===d&&Number.isInteger(p.from)&&p.from>0&&p.from<=d)
  }
  function name(r){
-  if(r.trip)return r.trip==='photo'?'實景尋寶':'小狐的假名商店街'
+  if(r.trip)return r.trip==='fill'?'日本生活填空':r.trip==='row'?'五十音分組填空':'五十音練習（舊版）'
   if(r.kind==='past'&&r.questions?.[0]?.officialCode)return 'N5 官方題本選練'
   if(r.kind==='past'&&r.items?.[0]?.q.officialCode)return 'N5 官方題本選練'
   if(r.kind==='monthly'&&r.total!==67&&!r.clock)return '月考（舊版短卷）'

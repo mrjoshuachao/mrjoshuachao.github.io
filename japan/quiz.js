@@ -1,6 +1,6 @@
 const missed=()=>Object.values(db.errors).sort((a,b)=>a.due.localeCompare(b.due)||a.round-b.round)
 const due=()=>missed().filter(e=>e.due<=today)
-const dueFor=d=>due().filter(e=>isKanaDay(e.q.day)===isKanaDay(d))
+const dueFor=d=>due().filter(e=>!kanaTrip.fill(e.q)&&isKanaDay(e.q.day)===isKanaDay(d))
 const labelType={past:'歷屆試題',sound:'聽音辨識',letter:'假名辨讀',pair:'平片對照',ink:'手寫題',mean:'詞義',word:'詞彙',grammar:'句型與情境',read:'短文理解',listen:'聽解',pron:'讀音'}
 function makePaper(d){
  let id=d,l=lesson(id),qs=[],push=q=>qs.push({...q,day:id}),opts=(v,items)=>mix([v,...mix(uniq(items.filter(x=>x!==v))).slice(0,3)])
@@ -61,7 +61,7 @@ function begin(kind='daily',idx=0){
  q=q.filter(z=>!batch.some(e=>e.q.id===z.id))
  q=[...batch.map(e=>({...e.q,heard:false,replay:false,retest:true,options:e.q.type==='past'?e.q.options:e.q.options?mix(e.q.options):undefined})),...q]
  if(!q.length){msg("目前沒有要複習的題目。");return}
- if(kind!=='daily'&&!q.some(z=>z.type==='ink'))q.push(makePaper(q[0].day).find(z=>z.type==='ink'))
+ if(kind!=='daily'&&!q.some(z=>z.type==='ink'||kanaTrip.fill(z)))q.push(makePaper(q[0].day).find(z=>z.type==='ink'))
  quiz={questions:q,answers:[],i:0,kind,day,date:today};goto("quiz")
 }
 function quizSound(q){
@@ -75,13 +75,14 @@ function quizSound(q){
 }
 // 字卡與題目以題型判定語言。「雨」「学校」等純漢字也要使用日文字形。
 function quizAnswerLang(q){
- const jp=exams.oral(q)||['word','pron','grammar','pair'].includes(q.type)
+ const jp=kanaTrip.fill(q)||exams.oral(q)||['word','pron','grammar','pair'].includes(q.type)
   ||q.type==='sound'&&isKanaDay(q.day)
   ||['read','listen'].includes(q.type)&&/[ぁ-ヺ]/.test(q.prompt)
  return jp?' lang="ja"':''
 }
 function quizPrompt(q){
  const s=q.prompt
+ if(kanaTrip.fill(q))return '<span lang="ja">'+htm(s)+'</span>　<small>'+htm(q.cue)+'</small>'
  if(q.code&&/[ぁ-ヺ]/.test(s))return '<span lang="ja">'+htm(s)+'</span>'
  if(q.type==='mean'||q.type==='pron'){
   return htm(s).replace(/^「([^」]+)」/,'「<span lang="ja">$1</span>」')
@@ -166,13 +167,14 @@ function finishPaper(){
  const papers=quiz.papers
  if(papers)exams.record(d,papers,items)
  else if(kind==='daily')mark(d,'quiz',{right,total})
- if(quiz.trip==='street')mark(d,'souvenir')
+ if(quiz.trip==='fill')mark(d,'kanaFill',{right,total})
  db.history.unshift({d,date:today,kind,papers,trip:quiz.trip,right,total,items,spent:quiz.clock?.spent,sid:window.studySync?.stamp()})
  db.history=db.history.slice(0,35)
  save();deviceStudy.clear();quiz=null;viewId=0;goto('result')
  japanNotes.unlock(d,completed)
 }
 function correction(q,a){
+ if(kanaTrip.fill(q))return kanaTrip.correction(q,a)
  let c=a.correct,ink=q.type==='ink'
  const wrongHint=!c&&q.hints?.[a.value]?q.hints[a.value]:''
  const lang=quizAnswerLang(q)
@@ -192,7 +194,7 @@ function resultPage(){
  <div class="row center buttons">${btn('查看錯題本',"goto('review')",'outline','BookMarked')}${btn('回到課程',`jump(${r.d})`,'btn','','ArrowRight')}</div></section>
  ${r.papers&&exams.pending(r.d).length?btn('查看當天剩餘測驗',call('exams.open',r.d),'outline','ClipboardCheck','ChevronRight'):''}
  ${kanaTrip.result(r)}${japanNotes.link(r.d)}<h2>逐題解析</h2>
- ${r.items.map(({q,a},i)=>`<section class="panel correction ${a.correct?'':'wrong'}"><div class="row split"><b class="${a.correct?'green':'orange'}">${a.correct?'✓ 答對':'✕ 再練習'}　${i+1}. ${studyRefs.questionKind(q)}</b></div><h3>${quizPrompt(q)}</h3>${q.game?kanaTrip.photoCard(q,true,a.point)+kanaTrip.source(q):""}${correction(q,a)}${q.type==='ink'?btn('再練這個字',call('retryChar',q.answer),'outline small','PenLine'):''}${originals.present(q,true)}</section>`).join('')}
+ ${r.items.map(({q,a},i)=>`<section class="panel correction ${a.correct?'':'wrong'}"><div class="row split"><b class="${a.correct?'green':'orange'}">${a.correct?'✓ 答對':'✕ 再練習'}　${i+1}. ${studyRefs.questionKind(q)}</b></div><h3>${quizPrompt(q)}</h3>${q.game?kanaTrip.photoCard(q):""}${correction(q,a)}${q.type==='ink'?btn('再練這個字',call('retryChar',q.answer),'outline small','PenLine'):''}${originals.present(q,true)}</section>`).join('')}
  <p class="helper">僅記錄練習答對題數。手寫依筆順與外形估算，JLPT 正式測驗採尺度分數。</p></div>`
 }
 function retryChar(c){goto('kana');openChar(c)}
@@ -201,7 +203,7 @@ function review(){
  let all=missed(),cur=due(),tab=tags([['due',`錯題 ${all.length}`],['records','測驗紀錄']],logTab,'setLog')
  return wrap('錯題本',`<div class="row split pre">${tab}${logTab==='due'&&all.length?btn(cur.length?'複習到期題':'提前練習',cur.length?'begin("due")':'begin("all")','btn small','Repeat2'):''}</div>
  <div class="stack">${logTab==='records'?(db.history.length?panel("最近 35 份答卷",db.history.map((r,i)=>`<button class="task" onclick="showResult(${i})"><div class="grow"><b>${unitName(r.d)} · ${exams.name(r)}</b><small>${r.date}</small></div><span>${r.right} / ${r.total} 正確</span>${icon("ChevronRight")}</button>`).join(''),'History'):emptyBox('尚未交卷','完成小測驗後，可以回來看逐題批改與手寫筆跡。')):
- (all.length?all.map((e,i)=>panel(studyRefs.questionKind(e.q)+` · ${unitName(e.q.day)}`, `<h3>${quizPrompt(e.q)}</h3><p class="helper">已錯 ${e.times} 次　·　間隔複習 ${e.round} / 3　·　${e.due<=today?'今天到期':e.due+' 複習'}</p><details><summary>看上次訂正</summary>${e.q.game?kanaTrip.photoCard(e.q,true)+kanaTrip.source(e.q):""}${correction(e.q,{value:e.wrong,correct:false,feedback:e.feedback})}</details>${originals.present(e.q,true)}`,'Bookmark',btn("重考",`begin("one",${i})`,'outline small','RotateCcw'))).join(''):emptyBox('目前沒有錯題','交卷後，答錯的題目會收在這裡。'))}</div>`,'五種測驗的錯題會排入每日小考，五十音錯題排入專區小考，也能在這裡一起重練。到期答對後隔 3 天、7 天再考，連續通過三次便移出。提前練習答對不會跳過排程。')
+ (all.length?all.map((e,i)=>panel(studyRefs.questionKind(e.q)+` · ${unitName(e.q.day)}`, `<h3>${quizPrompt(e.q)}</h3><p class="helper">已錯 ${e.times} 次　·　間隔複習 ${e.round} / 3　·　${e.due<=today?'今天到期':e.due+' 複習'}</p><details><summary>看上次訂正</summary>${e.q.game?kanaTrip.photoCard(e.q):""}${correction(e.q,{value:e.wrong,correct:false,feedback:e.feedback})}</details>${originals.present(e.q,true)}`,'Bookmark',btn("重考",`begin("one",${i})`,'outline small','RotateCcw'))).join(''):emptyBox('目前沒有錯題','交卷後，答錯的題目會收在這裡。'))}</div>`,'五種測驗的錯題會排入每日小考，日本生活填空每天固定五題，答錯的詞可在這裡另外重練。到期答對後隔 3 天、7 天再考，連續通過三次便移出。提前練習答對不會跳過排程。')
 }
 const emptyBox=(t,p)=>`<div class="panel center empty">${brand}<h2>${t}</h2><p>${p}</p>${btn('回到今日學習','todayGo()','btn','','ArrowRight')}</div>`
 function proficiency(){

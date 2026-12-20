@@ -4,7 +4,7 @@ import json
 import re
 from functools import lru_cache
 
-START = dt.date(2026, 12, 17)
+START = dt.date(2027, 1, 1)
 DAYS = (dt.date(2028, 10, 1) - START).days
 
 # One pass through all 14 formats per book, alternating skills.

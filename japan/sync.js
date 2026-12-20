@@ -29,7 +29,7 @@ const studySync=(()=>{
  function progress(d,k){
   if(isKanaDay(d)){touch(...(k==='quiz'?['q:'+d]:[]));return}
   meta().last=d
-  touch('last',...(k==='quiz'?['q:'+d]:[]))
+  touch('last',...(k==='quiz'?['q:'+d]:k==='kanaFill'?['q:'+d+':kanaFill']:[]))
  }
  function answer(q,a,e){
   const keys=[]
@@ -44,8 +44,9 @@ const studySync=(()=>{
  // No access tokens, notes, submission files or handwriting images are serialized.
  function portable(s){
   const {start,term,progress,errors,history,master={},sync={}}=s
-  return {curriculum:2,start,term,progress,errors,master,sync:{last:sync.last,at:sync.at||{}},
-   history:history.map(({d,date,kind,right,total,items,sid,papers,spent})=>({d,date,kind,right,total,sid,papers,spent,
+  return {curriculum:2,calendarBase:defaultStart,start,term,progress,errors,master,sync:{last:sync.last,at:sync.at||{}},
+   history:history.map(({d,date,kind,right,total,items,sid,papers,spent,trip})=>({d,date,kind,right,total,sid,papers,spent,
+    trip:['fill','row','photo','street'].includes(trip)?trip:undefined,
     items:items.map(({q,a})=>({q:{...q,hints:q.hints?.[a.value]?{[a.value]:q.hints[a.value]}:undefined},
        a:{value:a.value,correct:a.correct,feedback:a.feedback,score:a.score}}))}))}
  }
@@ -66,7 +67,7 @@ const studySync=(()=>{
  function merge(s){
   const before=json(portable(db)),m=meta(),at=s.sync.at
   const wins=k=>!!at[k]&&(!m.at[k]||at[k]>m.at[k])
-  if(wins('plan')||(!m.at.plan&&db.start==='2026-12-17'&&db.term===10)){db.start=s.start;db.term=s.term}
+  if(wins('plan')||(!m.at.plan&&db.start===defaultStart&&db.term===10)){db.start=s.start;db.term=s.term}
   if(wins('last'))m.last=s.sync.last
   for(const [d,p] of Object.entries(s.progress)){
    const l=db.progress[d]??={}
@@ -78,6 +79,7 @@ const studySync=(()=>{
     if(lesson(+d).chars.every(c=>l.trained.includes(c)))l.write=true
    }
    if(p.quiz&&(!l.quiz||wins('q:'+d)))l.quiz=p.quiz
+   if(p.kanaFill&&(!l.kanaFill||wins('q:'+d+':kanaFill')))l.kanaFill=p.kanaFill
    for(const k of exams.keys.slice(1)){
     if(p.exams?.[k]&&(!l.exams?.[k]||wins('q:'+d+':'+k))){
      l.exams??={};l.exams[k]=p.exams[k]
@@ -168,7 +170,7 @@ const studySync=(()=>{
    }
    const c=config||{uid:user.uuid,user:user.username,device:rand()}
    localStorage.setItem(configKey,json(c));config=c
-   if(!c.sent&&(db.start!=='2026-12-17'||db.term!==10)&&!meta().at.plan)touch('plan')
+   if(!c.sent&&(db.start!==defaultStart||db.term!==10)&&!meta().at.plan)touch('plan')
    if(!db.sync?.rev)touch()
    save()
   }catch(e){

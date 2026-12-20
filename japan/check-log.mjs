@@ -16,7 +16,7 @@ for(const r of rows){
  check(/^([01]\d|2[0-3]):[0-5]\d$/.test(r.checkedAt),'Taipei time')
  check(text(r.title)&&text(r.summary)&&list(r.changes),'Missing summary or changes')
  const p=r.practice
- check(p&&Number.isInteger(p.minutes)&&p.minutes>0&&p.minutes<=90&&Number.isInteger(p.day)&&p.day>0&&p.day<=654&&list(p.steps),'Invalid practice')
+ check(p&&Number.isInteger(p.minutes)&&p.minutes>0&&p.minutes<=90&&Number.isInteger(p.day)&&p.day>0&&p.day<=639&&list(p.steps),'Invalid practice')
  check(!p.official||ids.has(p.official),'Unknown reference')
  if(r.search){
   check(Array.isArray(r.search.checks)&&r.search.checks.length>0&&r.search.checks.every(s=>text(s.name)&&typeof s.ok==='boolean'&&Number.isInteger(s.count)&&s.count>=0),'Invalid search details')

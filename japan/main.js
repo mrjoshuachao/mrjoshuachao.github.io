@@ -3,7 +3,7 @@ function settings(){
  <button type="button" class="outline" onclick="readingVoice.open()">${icon('AudioLines')} 日語聲音與試聽 ${icon('ChevronRight',16)}</button>
  <label>計畫第一天<input type="date" required id="start" value="${db.start}" min="2026-01-01" max="2028-09-15"></label>
  <label>目標入學月份<select id="term">${[10,4].map(t=>`<option value="${t}" ${db.term===t?'selected':''}>2028 年 ${t} 月 · ${t===10?'秋季':'春季'}</option>`).join('')}</select></label>
- <small>進度按課程天數保存，調整第一天會移動課表日期，請另外核對考期。原計畫自 2026/12/17 開始，至 2027/7/4 完成 N5 複習。正式日期以當期公告為準。</small>
+ <small>預設 2027/1/1 開課，從《いろどり》入門第 1 課開始。進度按課程天數保存，調整第一天會移動課表日期。JLPT N5 預告考日為 2027/7/4，以當期公告為準。</small>
  <button class="btn" type="submit">套用設定</button></form>
  <hr><h3>進度與備份</h3><p>在不同裝置登入同一個帳號即可自動同步。也可以匯出完整 JSON 備份，保留本機筆跡與私人筆記。匯入會取代本機紀錄，啟用同步時再與雲端合併。</p>
  <div class="row wrapbuttons">${btn("匯出進度","exportDb()","outline small","Download")}${btn("匯入備份","$('#loadDb').click()","outline small","Upload")}<input type="file" accept=".json,application/json" id="loadDb" hidden onchange="importDb(this.files[0]);this.value=\'\'"></div><hr>
@@ -40,7 +40,7 @@ function upgradePlan(o){
 }
 const validQuestion=q=>q&&(!q.tickets||Array.isArray(q.tickets)&&q.tickets.every(k=>exams.keys.includes(k)))&&(!q.code||typeof q.code==="string")&&Number.isInteger(q.day)&&q.day>0&&q.day<1100&&typeof q.type==='string'&&Object.hasOwn(labelType,q.type)&&(q.sound==null||typeof q.sound==='string')&&typeof q.prompt==='string'&&typeof q.answer==='string'&&(q.type==='ink'?KanaPad.supports(q.answer):Array.isArray(q.options)&&q.options.every(s=>typeof s==="string")&&q.options.includes(q.answer))&&typeof q.id==='string'&&!Object.hasOwn(Object.prototype,q.id)
 function validateProgress(o){
- o=upgradePlan(o)
+ o=upgradePlan(upgradeCalendar(o))
   const date=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&iso(asDate(s))===s
   const assert=b=>{if(!b)throw 0}
   const isRecord=x=>x&&typeof x==='object'&&!Array.isArray(x)
@@ -50,7 +50,8 @@ function validateProgress(o){
   assert(Object.values(o.errors).every(e=>validQuestion(e.q)&&date(e.due)&&Number.isInteger(e.round)&&e.round>=0&&e.round<3&&Number.isInteger(e.times)))
   assert(Object.values(o.progress).every(v=>isRecord(v)&&(!v.trained||Array.isArray(v.trained))&&(!v.exams||isRecord(v.exams)&&Object.entries(v.exams).every(([k,x])=>exams.keys.slice(1).includes(k)&&dayNum(x.from)&&Number.isInteger(x.right)&&Number.isInteger(x.total)&&x.right>=0&&x.total>=x.right))))
   assert(Object.values(o.notes).every(s=>typeof s==='string')&&Array.isArray(o.history)&&o.history.length<=35&&o.history.every(r=>exams.valid(r)&&date(r.date)&&dayNum(r.d)&&Number.isInteger(r.right)&&Number.isInteger(r.total)&&r.items.every(({q,a})=>validQuestion(q)&&typeof a.correct==='boolean')))
-  return {curriculum:2,sync:studySync.metadata(o.sync),start:o.start,term:o.term,rate:o.rate,progress:o.progress,errors:o.errors,boxes:o.boxes,notes:o.notes,history:o.history,master:o.master||{},seen:!!o.seen,penOnly:o.penOnly===true||(!o.penModeChosen&&defaultPenOnly),penModeChosen:o.penModeChosen===true}
+  assert(Object.values(o.progress).every(({kanaFill:k})=>k==null||k.total===5&&Number.isInteger(k.right)&&k.right>=0&&k.right<=5))
+  return {curriculum:2,calendarBase:defaultStart,sync:studySync.metadata(o.sync),start:o.start,term:o.term,rate:o.rate,progress:o.progress,errors:o.errors,boxes:o.boxes,notes:o.notes,history:o.history,master:o.master||{},seen:!!o.seen,penOnly:o.penOnly===true||(!o.penModeChosen&&defaultPenOnly),penModeChosen:o.penModeChosen===true}
 }
 async function importDb(file){
  if(!file)return
@@ -99,7 +100,7 @@ addEventListener('pageshow',refreshDate)
 refreshDate()
 if((location.hash&&!deviceStudy.hasExam())||!deviceStudy.resume())goto('home')
 studySync.start()
-const shortLinks={'#offline':()=>journal.desktop(),'#monthly':()=>n5Mock.open(day),'#updates':()=>journal.open(),'#exams':()=>exams.open(day),'#views':()=>views.open(),'#voice':()=>readingVoice.open(),'#knowledge':()=>japanNotes.shelf(),'#play':()=>openKanaUnit(1051,'quiz'),'#photos':()=>kanaTrip.start(1051,true),'#kana':()=>goto('kana'),'#calendar':()=>planAt(day),'#sync':()=>studySync.open(),'#papers':()=>openPaperIndex()}
+const shortLinks={'#offline':()=>journal.desktop(),'#monthly':()=>n5Mock.open(day),'#updates':()=>journal.open(),'#exams':()=>exams.open(day),'#views':()=>views.open(),'#voice':()=>readingVoice.open(),'#knowledge':()=>japanNotes.shelf(),'#play':()=>kanaTrip.start(dayNow()),'#photos':()=>kanaTrip.start(dayNow()),'#kana':()=>goto('kana'),'#calendar':()=>planAt(day),'#sync':()=>studySync.open(),'#papers':()=>openPaperIndex()}
 function sharedView(){
  if(n5Mock.active()){history.replaceState(null,"",location.pathname+location.search);return}
  const open=shortLinks[location.hash]

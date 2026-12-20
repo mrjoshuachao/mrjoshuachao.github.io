@@ -111,6 +111,7 @@ const studyRefs=(()=>{
    </details>${typeof paperForDay==='function'?paperForDay(d):''}`
  }
  function question(q,graded=false){
+  if(kanaTrip.fill(q))return kanaTrip.source(q)
   const l=lesson(q.day),kind=origin(q)
   const extra=q.type==='ink'?ext('https://kanjivg.tagaini.net/','KanjiVG 筆順'):''
   const compareRef=graded?`<details class="ref-practice"><summary>延伸練習 · JLPT N5 ${types[qSkill(q)][0]}</summary>

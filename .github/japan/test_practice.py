@@ -14,11 +14,13 @@ class PracticeTest(unittest.TestCase):
     def test_lessons(self):
         for day, ix in [(1, 0), (7, 0), (8, 1), (126, 17), (127, 0), (200, 1),
                         (201, 18), (326, 35), (327, 36), (452, 53), (453, 0),
-                        (454, 7), (507, 1), (654, 6)]:
+                        (454, 7), (507, 1), (639, 9)]:
             with self.subTest(day=day):
                 self.assertEqual(lesson_index(day), ix)
-        self.assertEqual(DAYS, 654)
-        for date, day in [(dt.date(2028, 9, 30), 654), (dt.date(2028, 10, 1), 1)]:
+        self.assertEqual(START, dt.date(2027, 1, 1))
+        self.assertEqual(DAYS, 639)
+        for date, day in [(dt.date(2026, 12, 31), 1), (dt.date(2027, 1, 1), 1),
+                          (dt.date(2027, 1, 2), 2), (dt.date(2028, 9, 30), 639), (dt.date(2028, 10, 1), 1)]:
             self.assertEqual(practice(date, ROOT, [])[2]["day"], day)
 
     def test_full_catalog(self):

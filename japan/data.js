@@ -5,7 +5,18 @@ let today=iso(new Date())
 const storeKey="higashikawa-studies-v1", app=$("#app"), modal=$("#modal")
 // iPadOS can request desktop sites with a Mac user agent.
 const defaultPenOnly=/iPad/.test(navigator.userAgent)||(/Mac/.test(navigator.platform||navigator.userAgent)&&navigator.maxTouchPoints>1)
-let db={penOnly:defaultPenOnly,curriculum:2,start:'2026-12-17',term:10,progress:{},errors:{},history:[],boxes:{},notes:{},rate:1,calendar:{},seen:false},failed=false
+const defaultStart='2027-01-01'
+let db={penOnly:defaultPenOnly,curriculum:2,calendarBase:defaultStart,start:defaultStart,term:10,progress:{},errors:{},history:[],boxes:{},notes:{},rate:1,calendar:{},seen:false},failed=false
+// Migrate only the old default. An explicit selection of the same date on
+// the new calendar carries calendarBase and survives reloading or syncing.
+function upgradeCalendar(o){
+ if(o?.start!=='2026-12-17'||o.calendarBase)return o
+ const sync=studySync.metadata(o.sync)
+ // Open the new calendar on its current day, without resetting any lessons.
+ delete sync.last
+ delete sync.at.last
+ return {...o,start:defaultStart,calendarBase:defaultStart,sync}
+}
 // Do not overwrite an unreadable backup, even if the user keeps studying.
 let invalidStored=false
 function loadProgress(){
@@ -13,8 +24,10 @@ function loadProgress(){
   const raw=localStorage.getItem(storeKey)
   if(raw){
    invalidStored=true
-   db=validateProgress(JSON.parse(raw))
+   const stored=JSON.parse(raw),migrated=upgradeCalendar(stored)
+   db=validateProgress(migrated)
    invalidStored=false
+   if(migrated!==stored)localStorage.setItem(storeKey,JSON.stringify(migrated))
   }else{
    localStorage.setItem(storeKey+':check','1')
    localStorage.removeItem(storeKey+':check')
@@ -85,7 +98,8 @@ function lesson(d=day){
  const sprint=d>=127&&d<=200,study=d<=126||d>=201&&d<=452
  let j=d-(sprint?127:d<=126?1:study?201:453),step=j%7,index=study?Math.floor(j/7)+(d<=126?0:18):sprint?j%18:(j*7+Math.floor(j/54))%54
  const intro=study&&index===0?starterLesson(step):null
- let L=IRODORI[index],stage=sprint?'N5 考前練習':study?`いろどり ${L.level}`:'東川行前會話'
+ const reviewStage=sprint&&dateFor(d)>'2027-07-04'?'N5 考後複習':'N5 考前練習'
+ let L=IRODORI[index],stage=sprint?reviewStage:study?`いろどり ${L.level}`:'東川行前會話'
  const full=[...L.pairs,...(EXTRA[index]||[])],part=sprint?Math.floor(j/18):Math.floor(j/54)
  let pairs=study?(index<18?cycle(full,step*Math.ceil(full.length/7),Math.max(5,Math.ceil(full.length/7))):cycle(full,(step*3)%8,5)):cycle(full,part*5+step,6)
  if(intro)pairs=intro.pairs
