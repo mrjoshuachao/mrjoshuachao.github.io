@@ -574,7 +574,7 @@ body:not(.editable) :is(.captionText,.commentText,.bodytext) .ink{text-wrap:pret
  .equation .mathBtn{padding:5mm 0}
 }
 
-:root{--nav:282px}
+:root{--nav:312px}
 #toc .sidehead{padding:21px 22px 18px}
 #toc .sidehead h2{font-weight:630;font-size:16px;letter-spacing:.09em;color:var(--night)}
 #toc .sidehead h2::after{content:"10";margin-left:10px;font-size:12px;color:#777d79;font-weight:500;letter-spacing:.03em}
@@ -584,7 +584,7 @@ body:not(.editable) :is(.captionText,.commentText,.bodytext) .ink{text-wrap:pret
 #toc .navlink.selected{background:#e1eae8;color:#125468;font-weight:640}
 #toc .navlink.selected small{color:var(--accent)}
 @media (max-height:805px){#toc .navlink{padding-block:8px}#toc .sidehead{padding-block:12px}.sidefoot button{min-height:30px;padding-block:6px}}
-@media (min-width:961px) and (max-width:1150px){:root{--nav:253px}#toc .navlink{font-size:13px;padding-left:5px;gap:7px}}
+@media (min-width:961px) and (max-width:1150px){:root{--nav:284px}#toc .navlink{font-size:13px;padding-left:5px;gap:7px}}
 #paper{padding-top:calc(var(--bar) + 2.7vw);padding-inline:4.4vw}
 #book{max-width:930px;--measure:min(100%,36em);--art:min(100%,41.5em);--space:clamp(44px,6.4cqw,74px)}
 #book #cover{width:var(--art);margin:auto;grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);background:#f0f1ef}
@@ -598,7 +598,7 @@ body:not(.editable) :is(.captionText,.commentText,.bodytext) .ink{text-wrap:pret
 #book .part>.bodytext{letter-spacing:.021em;margin-top:.84em;line-height:1.92}
 #book .part>.bodytext:first-of-type{margin-top:0}
 #book #s1{margin-top:clamp(34px,4.8cqw,62px)}
-#book .support{width:var(--art);background:#f0f1f1;margin:1.64em auto 0;padding:clamp(18px,3.6cqw,42px) clamp(18px,4.8cqw,55px) clamp(9px,1.5cqw,18px);color:#36464e}
+#book .support{width:var(--measure);background:#f0f1f1;margin:1.64em auto 0;padding:clamp(18px,3.6cqw,42px) clamp(18px,4.8cqw,55px) clamp(9px,1.5cqw,18px);color:#36464e}
 .support .study{min-width:0}
 .noteHead{display:flex;align-items:center;gap:1em;color:#8b402c;letter-spacing:.15em;line-height:1.5;font-size:max(.67em,13px);font-weight:660;margin-bottom:.7em}
 .noteHead::after{content:"";flex:1;height:1px;background:#cdd1d0}
@@ -729,7 +729,7 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
 #book #cover .credit{padding-top:1em}
 #book .part .support{
  --note:max(13px,.71em);--caption:max(12px,.635em);--label:max(12px,.60em);
- width:var(--art);padding:clamp(18px,2.7cqw,30px) clamp(19px,4.7cqw,54px);
+ width:var(--measure);padding:clamp(18px,2.7cqw,30px) clamp(19px,4.7cqw,54px);
  margin:1.04em auto 1.55em;background:#f1f2f2;color:#3d4e53
 }
 #book .support:last-child{margin-bottom:0}
