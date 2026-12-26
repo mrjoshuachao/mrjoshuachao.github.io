@@ -86,8 +86,10 @@ details[open]>summary .ico:last-child{transform:rotate(90deg)}
 .sidefoot .ico{width:17px;height:17px}
 #paper{margin-left:var(--offset);margin-right:var(--shift);padding:calc(var(--bar) + 38px) clamp(32px,5vw,112px) 100px;outline:none;container-type:inline-size}
 #book{width:100%;max-width:884px;margin:auto;font-size:calc(var(--z)*19px);line-height:1.91;letter-spacing:.012em}
-.unit{position:relative;overflow-wrap:anywhere;white-space:pre-wrap;min-width:0;line-break:strict;word-break:normal;flex-shrink:1;max-width:100%;min-height:1lh;tab-size:4;text-align:inherit;border-radius:2px}
+.unit{position:relative;overflow-wrap:anywhere;white-space:pre-wrap;min-width:0;line-break:auto;word-break:normal;flex-shrink:1;max-width:100%;min-height:1lh;tab-size:4;text-align:inherit;border-radius:2px}
 .ink{display:block;min-height:1lh;white-space:inherit;overflow-wrap:inherit}
+/* Fill each line normally while preserving explicit returns in the manuscript. */
+#book .unit,.unit .ink,.unit textarea{text-wrap:wrap;word-break:normal;line-break:auto}
 .unit textarea{position:absolute;inset:0;z-index:1;background:none;margin:0;border:0;box-shadow:none;overflow:hidden;padding:0;outline:0;width:100%;height:100%;display:none;resize:none;opacity:0;appearance:none;white-space:pre-wrap;line-break:inherit;word-break:inherit;overflow-wrap:inherit;letter-spacing:inherit;text-align:inherit;tab-size:inherit;cursor:text;scrollbar-width:none;text-transform:inherit}
 .unit textarea::-webkit-scrollbar{display:none}
 .editable .unit textarea{display:block}
@@ -290,7 +292,7 @@ button.primary:not(:disabled),button.primary:not(:disabled):hover{background:var
 .sectitle,.part>.unit,.linkline,.endmark,.duet,.scholia{width:var(--measure);margin-inline:auto}
 .sectitle{display:flex;align-items:baseline;gap:clamp(12px,2cqw,24px);margin-bottom:1.45em}
 .number{font-feature-settings:"tnum";font-size:.8em;letter-spacing:.056em;line-height:1.3;font-weight:660;color:var(--rust);border-top:2px solid currentColor;padding-top:.35em;min-width:2em;flex:none}
-.sectionName{font-size:1.69em;letter-spacing:-.018em;line-height:1.42;font-weight:680;color:var(--night);flex:1;text-wrap:balance}
+.sectionName{font-size:1.69em;letter-spacing:-.018em;line-height:1.42;font-weight:680;color:var(--night);flex:1}
 .part>.bodytext{line-height:1.91;margin-top:.92em;font-weight:400;letter-spacing:.025em}
 .part>.bodytext:first-of-type{margin-top:0}
 .illustrated{width:var(--art);margin:2em auto 1.8em;display:block}
@@ -313,7 +315,7 @@ figcaption .unit{flex:1}
 .duet>div+div{border-left:1px solid var(--rule)}
 .duet small{font-size:.7em;display:block;margin-bottom:.4em}
 .vignette{font-size:1.14em;line-height:1.8;letter-spacing:.03em;font-weight:560}
-.part>.pull{font-size:1.375em;line-height:1.68;letter-spacing:.028em;max-width:26.55em;margin-block:1.5em;color:var(--rust);font-weight:590;text-wrap:balance}
+.part>.pull{font-size:1.375em;line-height:1.68;letter-spacing:.028em;max-width:26.55em;margin-block:1.5em;color:var(--rust);font-weight:590}
 .linkline,.endmark{display:flex;justify-content:flex-end;margin-top:1.4em}
 .linkline a,.endmark a,.return,.src a{color:var(--accent);font-size:max(13px,.68em);display:inline-flex;align-items:center;gap:.35em;letter-spacing:.02em;line-height:1.5}
 .linkline a:hover,.endmark a:hover,.return:hover,.src a:hover{color:var(--rust)}
@@ -445,7 +447,6 @@ html:has(#lightbox[open]){background:#111}
  .scholia .src{break-inside:avoid}
 }
 
-body:not(.editable) :is(.captionText,.commentText,.bodytext) .ink{text-wrap:pretty}
 @media screen {
  .ballin .artline.duo{grid-template-columns:.7176fr 1.4366fr .82fr}
 }
@@ -813,10 +814,6 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
  #book .part .support.paired:has(.alice,.mermaid) .sourcePanel{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
  #book .support .sourceList summary{min-height:42px}
 
- #book .unit:not(:focus-within) .ink{overflow-wrap:anywhere;text-wrap:pretty}
- #book :is(.sectionName,.sourceHead,.bookName,.deck):not(:focus-within) .ink{text-wrap:balance}
- #book .ink .clusterWord{white-space:nowrap;display:inline}
- #book .ink .lastWords{white-space:nowrap}
  #book .unit:focus-within .ink{text-wrap:wrap}
  #book .unit:focus-within textarea{border-radius:0}
  #book .photoSet .illustrated{min-width:0}
@@ -994,7 +991,6 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
  #book .part .support:last-child{margin-bottom:0}
  #book .part .support .labelText{max-width:100%;min-width:0}
  #book .support .sourceList .src .sourceText{min-width:0}
- #book .unit .ink .clusterWord{display:inline-block;max-width:100%;white-space:pre-wrap}
  #book .support .sourcePanel:empty{display:none}
 }
 @media screen and (max-width:600px) and (min-height:501px){
@@ -1056,7 +1052,6 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
 #book .part > .equation .spoken,#book .part > .equation .mathReply,#book .part > .equation .mathFallback{font-size:max(14px,.73em);line-height:1.7;letter-spacing:.008em;text-align:center;color:#465960}
 #book .part > .equation .spoken{margin:0 auto .86em}
 #book .part > .equation .answerName{font-weight:620;margin-bottom:.24em}
-#book .part > .equation .spoken .ink{text-wrap:balance}
 @media print{#book .part > .equation .spoken{font-size:9pt}}
 
 /* SCCD */
@@ -1350,8 +1345,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 #book .part .sectitle > :is(.number,.sectionName){font-size:var(--chapter-size)}
 #book .part .sectitle .number{border:0;min-width:0;padding:0;margin:0;font-variant-numeric:tabular-nums;white-space:nowrap}
 #book .part .sectitle .sectionName{min-width:0;flex:1 1 0}
-#book .part .sectitle .sectionName:not(:focus-within) .ink{text-wrap:balance}
-#book .part .sectitle .sectionName .ink{word-break:normal;overflow-wrap:anywhere;line-break:strict}
+#book .part .sectitle .sectionName .ink{word-break:normal;overflow-wrap:anywhere;line-break:auto}
 @container(max-width:650px){#book .part .sectitle{--chapter-size:clamp(1.56em,8.65cqw,2.18em);margin-bottom:calc(.65 * var(--chapter-size))}}
 @media print{#book .part .sectitle{--chapter-size:25pt}}
 
@@ -1461,7 +1455,7 @@ body.readerDefault #book :is(.sourceText,.sourceBody,.ink){overflow-wrap:anywher
 #book #cover .front h1.bookName{
  font-size:min(13.6vw,4em);
  font-size:min(14.75cqw,4em);
- overflow-wrap:anywhere;line-break:strict
+ overflow-wrap:anywhere;line-break:auto
 }
 #book #cover .front h1.bookName :is(.ink,textarea){font-size:inherit}
 @media print{#book #cover .front h1.bookName{font-size:38pt}}
@@ -1948,7 +1942,8 @@ function paint(id,v=shown.get(id),writing=false){
  const {ta,ink,el}=fields.get(id)
  const {s,m}=v;let off=0
  if(!writing&&ta.value!==s)ta.value=s
- setType(el,ink,s,writing)
+ // Mirror the text exactly, including a trailing empty line in the editor.
+ ink.textContent=s+(!s||s.endsWith('\n')?'\u200b':'')
  el.classList.toggle('empty',s==='')
  if(nameMap.has(id))for(const node of nameMap.get(id))node.textContent=s.trim().replace(/\n/g,'')||'未命名'
  if(id=='cover.title')document.title=(s.trim().slice(0,100)||'未命名')+' · ACE'
@@ -2483,25 +2478,6 @@ function checkKeyboard(){
  })
 }
 window.visualViewport?.addEventListener('resize',checkKeyboard)
-function setType(el,ink,text,writing){
- if(writing||!text||text.endsWith('\n')||!text.match(/[\u3000-\u9fff]/)){
-  ink.textContent=text+(!text||text.endsWith('\n')?'\u200b':'');return
- }
- const frag=document.createDocumentFragment()
- function keep(s,style){
-  const span=document.createElement('span');span.className=style;span.textContent=s;frag.append(span)
- }
- if(el.classList.contains('sectionName')&&/、/.test(text)&&text.length<22&&!text.includes('\n')){
-  for(const term of text.match(/[^、]+、?|、/g)||[])term.length<=7?keep(term,'clusterWord'):frag.append(term)
- }else{
-  const tail=text.match(/([\u3400-\u9fff]{2,3}[！？，。？、：…）】〉》」「』\.!?]{0,3})$/u)
-  if(!tail){ink.textContent=text;return}
-  frag.append(text.slice(0,-tail[1].length));keep(tail[1],'lastWords')
- }
- ink.replaceChildren(frag)
-}
-
-
 function undoAction(redo=false){
  if(!canEdit())return
  flushIme()
