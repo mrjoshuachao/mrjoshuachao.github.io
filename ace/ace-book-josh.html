@@ -627,9 +627,9 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
 #book .photoSet .boss img{aspect-ratio:608/352;object-fit:cover}
 #book #s4 .photoSet:has(.mario){grid-template-columns:1.7fr 1fr}
 #book #s4 .photoSet:has(.knight){grid-template-columns:.8fr 1.2fr}
-#book #s5 .photoSet:has(.rackham){grid-template-columns:.83fr 1fr;width:92%;margin-inline:auto}
+#book #s5 .photoSet:has(.rackham){grid-template-columns:.83fr 1fr;width:100%;margin-inline:auto}
 #book #s7 .photoSet:has(.inn){grid-template-columns:2fr 1fr}
-#book #s7 .illustrated.luise{width:78%;margin:auto}
+#book #s7 .illustrated.luise{width:100%;margin:auto}
 #book #s8 .photoSet{grid-template-columns:.8fr 1fr}
 #book #s9 .photoSet{grid-template-columns:1fr 1fr}
 #s3 .sourcePanel,#s1 .sourcePanel{display:grid;grid-template-columns:45% minmax(0,1fr);gap:1.45em;align-items:center}
@@ -684,7 +684,6 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
  #s1 .sourcePanel,#s3 .sourcePanel{display:block}
  .researchStat{display:flex;align-items:baseline;flex-flow:row wrap;justify-content:start;gap:.56em;border:none;margin-bottom:1em}
  #book #s3 .photoSet{margin-bottom:1.25em}
- #book #s3 .comic{width:90%;margin:auto}
  #book .support{padding:1.1em .9em .35em}
  #book .sourceHead{font-size:1.05em}
  #book .photoSet.size2:has(.pig),#book #s4 .photoSet.size2,#book #s7 .photoSet.size2,#book #s8 .photoSet.size2,#book #s9 .photoSet.size2,#book .photoSet.size2:has(.ponyo){grid-template-columns:1fr}
@@ -693,7 +692,6 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
  #book .equation{margin:0 -.35em 1.1em;width:calc(100% + .7em)}
  #book .equation .mathBtn{padding:6.8cqw 0}
  #book .photoSet .store .artline{grid-template-columns:1fr}
- #book .photoSet .store .plate:first-child{width:78%;margin:auto}
 }
 @media(max-width:600px){#paper{padding-top:calc(var(--bar) + 18px);padding-inline:5vw}}
 @media print{
@@ -710,7 +708,6 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
  #book .equation .mathBtn .mathLine{font-size:32px!important}
  #book .equation .mathBtn{padding:4mm 0}
  #book .equation{margin-bottom:5mm}
- #book .illustrated.luise{width:90mm!important}
  #book .sourceList .src{padding:1mm 0}
 }
 
@@ -729,7 +726,8 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
 #book #cover .credit{padding-top:1em}
 #book .part .support{
  --note:max(13px,.71em);--caption:max(12px,.635em);--label:max(12px,.60em);
- width:var(--measure);padding:clamp(18px,2.7cqw,30px) clamp(19px,4.7cqw,54px);
+ --note-inset:clamp(19px,4.7cqw,54px);
+ width:var(--measure);padding:clamp(18px,2.7cqw,30px) var(--note-inset);
  margin:1.04em auto 1.55em;background:#f1f2f2;color:#3d4e53
 }
 #book .support:last-child{margin-bottom:0}
@@ -777,7 +775,7 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
 #book .support .equation .answerName{font-weight:620;color:#823b25;margin-bottom:.25em}
 #book .support .mathBtn[hidden]+.spoken{margin-top:1.3em}
 @container(max-width:620px){
- #book .part .support{padding:.88em .84em;margin:.95em auto 1.25em;--note:max(13px,.72em)}
+ #book .part .support{--note-inset:.84em;padding:.88em var(--note-inset);margin:.95em auto 1.25em;--note:max(13px,.72em)}
  #book .part .support:has(>.noteFold>.sourceList){padding-bottom:.3em}
  #book .support .sourcePanel:has(.researchStat),#book .part .support.paired .sourcePanel,#book .part .support.sideArt .photoSet.size1 .illustrated{display:block}
  #book .part .support.paired .photoSet.size1{margin-top:.88em}
@@ -793,7 +791,7 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
  #book .part .support+.support{margin-top:-.7em}
 }
 @media print{
- #book .part .support{--note:8.5pt;--label:7.5pt;--caption:8pt;padding:4mm;margin:3mm auto 5mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ #book .part .support{--note:8.5pt;--label:7.5pt;--caption:8pt;--note-inset:4mm;padding:var(--note-inset);margin:3mm auto 5mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
  #book .support .sourceHead,#book .support .researchStat strong{font-size:9pt}
  #book .part .support .photoSet figcaption{font-size:8pt}
  #book .support .equation .mathBtn{padding:4mm 0}
@@ -909,7 +907,7 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
  #book .sectionName{font-size:clamp(1.18em,6.45cqw,1.34em);letter-spacing:.005em}
  #book .part .support .sourceBody{line-height:1.8}
  #book .support .photoSet figcaption{line-height:1.67}
- #book .part .support{padding-inline:clamp(12px,4.3cqw,20px)}
+ #book .part .support{--note-inset:clamp(12px,4.3cqw,20px);padding-inline:var(--note-inset)}
  #book .part .support .photoSet .captionText{display:block}
  .histintro{margin-left:18px;margin-right:16px}
  #book .part .support:last-child{margin-bottom:0}
@@ -1147,17 +1145,12 @@ header .identity .brand{margin-left:3px;min-width:0}
 #book .part .support:is(.gallery,.compare4) figcaption{margin-top:.6em}
 #book #s4 .compare4 .photoSet.size2{grid-template-columns:minmax(0,354fr) minmax(0,436fr)}
 #book #s4 .compare4 .legend4{margin-top:.75em}
-#book #s4 .compare4 .photoSet.size1{max-width:690px}
 #book :is(#s8,#s9) .gallery .photoSet.size2{grid-template-columns:repeat(2,minmax(0,1fr))}
 #book #s9 .gallery .photoSet.size3{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:1em}
 #book #s9 .gallery .photoSet.size3 figcaption{display:block}
 #book #s9 .gallery .photoSet.size3 figcaption b{display:block;margin-bottom:.17em}
-#book #s9 .gallery .photoSet.size1{max-width:460px}
-#book #s8 .gallery .photoSet.size1{max-width:660px}
 @container(max-width:610px){
  #book #s4 .compare4 .photoSet.size2,#book :is(#s8,#s9) .gallery .photoSet.size2,#book #s9 .gallery .photoSet.size3{grid-template-columns:minmax(0,1fr);gap:1.5em}
- #book #s9 .gallery .photoSet.size3 figure{display:grid;grid-template-columns:42% minmax(0,1fr);align-items:center;gap:1em}
- #book #s9 .gallery .photoSet.size3 figure figcaption{margin:0}
 }
 
 
@@ -1174,11 +1167,21 @@ body.readerDefault #book #s4 .compare4 .coinGame .plate img{position:absolute;ma
  body.readerDefault #book #s4 .battle .boss .plate img{position:absolute;left:0;top:-14.77272727%;width:100%;height:auto;max-width:none;aspect-ratio:auto;margin:0}
  
 
+/* Match inset illustrations to the column and keep their captions inside the note. */
+#book .part .support.paired.wideArt .sourcePanel:has(>.photoSet){display:block}
+#book .part .support .noteFold .sourcePanel > .photoSet{
+ width:calc(100% + 2 * var(--note-inset));margin-inline:calc(-1 * var(--note-inset))
+}
+#book .part .support .sourcePanel > .study + .photoSet{margin-top:1em}
+#book .part .support .photoSet figcaption{padding-inline:clamp(12px,2cqw,20px)}
+#book .part .support .photoSet .plate{border-radius:8px}
+#book .photoSet .plate{min-width:0}
+
 /* Inline book illustrations are independent of the research notes. */
 #book .part .mainArt{width:var(--measure);margin:1.45em auto 1.9em;padding:0;min-width:0;scroll-margin-top:calc(var(--bar) + 1em)}
-#book .part .mainArt .photoSet{margin:1.3em auto 0;gap:clamp(14px,2.4cqw,26px)}
+#book .part .mainArt .photoSet{width:100%;margin:1.3em auto 0;gap:clamp(14px,2.4cqw,26px)}
 #book .part .mainArt .photoSet:first-child{margin-top:0}
-#book .part .mainArt .photoSet .illustrated{display:block;max-width:100%;margin:0 auto}
+#book .part .mainArt .photoSet .illustrated{display:block;width:100%;max-width:100%;margin:0 auto}
 #book .part .mainArt .photoSet .plate{overflow:hidden;display:block;background:transparent;border-radius:8px}
 #book .part .mainArt .photoSet .plate img{display:block;width:100%;max-width:100%;height:auto;object-fit:contain;margin:0;aspect-ratio:auto}
 #book .part .mainArt .photoSet figcaption{display:flex;align-items:baseline;gap:.72em;margin:.73em auto 0;font-size:max(13.5px,.71em);line-height:1.6;letter-spacing:.005em;color:#495f64}
@@ -1189,7 +1192,6 @@ body.readerDefault #book #s4 .compare4 .coinGame .plate img{position:absolute;ma
 #book .part .mainArt .noteHead{letter-spacing:.04em}
 #book .part .mainArt .photoSet.size1{display:block}
 #book #s4 .mainArt.battle .photoSet.size2:has(.knight){grid-template-columns:minmax(0,.8fr) minmax(0,1.32fr)}
-#book .part .mainArt .photoSet .illustrated:is(.alice,.mermaid,.rackham){width:min(80%,408px)}
 #book .part .mainArt .photoSet .illustrated:is(.alice,.mermaid,.rackham,.knight) .artline{width:100%;margin:0}
 #book #s7 .mainArt .photoSet.size2{grid-template-columns:minmax(0,1fr);gap:1.65em}
 #book #s7 .mainArt .illustrated.inn .artline{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1205,9 +1207,7 @@ body.readerDefault #book #s4 .compare4 .coinGame .plate img{position:absolute;ma
 #book .part .formulaLabel+.equation{margin-top:0}
 @container(max-width:610px){
  #book .part .mainArt .photoSet{gap:1.35em}
- #book .part .mainArt .photoSet .illustrated:is(.alice,.mermaid,.rackham){width:min(95%,400px)}
  #book #s4 .mainArt.battle .photoSet.size2:has(.knight){grid-template-columns:minmax(0,1fr)}
- #book .part .mainArt.battle .photoSet .knight{width:min(76%,305px)}
  #book #s7 .mainArt .illustrated.ballin .artline{grid-template-columns:.72fr .82fr}
  #book #s7 .mainArt .illustrated.ballin .artline>.plate:nth-child(2){grid-column:1/-1;grid-row:2}
  #book .part .mainArt .photoSet figcaption{gap:.55em}
