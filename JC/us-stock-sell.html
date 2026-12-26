@@ -1,0 +1,3046 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f6f7">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Sxr7ke3TNomoD4cHgdBan/k7381smfzqEPXjrqHZEWo='; style-src 'sha256-Kur8JQDQjeOzTdg+WPPQZLtl/ldobyDSkiCXjPeMqK0='; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>美股賣出試算｜國泰證券 App 複委託・非官方工具</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='10' fill='%23278b68'/%3E%3Cpath d='M8 24V19M17 24V14M26 24V9' stroke='white' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <style>
+* { box-sizing:border-box }
+:root {
+  --ink:#26282a; --secondary:#53575a; --muted:#65696d; --line:#e7e8ea;
+  --accent:#137c60; --bg:#f4f5f6; --soft:#f1f5f3; --shadow:0 2px 12px #202a240a,0 1px 3px #202a2405;
+  font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue","PingFang TC",Arial,"Microsoft JhengHei","Noto Sans CJK TC",sans-serif;
+  color:var(--ink); background:var(--bg); font-size:15px; line-height:1.5;
+  font-variant-numeric:tabular-nums; -webkit-text-size-adjust:100%; color-scheme:light;
+}
+body,h1,h2,h3,h4,p { margin:0 }
+h1,h2,h3,h4 { line-height:1.35 }
+h1 { font-size:34px; font-weight:600; letter-spacing:.02em }
+h2 { display:flex; align-items:center; gap:10px; font-size:19px; font-weight:600 }
+h3 { font-size:17px }
+h4 { margin:20px 0 12px; font-size:16px }
+input,select,button,textarea { font:inherit; color:inherit; min-width:0 }
+button,a,label,input,select,summary { -webkit-tap-highlight-color:transparent }
+button,summary,select,.segments label,.remember,.check,input:is([type="checkbox"],[type="radio"]) { cursor:pointer; touch-action:manipulation }
+button { display:inline-flex; gap:7px; justify-content:center; align-items:center; font-size:14px; font-weight:550; min-height:44px; border:0; padding:0; background:none; transition:background .15s,color .15s }
+button:disabled { opacity:.5; cursor:default }
+button:focus-visible,summary:focus-visible,a:focus-visible,input[type="checkbox"]:focus-visible,.segments input:focus-visible+span { outline:3px solid #339577; outline-offset:3px }
+[hidden] { display:none!important }
+.icon { width:18px; height:18px; flex:none; vertical-align:middle }
+.wrap { width:min(1104px, 92%); margin-inline:auto }
+header { background:#f8f8f9; border-bottom:1px solid var(--line) }
+.topbar,.brand,nav,.remember,.intro,.intro p,.actions,.heading,.net-label,.net,.privacy,.footnote,.fee-name,.line { display:flex; align-items:center }
+.topbar,.intro { justify-content:space-between }
+.topbar { min-height:76px }
+.brand { gap:12px; font-size:21px; font-weight:750; letter-spacing:.035em }
+nav { gap:22px; color:var(--secondary) }
+nav button { font-size:14px }
+.remember { gap:10px; font-size:14px; font-weight:500; min-height:44px }
+.remember::before { content:""; display:block; width:1px; height:22px; background:var(--line); margin-right:12px }
+.remember input {
+  appearance:none; -webkit-appearance:none; background:#c8c9cb; border:0; border-radius:18px; width:36px; height:21px; margin:0; position:relative;
+}
+.remember input::before { content:""; position:absolute; width:15px; height:15px; left:3px; top:3px; border-radius:50%; background:white; box-shadow:0 1px 3px #0002; transition:transform .17s }
+.remember input:checked { background:var(--accent) }
+.remember input:checked::before { transform:translateX(15px) }
+main.wrap { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center }
+main.wrap>* { grid-column:1/-1 }
+main.wrap>.intro { grid-area:1/1/2/2 }
+main.wrap>.actions { grid-area:1/2/2/3 }
+.intro { padding:32px 0 26px }
+.intro p { gap:10px; color:var(--muted); margin-top:7px; font-size:15px }
+.unofficial,.demo { padding:3px 9px; font-size:12px; font-weight:550; border-radius:6px; white-space:nowrap }
+.unofficial { background:#eaebec; color:var(--secondary) }
+.demo { color:#8c5604; background:#fff3d6 }
+.actions { gap:12px }
+.btn { border-radius:10px; background:white; border:1px solid #d3d6d7; padding:0 18px; font-size:15px; box-shadow:var(--shadow) }
+.primary { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow:0 3px 6px #295ec11a }
+.workspace { display:grid; grid-template-columns:minmax(0, .91fr) minmax(0, 1.09fr); gap:22px; align-items:start }
+.panel { border-radius:10px; background:white; border:1px solid var(--line); box-shadow:var(--shadow); min-width:0 }
+.editor,.breakdown { padding:20px 26px 24px }
+.heading { gap:10px; min-height:44px }
+.heading h2 .icon { width:22px; height:22px; color:var(--accent); stroke-width:2 }
+.heading.sub { margin-bottom:-9px }
+.quiet { color:var(--muted); font-weight:500 }
+.link { color:var(--accent); font-weight:550; gap:5px }
+.end { margin-left:auto }
+.order { display:grid; gap:17px; margin-top:16px }
+.order+.order { border-top:1px solid var(--line); margin-top:22px; padding-top:12px }
+.pair,.grid,.metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px }
+.field,.order,.metrics>div,.fee-row>* { min-width:0 }
+.field { display:flex; flex-direction:column; gap:8px }
+.label { display:flex; gap:4px; align-items:center; justify-content:space-between; min-height:21px; font-size:14px; font-weight:600; color:#404244 }
+.label .link { font-size:13px; margin-block:-11px; gap:4px; min-height:44px }
+.label .icon { width:14px }
+.optional { color:var(--muted); font-size:12px; font-weight:400; margin-left:7px }
+.control,.segments { height:47px; border-radius:10px; display:flex; align-items:center }
+.control { padding:0 13px; border:1px solid #dddedf; background:white; transition:border-color .15s,box-shadow .15s }
+.control:focus-within { border-color:#278b6c; box-shadow:0 0 0 3px #4995751f }
+.control:has([aria-invalid]) { border-color:#b56926 }
+.control input,.control select { outline:0; height:100%; padding:0; margin:0; min-width:0; width:100%; background:none; border:0; font-size:16px; font-weight:500; color:var(--ink); border-radius:0 }
+.control :disabled { opacity:.48 }
+.control span { margin-left:6px; font-size:13px; font-weight:550; color:var(--muted) }
+.decimal input,.numeric input { font-size:18px; font-weight:550 }
+.control input::placeholder { color:#8b8c8e; font-size:15px; font-weight:400; opacity:1 }
+.control.date { position:relative; padding-right:10px }
+.date-text { position:absolute; pointer-events:none; inset:0 12px; display:flex; align-items:center; justify-content:space-between; gap:3px }
+.control .date-text,.control .date-text span { margin:0 }
+.control .date-text span { color:var(--ink); font-size:15px; font-weight:500 }
+.control .date-text.blank span { color:#6f7072; font-size:14px; font-weight:400 }
+.date-text .icon { width:16px; height:16px }
+input[type=date]:not(:focus) { opacity:0 }
+input[type=date]:focus+.date-text { display:none }
+input[type=date] { -webkit-appearance:none; appearance:none; text-align:left; min-height:41px; font-size:15px; width:100%; max-width:100%; display:block }
+input::-webkit-date-and-time-value { text-align:left; margin:0 }
+input::-webkit-calendar-picker-indicator { cursor:pointer; opacity:.65; padding:4px 0 4px 4px }
+.select { position:relative; padding:0 }
+.control select { appearance:none; -webkit-appearance:none; padding:0 32px 0 13px; font-size:15px; text-overflow:ellipsis }
+.select .icon { position:absolute; right:12px; pointer-events:none; color:var(--muted) }
+.segments { padding:4px; background:#ededee; gap:3px }
+.segments label { position:relative; display:block; height:100%; flex:1; min-width:0; text-align:center; color:#444647; font-weight:550; font-size:15px }
+.segments input { position:absolute; inset:0; opacity:0; width:100%; height:100%; margin:0 }
+.segments span { display:grid; place-items:center; border-radius:7px; height:100%; pointer-events:none }
+.segments input:checked+span { color:var(--accent); background:white; box-shadow:0 1px 4px #233d6824,0 0 0 1px #2b59950a; font-weight:600 }
+.same-currency { color:var(--muted); align-self:center }
+.add { width:100%; border:1px dashed #b4d9ca; border-radius:10px; color:var(--accent); background:#f1f8f5; margin-top:23px; font-size:15px }
+.add .icon { stroke-width:2.2 }
+.muted,.hint,.footnote,.privacy,footer { color:var(--muted); font-size:13px; line-height:1.7 }
+.group-tip { margin:10px 0 0; text-align:center }
+.results { display:grid; grid-template-columns:minmax(0,1fr); gap:18px }
+.summary { position:relative; padding:24px 28px; background:#fff; border:1px solid var(--line); box-shadow:var(--shadow); border-radius:10px }
+.net-label { gap:8px }
+.net-label h2 { font-size:16px; color:var(--secondary); font-weight:500 }
+#count { margin-left:auto; font-size:13px; color:var(--muted); white-space:nowrap }
+.net { align-items:baseline; gap:9px; margin:6px 0 19px; color:#167958; font-size:44px; font-weight:600; letter-spacing:-.015em; line-height:1.25; flex-wrap:wrap; overflow-wrap:anywhere }
+.net.long { font-size:30px }
+.unit { font-size:17px; font-weight:500 }
+.conversion { font-size:13px; margin:-10px 0 14px }
+.metrics { gap:0; border-top:1px solid var(--line); padding-top:15px; overflow-wrap:anywhere }
+.metrics>div { padding-right:10px }
+.metrics>div+div { border-left:1px solid var(--line); padding-left:28px; padding-right:0 }
+.metrics h3 { font-size:14px; color:var(--muted); font-weight:400; margin-bottom:5px }
+.metrics strong { font-size:21px; font-weight:550; letter-spacing:-.01em; margin-right:2px }
+.metrics span { font-size:12px; color:var(--secondary) }
+.metrics small { display:block }
+#messages:empty { display:none }
+#messages:not(:empty) { display:grid; gap:7px; margin:-6px 0; justify-items:start }
+#messages p { width:100%; margin:0 }
+#messages button { padding:0 10px }
+.breakdown { padding-block:15px 18px }
+#expand .icon,summary>.icon { transition:transform .15s }
+#expand[aria-expanded=true] .icon,details[open]>summary>.icon { transform:rotate(180deg) }
+#rows { padding:6px 0 11px }
+.fee-row { display:grid; grid-template-columns:1.15fr .9fr 1fr; align-items:baseline; gap:8px; padding:10px 0; overflow-wrap:anywhere }
+.fee-name { gap:10px }
+.fee-name::before { content:""; flex:none; width:8px; height:8px; background:#48a77e; border-radius:50% }
+.sec .fee-name::before { background:#de9447 }
+.tax .fee-name::before { background:#8d8ca8 }
+.later .fee-name::before { background:#929a9b }
+.basis { color:var(--muted); font-size:14px }
+.fee-row strong { text-align:right; font-size:16px; font-weight:600 }
+.footnote { border-top:1px solid var(--line); padding-top:14px; gap:7px; align-items:flex-start }
+.footnote .icon { width:16px; height:16px; margin-top:3px }
+.empty { padding:40px 0; text-align:center; color:var(--muted) }
+#formulas { overflow-wrap:anywhere; background:#f7f8f8; border-radius:10px; padding:1px 16px 13px; margin:0 0 15px }
+.line { justify-content:space-between; gap:12px; margin:8px 0; align-items:baseline; overflow-wrap:anywhere }
+.line strong { text-align:right; font-weight:600 }
+.formula { padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:9px }
+.formula small { font-size:13px; color:var(--muted); overflow-wrap:anywhere }
+.formula b { color:#166a53; margin-right:9px }
+.options { margin-top:22px; display:grid; gap:12px; grid-template-columns:minmax(0,1fr) }
+details.panel { border-radius:10px; scroll-margin-top:12px }
+summary { display:flex; align-items:center; gap:14px; padding:15px 24px; min-height:76px; list-style:none; border-radius:10px }
+summary::-webkit-details-marker { display:none }
+summary h2 { font-size:17px }
+.tile { display:grid; place-items:center; width:38px; height:38px; border-radius:11px; background:#e8f5ef; color:var(--accent) }
+.tile .icon { width:21px; height:21px }
+#costs .tile { background:#e8f5ef; color:#26785b }
+#fxpanel .tile { background:#e8f5ef; color:#26785b }
+#taxpanel .tile { background:#e8f5ef; color:#26785b }
+#sources .tile { background:#e8f5ef; color:#26785b }
+.topic { color:var(--muted); font-size:14px; margin-left:auto }
+summary>.icon { color:var(--secondary); width:20px; height:20px; margin-left:6px }
+.inner { padding:0 26px 24px; border-top:1px solid var(--line); overflow-wrap:anywhere }
+.inner .grid { margin:15px 0; gap:16px 20px }
+.inner .hint { margin-top:12px; font-size:14px }
+.inner .order-label { color:var(--accent); padding:18px 0 0 }
+.advanced-order { border-bottom:1px solid var(--line); padding-bottom:20px }
+.advanced-order .add { margin-top:12px }
+.extra { background:var(--bg); padding:8px 18px; border-radius:12px; margin-top:12px }
+.extra h4 { margin:0 }
+.check { display:flex; gap:10px; align-items:center; min-height:44px; margin-top:12px; align-self:end }
+.check input { margin:0; width:18px; height:18px; accent-color:var(--accent); flex:none }
+.out { background:#f3f7f6; padding:10px 18px; border-radius:10px; margin:16px 0 0 }
+.warning,.notice { border-radius:9px; background:#edf7f4; color:#22654e; font-size:14px; padding:11px 14px; margin-top:12px; line-height:1.65; overflow-wrap:anywhere }
+.warning { display:flex; gap:7px; color:#84480e; background:#fff3df }
+.warning .icon { margin-top:2px }
+.out .notice { margin:0; padding:5px 0; background:none }
+.guidance { color:var(--secondary); font-size:14px; line-height:1.75; padding-left:20px }
+.guidance li { margin:6px 0 }
+.sources { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 20px }
+.sources a { display:flex; align-items:center; gap:10px; text-decoration:none; font-size:14px; min-height:48px; color:var(--accent); border-bottom:1px solid var(--line); padding:8px 0 }
+.sources .icon { width:15px; margin-left:auto }
+.privacy { justify-content:center; margin:20px 0 10px; gap:6px }
+.privacy button { text-decoration:underline; text-underline-offset:3px; font-size:13px; margin-left:8px }
+footer { border-top:1px solid var(--line); padding:20px 0 40px; text-align:center }
+footer p+p { margin-top:5px }
+#toast { max-width:92%; width:max-content; position:fixed; z-index:5; left:50%; bottom:max(28px,env(safe-area-inset-bottom)); transform:translateX(-50%); border-radius:10px; padding:12px 18px; color:white; background:#313738; box-shadow:0 5px 15px #0f2d4d24 }
+dialog { border:0; color:inherit; border-radius:16px; padding:22px; max-width:min(90%,520px) }
+dialog::backdrop { background:#091c3e5e }
+dialog textarea { margin:12px 0; display:block; width:100%; height:40vh; font-size:16px }
+@media(hover:hover) {
+  .quiet:hover,.link:hover,nav button:hover { color:#07563e }
+  .btn:not(:disabled):hover,.add:hover,summary:hover { background:#f5faf8 }
+  .primary:not(:disabled):hover { background:#146047 }
+  .sources a:hover { text-decoration:underline }
+}
+/* Tablet portrait and landscape: keep the ticket and its settlement in view. */
+@media(min-width:720px) and (max-width:1024px) {
+  .topbar { min-height:68px }
+  .intro { padding:23px 0 21px }
+  h1 { font-size:30px }
+  .brand { font-size:20px; gap:9px }
+  nav { gap:15px }
+  .remember::before { margin-right:5px }
+  .segments { height:50px; padding:3px }
+  .control { height:48px }
+  .label .link { min-height:44px }
+  .control select,.control input[type=date] { font-size:16px }
+  .order { gap:15px }
+  .net { font-size:42px }
+  .results { gap:16px }
+  .fee-row { padding:11px 0 }
+  summary { min-height:72px; padding:14px 20px }
+  .options { margin-top:18px }
+  .topic { font-size:13px }
+  .wrap { width:95% }
+  .editor,.breakdown { padding-inline:18px }
+  .workspace { gap:14px; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) }
+  .pair { gap:12px }
+  .control { padding:0 10px }
+  .select { padding:0 }
+  .fee-row { font-size:14px; grid-template-columns:1.2fr .95fr 1fr }
+  .fee-row strong { font-size:15px }
+  .summary { padding-inline:22px }
+}
+@media(min-width:720px) and (max-width:819px) {
+  .editor,.breakdown { padding-inline:15px }
+  .summary { padding-inline:19px }
+  .heading { gap:8px }
+  .heading h2 { font-size:18px; gap:7px }
+  .label { font-size:13px }
+  .label .link { font-size:12px }
+  .pair { gap:10px }
+  .date-text { inset:0 8px }
+  .control.date { padding:0 5px }
+  .control .date-text span { font-size:14px }
+  .fee-name { gap:6px }
+  .fee-row { gap:5px }
+  .basis,.footnote,.group-tip { font-size:13px }
+  .metrics>div+div { padding-left:16px }
+  .metrics strong { font-size:20px }
+}
+@media(min-width:720px) and (min-height:720px) {
+  .results:not(:has(#formulas:not([hidden]))) { position:sticky; top:68px }
+}
+/* Phone portrait and narrow split views. */
+@media(max-width:719.98px) {
+  main.wrap { display:block }
+  .wrap { width:min(92%,590px) }
+  .topbar { min-height:66px }
+  .brand { font-size:18px; gap:8px }
+  .brand svg { width:32px; height:32px }
+  nav { gap:12px }
+  nav button,.remember { font-size:13px }
+  .remember::before { display:none }
+  .remember { gap:6px }
+  .intro { padding:23px 0 18px }
+  h1 { font-size:28px }
+  .intro p { font-size:14px; margin-top:5px }
+  .workspace { grid-template-columns:minmax(0,1fr); gap:16px }
+  .editor,.breakdown { padding:14px 20px 18px }
+  .order { gap:14px; margin-top:10px }
+  .field { gap:6px }
+  .add { margin-top:18px }
+  .results { gap:14px }
+  .actions { margin-top:16px }
+  .actions .btn { flex:1 }
+  .options { margin-top:20px }
+  .topic { display:none }
+  summary>.icon { margin-left:auto }
+  summary { min-height:68px; padding:12px 18px }
+  .inner { padding:0 18px 18px }
+  .inner .grid,.sources { grid-template-columns:minmax(0,1fr) }
+  .grid .check { margin-top:0 }
+  .line { font-size:14px }
+  .sources a { font-size:13px }
+}
+@media(max-width:540px) {
+  .wrap { width:calc(100% - 32px) }
+  .brand { font-size:17px }
+  nav { gap:10px }
+  nav button { font-size:12px; gap:4px }
+  nav .icon { width:16px }
+  .remember { font-size:12px }
+  .remember input { width:32px; height:20px }
+  .remember input::before { width:14px; height:14px }
+  .remember input:checked::before { transform:translateX(12px) }
+  .intro p { gap:7px; font-size:13px }
+  .unofficial,.demo { font-size:11px; padding:3px 7px }
+  .heading { gap:8px }
+  h2 { font-size:17px; gap:7px }
+  .panel,.summary { border-radius:10px }
+  .editor,.breakdown { padding:10px 16px 16px }
+  .order { margin-top:6px }
+  .pair { gap:10px }
+  .label,.segments label { font-size:13px }
+  .label .link { font-size:12px; gap:2px }
+  .optional { margin-left:5px }
+  .control input::placeholder { font-size:14px }
+  .control { padding:0 10px }
+  .select { padding:0 }
+  .control.date { padding:0 7px }
+  .date-text { inset:0 8px }
+  .control .date-text span,.control .date-text.blank span { font-size:14px; }
+  .control input[type=date] { font-size:16px; }
+  @supports (-webkit-touch-callout:none) {
+    .control input[type=date]:focus { opacity:0 }
+    input[type=date]:focus+.date-text { display:flex }
+  }
+  .control input,.control select,.decimal input,.numeric input { font-size:16px }
+
+  .control span { font-size:12px; margin-left:3px }
+  .control,.segments { height:45px }
+  .add { margin-top:17px; font-size:14px }
+  .group-tip,.footnote { font-size:12px }
+  .group-tip { margin-top:8px }
+  .summary { padding:19px 20px }
+  .net { font-size:37px; margin:9px 0 16px }
+  .net-label h2 { font-size:15px }
+  .unit { font-size:16px }
+  .metrics { padding-top:14px }
+  .metrics h3 { font-size:13px }
+  .metrics strong { font-size:18px }
+  .metrics>div+div { padding-left:18px }
+  .metrics span { font-size:11px }
+  .fee-row { gap:3px; font-size:13px; grid-template-columns:1.05fr .8fr 1fr; padding:9px 0 }
+  .fee-name { gap:6px }
+  .fee-name::before { width:6px; height:6px }
+  .basis { font-size:12px }
+  .fee-row strong { font-size:14px }
+  .footnote { gap:5px }
+  .footnote .icon { width:15px; height:15px; margin-top:2px }
+  .btn { font-size:14px; padding:0 10px }
+  summary h2 { font-size:16px }
+  .inner .hint,.guidance { font-size:13px }
+  .privacy,.privacy button { font-size:12px }
+  .privacy { gap:4px; flex-wrap:wrap }
+  footer { font-size:12px; text-align:left }
+}
+@media(max-width:390px) {
+  .brand { font-size:16px; gap:6px }
+  .brand svg { width:28px; height:28px }
+  .topbar { min-height:60px }
+  nav .icon { display:none }
+  .pair { gap:9px }
+  .editor,.breakdown { padding-inline:13px }
+  .segments { gap:1px }
+  input::-webkit-calendar-picker-indicator { width:14px }
+  .control.date { padding:0 4px }
+  .label .link .icon { display:none }
+  .metrics>div+div { padding-left:12px }
+}
+@media(max-width:350px) {
+  .wrap { width:calc(100% - 20px) }
+  .label { font-size:12px }
+  .control.date { padding:0 1px }
+  .date-text { inset:0 4px }
+  .control { padding-inline:6px }
+  .segments label { font-size:12px }
+  .brand { font-size:14px }
+  .intro p { font-size:12px }
+  .fee-row { grid-template-columns:1fr 1fr }
+  .fee-row .basis { grid-row:2; margin-left:12px }
+}
+
+/* Portfolio editor */
+#shared { margin:12px 0 16px }
+.editor>.heading .quiet { margin-left:4px }
+.editor>.heading .quiet { flex-shrink:0 }
+.editor>.heading h2 { margin-right:auto }
+.editor>.heading .end { margin-left:0 }
+#orders { border-top:1px solid var(--line); border-bottom:1px solid var(--line); max-height:510px; overflow-y:auto; scrollbar-color:#c9d3d0 transparent; scrollbar-width:thin; padding-inline:4px; margin-inline:-4px; scroll-padding:10px }
+#orders:has(.order:nth-child(3)) { padding-right:10px }
+.order,.order+.order { margin:0; padding:5px 0 18px; gap:13px }
+.order-bar,.add-tools,.dialog-head,.dialog-actions,.check-wrap { display:flex; align-items:center; gap:10px }
+.order-bar { margin-bottom:-8px; gap:6px }
+.order-bar b,.entry-name>span { font-size:12px; color:#167956; background:#e9f5ef; border-radius:7px; text-align:center; padding:4px 7px; flex:none }
+.order-bar button { font-size:13px; gap:4px }
+.order-bar .icon { width:15px; height:15px }
+.date-button { font-weight:500; padding:0 5px }
+.order-bar .delete { width:36px }
+.delete:hover { color:#9e361c }
+.date-button[aria-expanded=true] .icon:last-child,.toggle-item[aria-expanded=true] .icon { transform:rotate(180deg) }
+.dates { background:var(--bg); padding:12px 8px 0; border-radius:10px }
+.dates button { font-size:13px }
+.add-tools .add { margin-top:16px; flex:1 }
+.add-tools .add:first-child { background:#e9f5ef; border:1px solid #cbe3d8 }
+.add-tools .add:hover { color:#125840; background:#ecf8f1 }
+#validation:empty { display:none }
+#validation .warning { margin-top:10px }
+#validation button { margin:0 5px }
+.check-wrap { gap:4px; align-self:end }
+.check-wrap .help { margin-top:12px }
+#advanced .inner>.field:first-child { margin-top:16px }
+#selected { color:var(--accent); font-weight:600 }
+#demo { margin-right:auto }
+.empty { padding:18px 0 6px; color:var(--muted); font-size:14px }
+#formulas:not([hidden]) { max-height:65vh; overflow:auto }
+#ledger { margin-top:22px; padding:15px 24px 10px; overflow-wrap:anywhere }
+#ledger .hint { margin:0 0 14px }
+.entry { display:grid; align-items:center; grid-template-columns:1.6fr 1.12fr 1fr .95fr 1fr 1.15fr auto; gap:10px; border-top:1px solid var(--line); padding:16px 0 }
+.entry-name { display:flex; gap:9px; align-items:center; font-size:16px }
+.entry-name small,.entry-cell small { display:block; color:var(--muted); font-size:13px }
+.entry-name button,.toggle-item { font-size:13px; flex:none }
+.entry-cell { min-width:0 }
+.entry-cell small { display:inline }
+.entry-cell strong { display:block; font-weight:600; font-size:15px }
+.entry-cell .help { float:none }
+.entry-cell { display:flex; flex-wrap:wrap; align-items:center }
+.entry-cell strong { order:2; width:100%; margin-top:4px }
+.entry-cell:nth-child(6) { color:#117656 }
+.item-details { grid-column:1/-1; padding:8px 18px; background:var(--bg); border-radius:10px }
+.entry .toggle-item { gap:2px }
+.fee-totals { margin-top:6px; padding-top:4px; border-top:1px dashed #dbdfde; font-size:14px }
+.fee-row { grid-template-columns:minmax(0,1.48fr) minmax(0,.93fr) minmax(0,1.05fr); padding:11px 0; align-items:center }
+.fee-name { gap:0 }
+.fee-name::before { margin-right:8px }
+.line>span { min-width:0 }
+.line strong { min-width:0 }
+.label:has(.help) { justify-content:flex-start; gap:0 }
+.help { padding:0; width:34px; min-height:34px; margin:-7px -4px -7px 0; flex:none; vertical-align:middle; border-radius:50%; color:#697572; line-height:1; cursor:pointer }
+.help span { display:grid; place-items:center; border-radius:50%; width:18px; height:18px; border:1.4px solid currentColor; font:600 13px/1 Arial,sans-serif; background:#fff; color:inherit }
+.help:hover span,.help:focus-visible span { background:#217c5d; color:#fff; border-color:#217c5d }
+dialog { width:min(92vw,515px); max-width:none; max-height:88vh; max-height:88dvh; padding:22px 24px 24px; box-shadow:0 20px 90px #061a3947; overflow-wrap:anywhere; overscroll-behavior:contain }
+body:has(dialog[open]) { overflow:hidden }
+.dialog-head { justify-content:space-between; margin:-7px -10px 10px 0; gap:6px }
+.dialog-head button { width:44px; font-size:26px; font-weight:400; color:var(--secondary); flex:none }
+.dialog-head button:hover { background:var(--bg); border-radius:50% }
+#helpBody p,#batchTip { font-size:15px; line-height:1.7; color:#383b3d; margin-bottom:12px }
+#helpBody .example { border-radius:12px; background:#eef7f3; color:#185d47; margin-bottom:15px; padding:12px 15px; font-size:14px }
+#helpBody .example p { font-size:14px; margin:3px 0 }
+#helpBody h3 { font-size:15px; margin-top:20px }
+#helpBody a { color:#14694f; display:block; padding:11px 0; font-weight:600; text-decoration:none; border-top:1px solid var(--line); margin-top:6px; font-size:14px }
+#helpBody a .icon { width:14px; height:14px; margin:0 3px }
+#helpBody a small { display:block; font-size:13px; font-weight:400; margin-top:3px; text-decoration:underline; text-underline-offset:2px }
+#feeHelp>.btn { width:100%; margin-top:12px }
+#batch label { font-size:14px; font-weight:650 }
+#batch .hint { margin-top:6px }
+#batch textarea { border-radius:10px; padding:12px; border:1px solid #ccd1cf; height:22vh; line-height:1.7; resize:vertical; font-variant-numeric:tabular-nums }
+#batch textarea:focus { outline:2px solid #22835f }
+#pasteStatus { white-space:pre-wrap }
+.dialog-actions { justify-content:flex-end; gap:22px; margin-top:16px }
+@media(max-width:1130px){
+  .entry { grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px }
+  .entry-name { grid-column:1/5 }
+  .toggle-item { grid-area:1/5; justify-self:end }
+}
+@media(max-width:940px) and (min-width:720px), (max-width:465px) {
+  .fee-row { grid-template-columns:minmax(0,1.55fr) minmax(0,1fr); gap:2px 6px; padding:7px 0 }
+  .fee-row .basis { grid-area:2/1; margin-left:15px; font-size:12px }
+  .fee-row strong { grid-area:1/2/3/3 }
+  .fee-row,.line { font-size:14px }
+  .order-bar { gap:2px }
+  .order-bar .delete { width:30px }
+}
+@media(max-width:719.98px) {
+  #ledger { padding:12px 16px; margin-top:16px }
+  .entry { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:10px 0 16px }
+  .entry .entry-name { grid-column:1/-1 }
+  .entry-name .link { margin-left:auto }
+  .toggle-item { grid-area:auto; justify-self:start }
+  .entry-cell strong { font-size:14px; margin-top:2px }
+  .item-details { padding:6px 12px }
+  .order,.order+.order { gap:12px; padding:4px 0 14px }
+  #shared { margin:8px 0 14px }
+  #orders { max-height:min(64vh,480px) }
+  #orders:not(:has(.order:nth-child(2))) { max-height:none }
+  dialog { padding:18px }
+  .editor>.heading button { font-size:13px }
+  .dates { padding-inline:4px }
+}
+@media(max-width:365px){
+  .order-bar button { font-size:12px }
+  .order-bar .link .icon { display:none }
+  .help { width:30px }
+  .editor>.heading { gap:4px }
+  .editor>.heading .icon { display:none }
+  .metrics h3 { font-size:12px }
+  .metrics>div+div { padding-left:9px }
+  .entry-cell small { font-size:12px }
+}
+.entries { max-height:max(70vh,480px); overflow-y:auto; scrollbar-width:thin; scrollbar-color:#c9d3d0 transparent }
+.entry-cell small { display:block; white-space:nowrap; max-width:100% }
+.entry-cell small .help { vertical-align:middle }
+@media (min-width:720px) and (max-width:840px) { .entry-cell small { font-size:12px } }
+@media (max-width:350px) { .entry-cell small .help { width:28px } }
+
+/* App-style navigation and quantity controls */
+.topbar { min-height:66px }
+.brand { gap:11px }
+.brand h1 { font-size:22px; font-weight:600; letter-spacing:.015em }
+.app-icon { display:grid; place-items:center; border-radius:8px; background:#23966b; width:33px; height:33px; color:white }
+.app-icon .icon { width:21px; height:21px; stroke-width:2 }
+.remember::before { display:none }
+.remember input:checked { background:#409e74 }
+.tab-nav { z-index:4; position:sticky; top:0; background:#fff; border-bottom:1px solid #e4e5e5 }
+.tab-nav .wrap { display:flex; gap:0; align-items:stretch }
+.tab-nav button { padding:0 24px; min-height:49px; font-size:16px; font-weight:450; color:#515557; border-bottom:2px solid transparent }
+.tab-nav button[aria-current] { color:var(--accent); font-weight:600; border-bottom-color:#27956f }
+.tab-nav button:hover { color:#0b7051; background:#f6faf8 }
+[data-section="overview"] { display:none }
+#ticket,#overview,#ledger,#options,details.panel { scroll-margin-top:62px }
+.intro { padding:23px 0 }
+.intro p { color:#414648; font-size:16px; margin:0; font-weight:500 }
+.unofficial { border:1px solid #d7dada; border-radius:4px; background:transparent; color:#606565; padding:2px 6px; font-weight:400 }
+.actions { gap:10px }
+.btn,.add { border-radius:6px; font-weight:500; box-shadow:none }
+.btn:not(.primary) { color:#383c3d }
+.btn.primary,.add-tools .add:first-child { border:1px solid #1d805d; background:#1d805d; color:white }
+.btn.primary:not(:disabled):hover,.add-tools .add:first-child:hover { background:#1b7555 }
+.add-tools .add { min-height:46px; font-size:16px; border:1px solid #2c906c; color:#117855; background:#fff }
+.add-tools .add:hover { background:#edfaf4 }
+.btn:disabled { background:#ebedee; opacity:1; color:#777e80; border-color:#e2e4e4 }
+.heading h2 { font-weight:600; font-size:18px; gap:8px }
+.editor>.heading h2::before,.breakdown .heading h2::before { content:""; width:3px; height:17px; border-radius:1px; background:#2d9c73 }
+.heading .link { font-weight:500 }
+.label { font-weight:500 }
+.control,.segments { border-radius:6px; height:45px }
+.segments { padding:3px; background:#ededee }
+.segments input:checked+span { background:#23825f; color:white; font-weight:500; box-shadow:0 1px 3px #0000000f }
+.segments span { border-radius:5px }
+.stepper { padding:0; gap:0 }
+.stepper input { text-align:center; font-size:18px; font-weight:500; padding:0 3px }
+.stepper input::placeholder { font-size:17px }
+.stepper span { margin:0 6px 0 0; color:#6c7173; font-weight:400; font-size:12px }
+.adjust { flex:none; position:relative; width:40px; height:100%; min-height:40px; font-weight:400; color:#c57824; font-family:Arial,sans-serif; font-size:25px; line-height:1 }
+.adjust::after { content:""; position:absolute; width:1px; right:0; top:20%; bottom:20%; background:#e7e7e7 }
+.adjust:last-child::after { left:0; right:auto }
+.adjust:hover { background:#fff9f1 }
+.adjust:active { background:#ffedda }
+.gross-preview { background:#f7f8f8; padding:11px 12px; display:flex; justify-content:space-between; color:var(--secondary); align-items:baseline; gap:10px; font-size:14px; border-radius:5px; line-height:1.55 }
+.gross-preview strong { font-size:15px; color:var(--ink); font-weight:550; overflow-wrap:anywhere; min-width:0; text-align:right }
+.gross-preview span { flex:none }
+.gross-preview small { font-size:12px; color:var(--muted) }
+#orders { max-height:540px }
+#orders:not(:has(.order:nth-child(2))) { max-height:none }
+.order-bar b,.entry-name>span { border-radius:4px }
+.order-bar .link { font-weight:500 }
+.fee-row { padding:12px 0 }
+.fee-row+.fee-row { border-top:1px solid #f0f1f2 }
+.fee-name::before { display:none }
+.fee-row strong,.line strong { font-weight:550 }
+.help span { background:transparent; width:17px; height:17px; font-weight:500; font-size:12px }
+#rows { padding-top:4px }
+#rows .empty { text-align:left; font-size:13px }
+summary { min-height:66px }
+summary h2 { font-weight:550 }
+.tile { background:none!important; color:#298b67!important; width:25px; height:28px }
+.options { gap:10px; margin-top:16px }
+@media (min-width:720px) and (max-width:1000px), (max-width:510px) {
+  .quantities { grid-template-columns:minmax(0,1fr); gap:10px }
+  .stepper .adjust { width:46px }
+  .stepper input { padding-left:25px }
+  .fee-row { padding:9px 0 }
+  .fee-row .basis { margin-left:0 }
+  .label { font-size:14px }
+  .gross-preview { padding:10px; font-size:13px }
+  .gross-preview strong { font-size:14px }
+}
+@media (max-width:719.98px){
+  header { border-bottom:0 }
+  .topbar { min-height:54px; display:grid; grid-template-columns:1fr auto 1fr }
+  .brand { grid-column:2; justify-content:center; display:contents }
+  .app-icon { grid-column:1; background:transparent; color:#228665; width:25px; height:25px }
+  .app-icon .icon { width:22px; height:22px; stroke-width:1.9 }
+  .brand h1 { grid-column:2; font-size:18px; font-weight:550; letter-spacing:.01em }
+  .remember { grid-column:3; justify-self:end; font-size:12px; gap:5px }
+  .wide-only { display:none }
+  .tab-nav .wrap { width:100% }
+  .tab-nav button { padding:0; flex:1; min-height:44px; font-size:14px; white-space:nowrap }
+  [data-section=overview] { display:inline-flex }
+  .intro { padding:14px 1px }
+  .intro p { font-size:14px; line-height:1.5; gap:7px }
+  .wrap { width:min(94%,560px) }
+  .editor,.breakdown { padding:10px 15px 16px }
+  .summary { padding:18px 16px }
+  #orders:has(.order:nth-child(2)) { max-height:min(65vh,490px) }
+  .workspace,.results,.options { gap:12px }
+  .actions,.options,#ledger { margin-top:12px }
+  .heading h2 { font-size:17px }
+  .group-tip,.footnote { font-size:12px }
+  .entry-name small,.entry-cell small { font-size:12px }
+  .tab-nav button:hover { background:transparent }
+  #ticket,#overview,#ledger,#options,details.panel { scroll-margin-top:55px }
+  .control input,.control select { font-size:16px }
+  .stepper input { font-size:18px }
+  .order { gap:11px }
+  .add-tools .add { margin-top:14px }
+  summary { min-height:56px; gap:10px; padding:10px 16px }
+  summary h2 { font-size:16px }
+  dialog { margin:auto auto 0; width:100vw; max-width:100%; border-radius:18px 18px 0 0; padding:20px 20px max(20px,env(safe-area-inset-bottom)) }
+}
+@media(max-width:365px){
+  .brand h1 { font-size:16px }
+  .intro p,.tab-nav button { font-size:13px }
+  .remember { font-size:11px }
+  .editor,.breakdown { padding-inline:12px }
+  .stepper { padding:0 }
+  .gross-preview small { display:none }
+  .date-text .icon { width:12px }
+}
+
+/* Annual profit threshold */
+#threshold {margin-top:16px; scroll-margin-top:62px}
+#threshold .inner {padding:0 24px 18px}
+.plan-intro {display:flex;align-items:center;gap:14px;justify-content:space-between;margin:9px 0 15px;color:var(--secondary);font-size:14px}
+.plan-intro button {flex:none}
+.plan-body {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:32px;align-items:start}
+.plan-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+#planner>.plan-grid:first-child {margin-top:0}
+#planner .control span {white-space:nowrap;flex:none}
+#planner .control input {font-size:17px;font-weight:500}
+#planner .label {line-height:1.4;align-items:center}
+#planner input::placeholder {font-size:14px}
+#planner .hint,#threshold .plan-output .hint {font-size:13px;margin-top:7px}
+#planner .check {font-size:14px;margin:7px 0 0}
+#plan-future .field {margin-top:10px}
+.plan-result {background:#eef7f3;border-radius:9px;padding:20px 22px;color:#21483d}
+.plan-title {font-size:15px;font-weight:550}
+.plan-result>strong {display:block;color:#107354;font-size:clamp(26px,3vw,36px);letter-spacing:-.01em;line-height:1.24;margin:9px 0 10px;font-weight:600}
+.plan-result p,.plan-check p,#plan-work p {font-size:14px;line-height:1.65}
+.plan-check {background:#f6f7f7;border-radius:8px;padding:10px 16px;margin-top:12px}
+.plan-check .line {margin-top:0}
+.plan-check p {color:var(--secondary);font-size:13px}
+.plan-lines {padding:7px 0}
+.plan-lines .line {font-size:14px;margin:0;padding:10px 1px;gap:6px}
+.plan-lines .line+.line {border-top:1px solid #eff0f1}
+.plan-lines strong {flex:none;max-width:55%}
+#plan-math {border-top:1px solid var(--line)}
+#plan-math summary {min-height:45px;justify-content:space-between;padding:0;color:var(--accent);font-weight:500;font-size:14px}
+#plan-math summary>.icon {color:inherit}
+#plan-work p {margin:8px 0;color:var(--secondary)}
+.plan-foot {font-size:13px;line-height:1.7;border-top:1px solid var(--line);margin-top:16px;padding-top:12px;color:var(--muted)}
+@media(max-width:920px){
+  .plan-body {gap:20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plan-grid {gap:12px}
+  .plan-result {padding:16px}
+  #threshold .inner {padding:0 16px 14px}
+  #planner .label {font-size:13px}
+  #planner input::placeholder {font-size:13px}
+  .plan-lines .line {font-size:13px}
+  #planner .control {padding:0 8px}
+  #planner .select {padding:0}
+  #planner .control select {padding-left:7px}
+  #planner .control span {font-size:12px}
+}
+@media(max-width:719.98px){
+  .plan-body {grid-template-columns:minmax(0,1fr);gap:10px}
+  .plan-intro {align-items:flex-start;gap:10px;font-size:13px;line-height:1.65;margin:12px 0}
+  .plan-intro button {font-size:13px}
+  #threshold .inner {padding:0 14px 14px}
+  #threshold {margin-top:12px;scroll-margin-top:55px}
+  #planner .label {font-size:13px}
+  .plan-grid {gap:12px 10px;margin-top:12px;align-items:end}
+  #planner .field {gap:6px}
+  #planner .help {width:28px}
+  #planner .control input {font-size:16px}
+  #planner .control select {font-size:15px}
+  .plan-result>strong {font-size:29px}
+  .plan-lines .line {font-size:14px}
+  #threshold .plan-output {min-width:0}
+  .tab-nav:has([data-section=ledger]:not([hidden])) button {font-size:13px}
+}
+@media(max-width:390px) {
+  .tab-nav:has([data-section=ledger]:not([hidden])) button {font-size:12px}
+  .plan-grid {gap:10px 8px}
+  #planner .label {font-size:12px}
+  #planner .control select {padding-right:18px;font-size:14px}
+  #planner .select .icon {right:5px;width:14px}
+  #planner .control input::placeholder {font-size:12px}
+  #planner .control span {font-size:11px}
+  .plan-lines .line {font-size:13px}
+}
+
+/* Settled sales and annual projection */
+.gain-bar,.annual-head {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.gain-bar {margin:-8px 0 -10px;font-size:14px}
+.gain-bar .check {margin-top:0}
+.gain-bar [aria-expanded=true] .icon {transform:rotate(180deg)}
+.basis .hint {font-size:13px;margin:7px 0 0}
+.order-pnl {color:var(--accent);font-size:14px;text-align:right;overflow-wrap:anywhere}
+.annual-card {padding:10px 24px 17px;overflow-wrap:anywhere}
+.annual-head h2 {font-size:17px}
+.annual-head .link {font-size:13px;gap:3px}
+.annual-head .icon {width:15px}
+.plan-progress {padding-bottom:15px}
+.plan-progress h3 {font-size:16px;margin-bottom:8px}
+#planner > .field {margin-top:12px}
+.year-metrics {display:grid;grid-template-columns:1fr 1.15fr;margin:6px 0 9px}
+.year-metrics>div {min-width:0}
+.year-metrics>div+div {border-left:1px solid var(--line);padding-left:15px}
+.year-metrics span {font-size:14px;color:var(--secondary)}
+.year-metrics strong {display:block;font-size:clamp(16px,1.52vw,21px);letter-spacing:-.02em;line-height:1.3;margin-top:6px;overflow-wrap:anywhere}
+.safe-room,.year-metrics .loss {color:#107354}
+.order-pnl.win,.year-metrics .win {color:#cd3532}
+.year-note,.forecast p {margin-top:4px;color:var(--muted);font-size:13px;line-height:1.55}
+.forecast {background:#f4f7f6;border-radius:8px;margin-top:12px;padding:8px 13px}
+.forecast .line,#plan-linked>.line {font-size:14px;margin:4px 0}
+.forecast strong {max-width:56%}
+.attention {color:#934308}
+@media(max-width:1000px){
+  .annual-card {padding:8px 15px 15px}
+  .year-metrics>div+div {padding-left:10px}
+  .year-metrics strong {font-size:16px}
+  .annual-head h2 {font-size:16px}
+}
+@media(max-width:370px),(min-width:720px) and (max-width:800px){
+  .annual-head h2 {font-size:14px}
+  .annual-head .link {font-size:12px}
+  .year-metrics strong {font-size:15px}
+  .year-metrics span,.forecast .line {font-size:13px}
+  .year-metrics>div+div {padding-left:7px}
+  .annual-card {padding-inline:11px}
+}
+
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap topbar">
+      <div class="brand">
+        <span class="app-icon"><span data-icon="chart"></span></span><h1>美股賣出試算</h1>
+      </div>
+      <label class="remember"><span>記住<span class="wide-only">本機</span>輸入</span><input type="checkbox" id="remember" role="switch"></label>
+    </div>
+  </header>
+  <nav class="tab-nav" aria-label="試算導覽">
+    <div class="wrap">
+      <button data-section="ticket" aria-current="location">賣出試算</button>
+      <button data-section="overview">試算結果</button>
+      <button data-section="ledger" hidden>逐筆試算</button>
+      <button data-section="threshold">課稅門檻</button>
+      <button data-section="options">進階設定</button>
+      <button data-action="sources" data-section="sources">費率來源</button>
+    </div>
+  </nav>
+  <main class="wrap">
+    <div class="intro">
+      <p>國泰證券 App・美股複委託網路單 <span class="unofficial">非官方工具</span></p>
+    </div>
+    <noscript>請開啟 JavaScript 才能在本機進行試算。</noscript>
+    <div class="workspace" id="ticket">
+      <section class="panel editor">
+        <div class="heading">
+          <h2>賣出清單</h2>
+          <span id="demo" class="demo">示範資料</span>
+          <button class="link end" data-action="demo">試填範例</button><button class="quiet" data-action="reset"><span data-icon="reset"></span>重設</button>
+        </div>
+        <div id="shared"></div>
+        <div id="orders" aria-label="賣出股票"></div>
+        <div id="validation" role="alert"></div>
+        <div class="add-tools">
+          <button class="add" data-action="order"><span data-icon="plus"></span>新增股票</button>
+          <button class="add" data-action="batch" aria-haspopup="dialog"><span data-icon="copy"></span>批次貼上</button>
+        </div>
+        <p class="muted group-tip">勾選已交割並填交割日與成本，列入年度損益。未勾選只做預估。同筆委託分次成交請合併。</p>
+      </section>
+      <div class="results" id="overview">
+        <section class="summary">
+          <div class="net-label"><h2 id="netTitle">預估交割淨入帳</h2><span id="count"></span></div>
+          <div id="summary" aria-live="polite" aria-atomic="true"></div>
+        </section>
+        <section class="panel annual-card" aria-label="年度美股損益">
+          <div class="annual-head"><h2 id="year-title">年度美股損益</h2><button class="link" data-action="threshold">課稅門檻與設定 <span data-icon="down"></span></button></div>
+          <div id="year-summary" aria-live="polite"></div>
+        </section>
+        <div id="messages" role="status"></div>
+        <section class="panel breakdown">
+          <div class="heading">
+            <h2>扣款明細</h2>
+            <button class="link end" id="expand" aria-controls="formulas" aria-expanded="false" data-action="expand">展開公式<span data-icon="down"></span></button>
+          </div>
+          <div id="rows"></div>
+          <div id="formulas" hidden></div>
+          <div class="footnote"><span data-icon="info"></span>手續費取位為試算假設，實際依國泰對帳單</div>
+        </section>
+      </div>
+    </div>
+    <section id="ledger" class="panel" hidden aria-label="逐筆試算"></section>
+    <div class="actions" id="actions">
+      <button data-action="copy" class="btn"><span data-icon="copy"></span>複製結果</button>
+      <button data-action="download" class="btn primary"><span data-icon="download"></span>下載明細</button>
+    </div>
+    <details class="panel" id="threshold"></details>
+    <div class="options" id="options"></div>
+    <div class="privacy"><span data-icon="shield"></span>輸入資料只在此瀏覽器處理<button class="quiet" data-action="clear">清除本機資料</button></div>
+  </main>
+  <footer class="wrap">
+    <p id="version"></p>
+    <p>本工具為非官方試算，結果不等於券商交割或報稅資料。實際費用以券商對帳單及當期公告為準，年度稅務仍須依個人及全戶情況確認。</p>
+  </footer>
+  <div role="status" id="toast" hidden></div>
+  <dialog id="feeHelp" aria-labelledby="helpTitle">
+    <div class="dialog-head"><h2 id="helpTitle"></h2><button type="button" data-action="dismiss" aria-label="關閉說明" autofocus>×</button></div>
+    <div id="helpBody"></div>
+    <button type="button" class="btn primary" data-action="dismiss">知道了</button>
+  </dialog>
+  <dialog id="batch" aria-labelledby="batchTitle">
+    <div class="dialog-head"><h2 id="batchTitle">批次貼上股票</h2><button type="button" data-action="dismiss" aria-label="取消貼上">×</button></div>
+    <p id="batchTip"></p>
+    <label for="pasteData">代號　股數　每股賣價（USD）　種類</label>
+    <p class="hint" id="pasteHint">每行一筆，可直接從試算表貼上，或用空格、逗號分隔。種類可填「股票」「ETF」「其他」，留空採一般股票。數字請勿加千分位。</p>
+    <textarea id="pasteData" aria-describedby="pasteHint pasteStatus" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus placeholder="AAPL 50 200 股票&#10;MSFT 10 400 股票&#10;VOO 5 500 ETF"></textarea>
+    <div id="pasteStatus" role="status"></div>
+    <div class="dialog-actions"><button class="quiet" data-action="dismiss">取消</button><button class="btn primary" data-action="import">加入清單</button></div>
+  </dialog>
+  <dialog id="fallback">
+    <h2>複製試算結果</h2><p>瀏覽器未開放自動複製，請選取下方文字複製。</p>
+    <textarea readonly aria-label="試算結果"></textarea>
+    <button class="btn" data-action="close">關閉</button>
+  </dialog>
+  <script>
+(() => {
+  // src/decimal.js
+  var Decimal = class _Decimal {
+    constructor(coefficient, scale = 0) {
+      while (scale > 0 && coefficient % 10n === 0n) {
+        coefficient /= 10n;
+        scale--;
+      }
+      this.coefficient = coefficient;
+      this.scale = scale;
+      Object.freeze(this);
+    }
+    static parse(value) {
+      if (value instanceof _Decimal) return value;
+      const raw = String(value ?? "").trim();
+      if (raw.length > 60 || !/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)$/.test(raw)) {
+        throw new RangeError("請輸入非負十進位數字");
+      }
+      const [integer, fraction = ""] = raw.replaceAll(",", "").split(".");
+      return new _Decimal(BigInt(integer + fraction), fraction.length);
+    }
+    align(scale) {
+      return this.coefficient * 10n ** BigInt(scale - this.scale);
+    }
+    add(other) {
+      const b = _Decimal.parse(other);
+      const scale = Math.max(this.scale, b.scale);
+      return new _Decimal(this.align(scale) + b.align(scale), scale);
+    }
+    sub(other) {
+      const b = _Decimal.parse(other);
+      return this.add(new _Decimal(-b.coefficient, b.scale));
+    }
+    mul(other) {
+      const b = _Decimal.parse(other);
+      return new _Decimal(this.coefficient * b.coefficient, this.scale + b.scale);
+    }
+    get negative() {
+      return this.coefficient < 0n;
+    }
+    get zero() {
+      return this.coefficient === 0n;
+    }
+    atLeastZero() {
+      return this.negative ? ZERO : this;
+    }
+    round(mode = "halfUp", places = 2) {
+      if (!["halfUp", "ceil", "truncate"].includes(mode)) throw new RangeError("無此取位規則");
+      if (this.scale <= places) return this;
+      const unit = 10n ** BigInt(this.scale - places);
+      const abs = this.negative ? -this.coefficient : this.coefficient;
+      const rest = abs % unit;
+      const bump = mode === "ceil" ? !this.negative && rest > 0n : mode === "halfUp" && 2n * rest >= unit;
+      return new _Decimal((abs / unit + (bump ? 1n : 0n)) * (this.negative ? -1n : 1n), places);
+    }
+    toString() {
+      const digits = (this.negative ? -this.coefficient : this.coefficient).toString().padStart(this.scale + 1, "0");
+      return (this.negative ? "-" : "") + (this.scale ? digits.slice(0, -this.scale) + "." + digits.slice(-this.scale) : digits);
+    }
+    toJSON() {
+      return this.toString();
+    }
+  };
+  var ZERO = Decimal.parse("0");
+  var decimal = Decimal.parse;
+  var sum = (values) => values.reduce((subtotal, value) => subtotal.add(value), ZERO);
+  function format(value, places = 2) {
+    if (value == null) return "—";
+    const [whole, fraction = ""] = decimal(value).toString().split(".");
+    const digits = fraction.padEnd(places, "0");
+    const grouped = whole === "-0" ? "-0" : BigInt(whole).toLocaleString("zh-TW");
+    return grouped + (digits ? "." + digits : "");
+  }
+
+  // src/rules.js
+  var sources = {
+    T7: { title: "臺北國稅局｜同年度海外財產交易損失扣除規定", url: "https://www.ntbt.gov.tw/singlehtml/41ae3594197f4f69b47753ce08188516?cntId=178cf7bee84940d59a234b89d92936be" },
+    T1: { title: "臺北國稅局｜免稅額、扣除額與基本生活費", url: "https://www.ntbt.gov.tw/multiplehtml/f4e3899a499b4f05821af5a5afadd2f5" },
+    T2: { title: "臺北國稅局｜綜合所得稅級距及累進差額", url: "https://www.ntbt.gov.tw/multiplehtml/1b82b380e1a34de9afd204d39b007db2" },
+    T3: { title: "財政部｜115 年度基本生活費及未成年子女免稅額", url: "https://www.mof.gov.tw/singlehtml/384fb3077bb349ea973e7fc6f13b6974?cntId=eaa048b49f3e42b6a31f9851fc907866" },
+    T4: { title: "財政部｜夫妻分開計稅、合併報繳", url: "https://www.etax.nat.gov.tw/etwmain/alien-tax-service/alien-individual-income-tax/3ARnVgk" },
+    T5: { title: "財政部｜116 年度綜合所得稅與基本稅額公告", url: "https://www.mof.gov.tw/singlehtml/384fb3077bb349ea973e7fc6f13b6974?cntId=96d53b8c8d8b4d16954e5d2ffb460107" },
+    T6: { title: "財政部賦稅署｜115 年度綜合所得稅與基本稅額公告", url: "https://www.dot.gov.tw/singlehtml/ch26?cntId=cf5db69f558d42409aa56c70838e8802" },
+    APP: { title: "國泰證券｜App 美股交易與交割說明", url: "https://istockapp.cathaysec.com.tw/Marketing/usstock/" },
+    S1: {
+      title: "國泰證券｜美股收費標準",
+      url: "https://www.cathaysec.com.tw/cathaysec/Products/TradeFee/USS.aspx"
+    },
+    S2: {
+      title: "國泰證券｜開戶與網路單優惠",
+      url: "https://www.cathaysec.com.tw/cathaysec/CustomerService/OpenAccount/securties.aspx"
+    },
+    S3: { title: "國泰證券｜定期定額入口", url: "https://webap.cathaysec.com.tw/General/DCA.html" },
+    S3b: { title: "國泰證券｜定期投資賣出說明", url: "https://istockapp.cathaysec.com.tw/Marketing/DCA/" },
+    S4: {
+      title: "SEC｜2026 財年 Section 31 交易徵費",
+      url: "https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2"
+    },
+    S4b: { title: "SEC｜歷次費率公告", url: "https://www.sec.gov/rules-regulations/fee-rate-advisories" },
+    S5: {
+      title: "Federal Register｜FINRA 暫停計收 TAF 公告",
+      url: "https://www.govinfo.gov/content/pkg/FR-2026-09-23/html/2026-19392.htm"
+    },
+    S6: {
+      title: "IRS｜非美國稅務居民的資本利得與股利",
+      url: "https://www.irs.gov/individuals/international-taxpayers/federal-income-tax-withholding-and-reporting-on-other-kinds-of-us-source-income-paid-to-nonresident-aliens"
+    },
+    S7: {
+      title: "IRS｜合夥權益移轉扣繳 §1446(f)",
+      url: "https://www.irs.gov/individuals/international-taxpayers/partnership-withholding"
+    },
+    S8: {
+      title: "財政部稅務入口網｜最低稅負制",
+      url: "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-saving-manual/national/individual-income-tax/6xKrvGR"
+    },
+    S9b: { title: "財政部｜個人基本稅額計算方式", url: "https://www.etax.nat.gov.tw/etwmain/tax-info/understanding/tax-q-and-a/national/individual-income-tax/basic-tax-question/calculation/kM5p8PQ" },
+    S9: {
+      title: "行政院公報｜115 年度基本所得額扣除金額",
+      url: "https://gazette.nat.gov.tw/egFront/eguploadpubWrapper?file=%2FEG_FileManager%2Feguploadpub%2Feg031218%2Fch04%2Ftype3%2Fgov30%2Fnum13%2FEg.htm&metaid=161623"
+    },
+    S10: {
+      title: "臺北國稅局｜海外所得申報及查核要點",
+      url: "https://www.ntbt.gov.tw/singlehtml/556ab3590b554db5b4be085935e0233b?cntId=9b2b34f08e31483eb30c00872b76c8aa"
+    },
+    S11: { title: "健保署｜海外所得與補充保險費", url: "https://www.nhi.gov.tw/ch/cp-2885-86aab-3150-1.html" },
+    S12: {
+      title: "全國法規資料庫｜所得基本稅額條例",
+      url: "https://law.moj.gov.tw/LawClass/LawAll.aspx?pcode=G0340115"
+    }
+  };
+  var verifiedAt = "2026-12-21";
+  function rule(id, feeType, appliesTo, citation, fields2) {
+    return {
+      id,
+      feeType,
+      appliesTo,
+      rate: null,
+      fixedAmount: null,
+      currency: "USD",
+      roundingMode: "none",
+      chargingUnit: "order",
+      effectiveFrom: null,
+      effectiveTo: null,
+      effectiveDateBasis: "券商適用日待確認，以美國市場成交日試算",
+      verifiedAt,
+      sourceUrl: sources[citation].url,
+      sourceTitle: sources[citation].title,
+      status: "官方規則",
+      ...fields2
+    };
+  }
+  var releases = [
+    {
+      version: "2026-12-21.1",
+      verifiedAt,
+      // Guardrails for this estimator, NOT legal effective dates.
+      estimateThrough: "2027-12-31",
+      fees: {
+        stock: rule("web-stock-v1", "commission", ["stock"], "S1", {
+          rate: "0.0008",
+          roundingMode: "halfUp",
+          effectiveTo: "2027-12-31",
+          notes: "網路單免最低手續費。優惠起日未確認，四捨五入至美分為試算假設。"
+        }),
+        etf: rule("web-etf-v1", "commission", ["etf"], "S1", {
+          fixedAmount: "3",
+          notes: "每筆固定費取代比例費。部分成交的計費單位待確認。"
+        }),
+        sec: rule("section31-v1", "sec", ["stock", "etf"], "S1", {
+          rate: "0.0000206",
+          roundingMode: "ceil",
+          effectiveFrom: "2026-04-04",
+          effectiveDateBasis: "SEC charge date，非客戶成交日或交割日",
+          regulatorUrl: sources.S4.url,
+          notes: "Section 31 的起日依 charge date。客戶端按國泰費表進位至美分，實際適用日依券商。"
+        }),
+        taf: rule("taf-pause-v1", "taf", ["FINRA members"], "S5", {
+          rate: "0",
+          chargingUnit: "member",
+          effectiveFrom: "2026-10-01",
+          effectiveTo: "2026-12-31",
+          effectiveDateBasis: "會員交易日",
+          notes: "僅限公告期間暫停向會員計收。國泰客戶端是否另收待確認。"
+        }),
+        ptp: rule("ptp-1446f-v1", "withholding", ["confirmed-ptp"], "S7", {
+          rate: "0.1",
+          effectiveFrom: "2023-01-01",
+          effectiveDateBasis: "PTP 權益移轉日",
+          chargingUnit: "transfer",
+          notes: "適用且無例外時，按 amount realized 預扣。暫用現金成交總額，不自行取位。"
+        }),
+        adr: rule("adr-v1", "adr", ["adr"], "S1", {
+          chargingUnit: "event",
+          effectiveDateBasis: "發行人基準日或公司事件",
+          status: "待確認",
+          notes: "保管或註銷費依發行人與事件，以實收為準。"
+        })
+      },
+      taxes: [
+        {
+          ...rule("tw-115-v1", "basicTax", ["TW-household"], "S9", {
+            currency: "TWD",
+            rate: "0.20",
+            chargingUnit: "household-year",
+            effectiveFrom: "2026-01-01",
+            effectiveTo: "2026-12-31",
+            effectiveDateBasis: "所得年度",
+            notes: "依 S8、S9、S12 計算。全年海外所得達門檻全數納入，扣除額適用基本所得額。"
+          }),
+          taxYear: "2026",
+          threshold: "1000000",
+          deduction: "7500000",
+          thresholdSourceUrl: sources.S8.url
+        }
+      ]
+    }
+  ];
+  var snapshot = releases.at(-1);
+  var tax2027 = {
+    ...snapshot.taxes[0],
+    id: "tw-116-v1",
+    taxYear: "2027",
+    verifiedAt: "2026-12-24",
+    effectiveFrom: "2027-01-01",
+    effectiveTo: "2027-12-31",
+    sourceTitle: sources.T5.title,
+    sourceUrl: sources.T5.url,
+    notes: "依財政部公告，116 年度扣除額維持 750 萬元。海外所得達門檻全數納入。"
+  };
+  var current = { ...snapshot, taxes: [...snapshot.taxes, tax2027] };
+  var currencyNames = { USD: "美元", TWD: "新台幣" };
+  var products = { stock: "一般股票", etf: "ETF", other: "ETN／其他" };
+  var rounding = { halfUp: "四捨五入至美分", ceil: "無條件進位至美分", truncate: "無條件捨去至美分" };
+  var pct = (coefficient) => decimal(coefficient).mul("100") + "%";
+
+  // src/calculator.js
+  var filled = (value) => value != null && String(value).trim() !== "";
+  var money = (v, unit = "USD") => v == null ? "待確認" : unit + " " + format(v);
+  var InputError = class extends Error {
+    constructor(field2, message) {
+      super(message);
+      this.field = field2;
+    }
+  };
+  function read(v, field2, name, optional2 = false) {
+    if (!filled(v)) {
+      if (optional2) return null;
+      throw new InputError(field2, "請填寫" + name);
+    }
+    if (String(v).trim().length > 60) throw new InputError(field2, name + "最多可輸入 60 個字元");
+    try {
+      const d = decimal(v);
+      if (!d.negative) return d;
+    } catch {
+    }
+    throw new InputError(field2, name + "須為非負數字");
+  }
+  function validDate(s) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const date = /* @__PURE__ */ new Date(s + "T00:00:00Z");
+    return !Number.isNaN(date.valueOf()) && date.toISOString().startsWith(s);
+  }
+  function grossAmount(order) {
+    if (order.mode === "total") return read(order.total, "total", "成交總額");
+    return read(order.qty, "qty", "賣出股數").mul(read(order.price, "price", "每股賣價"));
+  }
+  function inWindow(date, rule2) {
+    return (!rule2.effectiveFrom || date >= rule2.effectiveFrom) && (!rule2.effectiveTo || date <= rule2.effectiveTo);
+  }
+  function calculateOrder(order, versions = releases) {
+    const { kind, date, settled, ptp: ptp2 = "assume", commissionMode = "default" } = order;
+    const gross = grossAmount(order);
+    if (!Object.hasOwn(products, kind)) throw new InputError("kind", "請選擇商品種類");
+    if (!validDate(date)) throw new InputError("date", "請填寫美國市場成交日期");
+    if (settled && (!validDate(settled) || settled < date))
+      throw new InputError("settled", "請確認交割日期不可早於成交日");
+    const lines = [], notes = [], unknown = [];
+    const version = versions.findLast((v) => v.verifiedAt <= date);
+    const { fees } = version ?? versions[0];
+    const estimated = !!version && date <= version.estimateThrough;
+    const broker = fees[kind];
+    const allowed = estimated && broker && inWindow(date, broker);
+    const future = version && date > version.verifiedAt;
+    const activeTAF = inWindow(date, fees.taf);
+    const add = (id, name, group2, amount, formula2, status, currency = "USD") => {
+      if (!["TWD", "USD"].includes(currency)) throw new InputError("currency", "請確認費用幣別");
+      if (status === "待確認") unknown.push(name);
+      lines.push({ id, name, group: group2, amount, formula: formula2, status, currency });
+    };
+    const finish = () => {
+      const subtotal = (group2, currency) => sum(
+        lines.filter((l) => l.group === group2 && l.currency === currency && l.amount != null).map((l) => l.amount)
+      );
+      const feesUSD = subtotal("fee", "USD"), withheldUSD = subtotal("tax", "USD");
+      const feesTWD = subtotal("fee", "TWD"), withheldTWD = subtotal("tax", "TWD");
+      return {
+        gross,
+        lines,
+        notes,
+        unknown,
+        version: version?.version ?? null,
+        feesUSD,
+        withheldUSD,
+        feesTWD,
+        withheldTWD,
+        net: gross.sub(feesUSD).sub(withheldUSD),
+        deductions: feesUSD.add(withheldUSD),
+        deductionsTWD: feesTWD.add(withheldTWD),
+        laterUSD: subtotal("later", "USD"),
+        laterTWD: subtotal("later", "TWD")
+      };
+    };
+    if (gross.zero) {
+      for (const [id, name] of [
+        ["broker", "國泰手續費"],
+        ["sec", "SEC 交易徵費"],
+        ["taf", "FINRA TAF"],
+        ["ptp", "PTP 預扣稅"]
+      ]) {
+        add(id, name, id === "ptp" ? "tax" : "fee", ZERO, "無成交，不計交易扣款", "不適用");
+      }
+      notes.push("成交金額為零，不計交易費用。");
+      return finish();
+    }
+    if (!estimated) notes.push("此日期的規則不足。請在進階費用輸入國泰確認的手續費與實際規費。");
+    else if (future) notes.push("晚於最後查核日，暫用已知費率試算。SEC 等規費及優惠請再確認。");
+    if (kind === "other") notes.push("ETN 或其他商品須自行確認費率、規費與稅務，請在進階費用填寫。");
+    const actual = (key, label) => read(order[key], key, label, true);
+    const mode = order.round || broker?.roundingMode || "halfUp";
+    if (!["default", "actual", "rate", "fixed"].includes(commissionMode))
+      throw new InputError("commissionMode", "請選擇計費方式");
+    if (commissionMode !== "default") {
+      const amt = actual("commissionValue", "自訂手續費");
+      if (amt == null) add("broker", "國泰手續費", "fee", null, "請填寫國泰對帳單實收金額", "待確認");
+      else if (commissionMode === "rate") {
+        const round = order.round || "halfUp";
+        add(
+          "broker",
+          "國泰手續費",
+          "fee",
+          gross.mul(amt).mul("0.01").round(round),
+          money(gross) + " × " + amt + "%，" + rounding[round] + "，手動情境未查證",
+          "使用者覆寫"
+        );
+      } else {
+        add(
+          "broker",
+          "國泰手續費",
+          "fee",
+          amt,
+          (commissionMode === "fixed" ? "每筆固定費，手動情境未查證" : "對帳單實收") + "，按輸入金額不取位",
+          "使用者覆寫"
+        );
+      }
+    } else if (!allowed) {
+      add("broker", "國泰手續費", "fee", null, "無適用費率，請依國泰對帳單填寫", "待確認");
+    } else if (broker.fixedAmount != null) {
+      add(
+        "broker",
+        "國泰手續費",
+        "fee",
+        decimal(broker.fixedAmount),
+        "每筆 " + money(broker.fixedAmount) + "，固定費不取位",
+        future ? "試算假設" : broker.status
+      );
+    } else {
+      add(
+        "broker",
+        "國泰手續費",
+        "fee",
+        gross.mul(broker.rate).round(mode),
+        money(gross) + " × " + pct(broker.rate) + "，無低消，" + rounding[mode],
+        order.round ? "使用者覆寫" : "試算假設"
+      );
+    }
+    const sec2 = actual("sec", "SEC 實收額");
+    if (sec2 != null) add("sec", "SEC 交易徵費", "fee", sec2, "對帳單實收，不再取位", "使用者覆寫");
+    else if (estimated && fees.sec.appliesTo.includes(kind) && (!fees.sec.effectiveTo || date <= fees.sec.effectiveTo)) {
+      add(
+        "sec",
+        "SEC 交易徵費",
+        "fee",
+        gross.mul(fees.sec.rate).round(fees.sec.roundingMode),
+        money(gross) + " × " + pct(fees.sec.rate) + "，" + rounding[fees.sec.roundingMode] + "。適用日依國泰證券。",
+        future ? "試算假設" : fees.sec.status
+      );
+    } else add("sec", "SEC 交易徵費", "fee", null, "適用費率未確認，請依對帳單填寫", "待確認");
+    const taf2 = actual("taf", "TAF 實收額");
+    if (taf2 != null) add("taf", "FINRA TAF", "fee", taf2, "對帳單實收，不再取位", "使用者覆寫");
+    else
+      add(
+        "taf",
+        "FINRA TAF",
+        "fee",
+        null,
+        (activeTAF ? "此期間暫停向會員計收。" : "不在已查核的會員暫停期間內。") + "國泰費表未明列，預設不另計列。",
+        "試算假設"
+      );
+    if (ptp2 === "yes") {
+      const withheld = actual("withheld", "PTP 實扣額");
+      if (withheld != null) add("ptp", "PTP 預扣稅", "tax", withheld, "對帳單實扣，不再取位", "使用者覆寫");
+      else if (estimated && inWindow(date, fees.ptp)) {
+        const base = actual("base", "預扣基礎") ?? gross;
+        add(
+          "ptp",
+          "PTP 預扣稅",
+          "tax",
+          base.mul(fees.ptp.rate),
+          (filled(order.base) ? "自訂基礎 " : "暫以總額 ") + money(base) + " × " + pct(fees.ptp.rate) + "，不另取位",
+          filled(order.base) ? "使用者覆寫" : "試算假設"
+        );
+      } else add("ptp", "PTP 預扣稅", "tax", null, "此日期規則不足，請填寫實扣金額", "待確認");
+      notes.push("PTP 預扣並非最終所得稅，不列入交易費用或自動抵稅。");
+    } else if (ptp2 === "unknown") add("ptp", "PTP 預扣稅", "tax", null, "請查證 §1446(f) 與豁免資格", "待確認");
+    else if (["assume", "no", "exempt"].includes(ptp2)) {
+      add(
+        "ptp",
+        "PTP 預扣稅",
+        "tax",
+        ZERO,
+        ptp2 === "assume" ? "假設非 PTP，未按代號查證" : ptp2 === "no" ? "使用者確認非 PTP" : "使用者已確認豁免",
+        ptp2 === "assume" ? "試算假設" : "不適用"
+      );
+    } else throw new InputError("ptp", "請選擇 PTP 狀態");
+    if (order.adr) {
+      const amount = actual("adrAmount", "ADR 費用");
+      add(
+        "adr",
+        "ADR 費用",
+        order.adrTiming === "fee" ? "fee" : "later",
+        amount,
+        "依發行人及事件，按實收金額不取位",
+        amount == null ? "待確認" : "使用者覆寫"
+      );
+    }
+    for (const [i, extra] of (order.extras ?? []).entries()) {
+      if (!["fee", "tax", "later"].includes(extra.group)) throw new InputError("group", "請選擇費用分類");
+      const value = read(extra.amount, "extras." + i + ".amount", "其他費用", true);
+      const complete = value != null && filled(extra.name);
+      add(
+        "extra" + i,
+        extra.name?.trim() || "未命名項目",
+        extra.group,
+        complete ? value : null,
+        complete ? "手動實收，不另取位" : "請補齊名稱和金額",
+        complete ? "使用者覆寫" : "待確認",
+        extra.currency
+      );
+    }
+    return finish();
+  }
+  function calculatePortfolio(orders, scenario = "standard") {
+    if (!orders.length) throw new InputError("orders", "請新增訂單");
+    const results = orders.map((order, i) => {
+      try {
+        return calculateOrder(order);
+      } catch (e) {
+        if (e instanceof InputError) e.field = "orders." + i + "." + e.field;
+        throw e;
+      }
+    });
+    const totals = {};
+    for (const k of [
+      "gross",
+      "feesUSD",
+      "withheldUSD",
+      "feesTWD",
+      "withheldTWD",
+      "net",
+      "deductions",
+      "deductionsTWD",
+      "laterUSD",
+      "laterTWD"
+    ]) {
+      totals[k] = sum(results.map((r) => r[k]));
+    }
+    const unknown = new Set(results.flatMap((r) => r.unknown));
+    if (scenario !== "standard") unknown.add("個人稅務條件");
+    const notes = new Set(results.flatMap((r) => r.notes));
+    if (results.some((r) => r.net.negative))
+      notes.add("有訂單費用或預扣高於成交額，淨額為負。請向國泰證券確認能否成交及交割。");
+    return { ...totals, results, unknown: [...unknown], notes: [...notes] };
+  }
+  function profit(orders, portfolio) {
+    let total = ZERO;
+    for (const [i, order] of orders.entries()) {
+      const result2 = portfolio.results[i];
+      if (result2.gross.zero) continue;
+      const cost = read(order.cost, "orders." + i + ".cost", "買進成本", true);
+      const buyFee = read(order.buyFee, "orders." + i + ".buyFee", "買進費用", true);
+      if (cost == null || buyFee == null || result2.lines.some((l) => l.group === "fee" && l.status === "待確認"))
+        return null;
+      total = total.add(result2.gross.sub(result2.feesUSD).sub(cost).sub(buyFee));
+    }
+    return { usd: total, twd: ZERO.sub(portfolio.feesTWD) };
+  }
+  function exchange(portfolio, input) {
+    const rate = read(input.fx, "fx", "適用匯率", true);
+    const reference = read(input.reference, "reference", "參考匯率", true);
+    if (rate?.zero || reference?.zero) throw new InputError(rate?.zero ? "fx" : "reference", "匯率必須大於零");
+    if (!rate) return null;
+    const converted = portfolio.net.mul(rate);
+    const settlement = converted.sub(portfolio.deductionsTWD);
+    return {
+      converted,
+      settlement,
+      difference: reference ? portfolio.net.mul(reference.sub(rate)) : null
+    };
+  }
+  function annualTax(input) {
+    const rule2 = current.taxes.find((t) => t.taxYear === String(input.year));
+    if (!rule2)
+      throw new InputError(
+        "tax.year",
+        filled(input.year) ? "此所得年度規則不足，無法估算" : "請自行確認並輸入所得年度"
+      );
+    const O = read(input.overseas, "tax.overseas", "全戶全年海外所得");
+    const B0 = read(input.other, "tax.other", "其他基本所得額");
+    const R = read(input.regular, "tax.regular", "一般所得稅額", true);
+    const C = R != null && input.confirmed === true ? read(input.credit, "tax.credit", "已確認可扣抵額", true) : null;
+    const includedOverseas = O.sub(rule2.threshold).negative ? ZERO : O;
+    const basicIncome = B0.add(includedOverseas);
+    const basicTax = basicIncome.sub(rule2.deduction).atLeastZero().mul(rule2.rate);
+    const before = R == null ? null : basicTax.sub(R).atLeastZero();
+    const after = before == null || C == null ? null : before.sub(C).atLeastZero();
+    return { includedOverseas, basicIncome, basicTax, before, after };
+  }
+  function yearNotes(orders, year) {
+    const notes = /* @__PURE__ */ new Set();
+    for (const order of orders) {
+      if (order.kind !== "stock") notes.add("ETF 或其他商品的年度歸屬請另依商品規定確認。");
+      else if (!order.settled) notes.add("未填交割日，請自行確認股票交割所屬年度。");
+      else {
+        const y = order.settled.slice(0, 4);
+        if (year !== y) notes.add("有股票於 " + y + " 年交割，請勿將其所得計入其他年度。");
+        if (!current.taxes.some((t) => t.taxYear === y)) notes.add(y + " 年度規則不足。");
+      }
+    }
+    return [...notes];
+  }
+
+  // src/year.js
+  function taipeiDay() {
+    const parts = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Taipei" }).formatToParts(/* @__PURE__ */ new Date());
+    return ["year", "month", "day"].map((k) => parts.find((p) => p.type === k).value).join("-");
+  }
+  function group() {
+    return { usd: ZERO, twd: ZERO, count: 0, missing: [], assumed: 0 };
+  }
+  function collectYear(orders, year, today, portfolio) {
+    const actual = group(), planned = group(), rows = [];
+    let outside = 0;
+    for (const [i, o] of orders.entries()) {
+      if (!o.realized && ![o.qty, o.price, o.total, o.cost, o.buyFee].some(filled)) continue;
+      const bucket = o.realized ? actual : planned;
+      const missing2 = (reason) => {
+        bucket.missing.push({ i, reason });
+        rows[i] = { reason };
+      };
+      if (o.realized && !o.settled) {
+        missing2("請填實際交割日");
+        continue;
+      }
+      const day = o.settled || o.date;
+      if (!day) {
+        missing2("請填日期");
+        continue;
+      }
+      if (o.settled && o.settled < o.date) {
+        missing2("交割日早於成交日");
+        continue;
+      }
+      if (day.slice(0, 4) !== year) {
+        outside++;
+        rows[i] = { reason: day.slice(0, 4) + " 年，未納入" };
+        continue;
+      }
+      if (o.realized && day > today) {
+        missing2("尚未交割，請取消勾選或更正日期");
+        continue;
+      }
+      try {
+        const result2 = portfolio?.results[i] ?? calculateOrder(o);
+        if (result2.gross.zero) {
+          missing2("請確認成交金額");
+          continue;
+        }
+        if (!filled(o.cost) || !filled(o.buyFee)) {
+          missing2("請填買進成本與費用");
+          continue;
+        }
+        const gain = profit([o], { results: [result2], feesTWD: result2.feesTWD });
+        if (!gain) {
+          missing2("請在進階費用補齊實收金額");
+          continue;
+        }
+        bucket.count++;
+        if (!o.settled) bucket.assumed++;
+        bucket.usd = bucket.usd.add(gain.usd);
+        bucket.twd = bucket.twd.add(gain.twd);
+        rows[i] = gain;
+      } catch (e) {
+        if (!(e instanceof InputError)) throw e;
+        missing2(e.message);
+      }
+    }
+    return { actual, planned, rows, outside };
+  }
+  function cents(twd3, fx) {
+    return [twd3.coefficient * 100n * 10n ** BigInt(fx.scale), fx.coefficient * 10n ** BigInt(twd3.scale)];
+  }
+  function displayUSD(twd3, fx) {
+    const [n, d] = cents(twd3, fx);
+    return new Decimal((n + (n < 0n ? -1n : 1n) * (d / 2n)) / d, 2);
+  }
+  function yearProgress(input, book, plan) {
+    let prior, fx;
+    const read2 = (raw, key, scale, label) => {
+      let d;
+      try {
+        d = decimal(String(raw ?? "").trim());
+      } catch {
+      }
+      if (!d || d.scale > scale || d.coefficient >= 10n ** BigInt(15 + d.scale))
+        throw new InputError(key, "請確認" + label + "，最多 " + scale + " 位小數。");
+      return d;
+    };
+    prior = read2(String(input.earned ?? "").trim() || "0", "earned", 2, "清單外損益");
+    if (input.priorType === "loss") prior = ZERO.sub(prior);
+    fx = read2(input.rate, "rate", 6, "美元換算匯率");
+    if (fx.zero) throw new InputError("rate", "匯率須大於零。");
+    const local = (b) => b.usd.mul(fx).add(b.twd);
+    const net = prior.mul(fx).add(local(book.actual));
+    function status(total) {
+      const usd3 = displayUSD(total, fx);
+      if (!plan) return { usd: usd3 };
+      const tax = annualTax({
+        year: input.year,
+        other: String(plan.base),
+        regular: plan.regular.toString(),
+        overseas: total.atLeastZero().add(plan.other).toString()
+      }).before;
+      const [n, d] = cents(plan.boundary.sub(total).atLeastZero(), fx);
+      const safe = tax.zero ? plan.inclusive ? (n - 1n) / d : n / d : 0n;
+      return { usd: usd3, tax, room: new Decimal(safe, 2) };
+    }
+    const complete = !book.actual.missing.length;
+    return {
+      prior,
+      known: displayUSD(net, fx),
+      actual: complete ? status(net) : null,
+      preview: complete && !book.planned.missing.length && book.planned.count ? status(net.add(local(book.planned))) : null,
+      planned: displayUSD(local(book.planned), fx)
+    };
+  }
+
+  // src/threshold.js
+  var salaryRules = {
+    standard: 136000n,
+    exemption: 101000n,
+    increased: 151500n,
+    salary: 227000n,
+    childFirst: 150000n,
+    childNext: 225000n,
+    brackets: [
+      [5190000n, 40n, 949100n],
+      [2770000n, 30n, 430100n],
+      [1380000n, 20n, 153100n],
+      [610000n, 12n, 42700n],
+      [0n, 5n, 0n]
+    ]
+  };
+  var periods = {
+    2026: { ...salaryRules, living: 220000n },
+    2027: { ...salaryRules, living: null }
+    // explicit scenario input until published
+  };
+  var positive = (x) => x < 0n ? 0n : x;
+  var min = (a, b) => a < b ? a : b;
+  var fail = (field2, msg) => {
+    throw new InputError(field2, msg);
+  };
+  function threshold(input) {
+    const policy = current.taxes.find((r) => r.taxYear === input.year);
+    const rules = periods[input.year];
+    if (!policy || !rules) fail("year", "此所得年度尚未提供試算。");
+    function read2(key, name, scale = 0, optional2 = false) {
+      const raw = String(input[key] ?? "").trim();
+      if (!raw && optional2) return ZERO;
+      if (!raw) fail(key, "請輸入" + name + "。");
+      let d;
+      try {
+        d = decimal(raw);
+      } catch {
+      }
+      if (!d || d.scale > scale || d.coefficient >= 10n ** BigInt(15 + d.scale))
+        fail(key, name + "須為非負" + (scale ? "數字，最多 " + scale + " 位小數" : "整數") + "，整數部分最多 15 位。");
+      return d;
+    }
+    const whole = (key, name, optional2) => read2(key, name, 0, optional2).coefficient;
+    const fx = read2("rate", "美元換算匯率", 6);
+    if (fx.zero) fail("rate", "匯率須大於零。");
+    let base, regular, detail = null;
+    if (input.manual) {
+      base = whole("base", "其他基本所得額");
+      regular = decimal(whole("regular", "一般所得稅額"));
+    } else {
+      let tax100 = function(net) {
+        const [, rate2, offset] = rules.brackets.find(([lower]) => net >= lower);
+        return net * rate2 - offset * 100n;
+      };
+      const married = input.marital === "married";
+      const salary = whole("salary", "台灣年薪");
+      const spouse = married ? whole("spouse", "配偶年薪") : 0n;
+      const deps = whole("deps", "扶養人數");
+      const enhanced = whole("enhanced", "加成免稅人數", true);
+      const children = whole("children", "幼兒人數", true);
+      if (enhanced > deps) fail("enhanced", "加成免稅人數不得超過扶養人數。");
+      if (children > enhanced) fail("children", "請將 6 歲以下子女一併計入加成免稅人數。");
+      const living = rules.living ?? whole("living", "每人基本生活費假設");
+      if (!living) fail("living", "每人基本生活費須大於零。");
+      const adults = married ? 2n : 1n;
+      const exempt = (adults + deps - enhanced) * rules.exemption + enhanced * rules.increased;
+      const standard = adults * rules.standard;
+      const childDed = children ? rules.childFirst + (children - 1n) * rules.childNext : 0n;
+      const comparison = exempt + standard + childDed;
+      const gap = positive(living * (adults + deps) - comparison);
+      const salaryDed = min(salary, rules.salary) + min(spouse, rules.salary);
+      const taxable = salary + spouse - salaryDed;
+      base = positive(taxable - comparison - gap);
+      let best = tax100(base);
+      let method = married ? "夫妻合併計稅" : "單身計稅";
+      if (married && salary && spouse) {
+        for (const [name, pay] of [["本人", salary], ["配偶", spouse]]) {
+          const part = positive(pay - rules.salary);
+          const split = tax100(positive(part - rules.exemption)) + tax100(positive(taxable - part - (comparison + gap - rules.exemption)));
+          if (split < best) {
+            best = split;
+            method = name + "薪資分開計稅";
+          }
+        }
+      }
+      regular = new Decimal(best, 2);
+      detail = { method, exempt, standard, gap, salaryDed, childDed };
+    }
+    const other = whole("other", "其他海外所得", true);
+    const gate = positive(BigInt(policy.threshold) - other);
+    const rate = decimal(policy.rate);
+    const factor = 10n ** BigInt(rate.scale) / rate.coefficient;
+    if (rate.mul(factor).toString() !== "1") throw Error("請更新稅率換算方式");
+    const balance = regular.mul(factor).add(policy.deduction).sub(base).sub(other);
+    const already = !difference(ZERO).zero;
+    const inclusive = balance.sub(gate).negative;
+    const boundary = already ? ZERO : inclusive ? decimal(gate) : balance;
+    const units = boundary.coefficient * 100n * 10n ** BigInt(fx.scale);
+    const divisor = fx.coefficient * 10n ** BigInt(boundary.scale);
+    const cents2 = already ? 0n : inclusive ? (units + divisor - 1n) / divisor : units / divisor + 1n;
+    const firstUSD = new Decimal(cents2, 2);
+    const annualUSD = String(input.earned ?? "").trim() ? read2("earned", "全年美股淨利", 2) : null;
+    function difference(usd3) {
+      return annualTax({
+        year: input.year,
+        other: String(base),
+        overseas: usd3.mul(fx).add(other).toString(),
+        regular: regular.toString()
+      }).before;
+    }
+    return {
+      base,
+      regular,
+      gate,
+      other,
+      boundary,
+      inclusive,
+      already,
+      firstUSD,
+      detail,
+      fx,
+      estimate: annualUSD === null ? null : difference(annualUSD),
+      annualUSD,
+      remaining: annualUSD === null ? null : firstUSD.sub(annualUSD).atLeastZero()
+    };
+  }
+
+  // src/icons.js
+  var paths = {
+    sliders: '<path d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/>',
+    book: '<path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/>',
+    copy: '<rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15.5 5V4.5a2 2 0 0 0-2-2h-9a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2H5"/>',
+    download: '<path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/>',
+    reset: '<path d="M3 4v6h6M3.8 9a8.5 8.5 0 1 1 .7 8"/>',
+    plus: '<path d="M5 12h14M12 5v14"/>',
+    wallet: '<path d="M20 8V6.7a1.8 1.8 0 0 0-2-1.8H5a2.4 2.4 0 0 0 0 4h15a1.3 1.3 0 0 1 1.4 1.3v8a1.8 1.8 0 0 1-1.8 1.8H5a2.4 2.4 0 0 1-2.4-2.4V7m18.5 6h-4a1.5 1.5 0 1 0 0 3h4"/>',
+    down: '<path d="m6 9 6 6 6-6"/>',
+    receipt: '<path d="M5 21V3l3.5 2L12 3l3.5 2L19 3v18l-3.5-2-3.5 2-3.5-2L5 21ZM9 10h6m-6 4h4"/>',
+    info: '<circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.3"/>',
+    alert: '<path d="M10.5 4a1.7 1.7 0 0 1 3 0L22 18a1.8 1.8 0 0 1-1.5 2.5h-17A1.8 1.8 0 0 1 2 18L10.5 4ZM12 9v4m0 3v.2"/>',
+    shield: '<path d="M12 2 4 5v6c0 5 3.4 8.7 8 11 4.6-2.3 8-6 8-11V5l-8-3Zm-4 9 3 3 5-5"/>',
+    switch: '<path d="M3 7h17l-4-4m5 14H4l4 4"/>',
+    calc: '<rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 7h8m-8 5h.2m3.8 0h.2m3.8 0h.2M8 17h.2m3.8 0h.2m3.8 0h.2"/>',
+    chart: '<path d="M3 3v18h18M7 14l4-5 4 3 6-7m-5 0h5v5"/>',
+    percent: '<circle cx="6.5" cy="6.5" r="3"/><circle cx="17.5" cy="17.5" r="3"/><path d="M20 4 4 20"/>',
+    check: '<path d="m5 12 4 4L19 6"/>',
+    trash: '<path d="M3 6h18m-12 0V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7"/>',
+    external: '<path d="m8 16 12-12M11 4h9v9M7 4H4v16h16v-3"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/>'
+  };
+  var icon = (name) => '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">' + paths[name] + "</svg>";
+
+  // src/help.js
+  var { stock, etf, sec, ptp, taf } = current.fees;
+  var annual = current.taxes.at(-1);
+  var topics = {
+    broker: [
+      "國泰證券 App 手續費",
+      ["S1", "S2"],
+      "一般股票按美元成交額 × " + pct(stock.rate) + " 計算，網路單免最低手續費，優惠至 " + stock.effectiveTo + "。試算預設四捨五入至美分，國泰未在費表列明所有取位細節。",
+      "美股 ETF 每筆收 " + money(etf.fixedAmount) + "，不加收比例費。定期定額持股賣出也依商品種類計費。ETN 與其他商品請先向國泰確認。",
+      "每筆獨立委託分開計算。同一筆分次成交先合併，實際計費方式與金額請核對國泰對帳單。"
+    ],
+    sec: [
+      "SEC 交易徵費",
+      ["S1", "S4", "S4b"],
+      "一般股及 ETF 賣出時，按各筆美元成交額 × " + pct(sec.rate) + "，有不足一美分的尾數就進位至下一美分。剛好整分則維持原值。",
+      "例如賣出 USD 10,000，原值為 USD 0.206，試算扣 USD 0.21。SEC 的 Section 31 公告以 charge date 為準，實際適用日期及金額依國泰對帳單。"
+    ],
+    taf: [
+      "FINRA 交易活動費（TAF）",
+      ["S1", "S5"],
+      "國泰美股費表沒有單列向客戶收取的 TAF。本工具預設不另扣，只有在國泰對帳單確認有獨立收取時才填寫。",
+      "監管公告為 " + taf.effectiveFrom + " 至 " + taf.effectiveTo + " 暫停向會員收取。公告期間以外的費用請向國泰確認。"
+    ],
+    ptp: [
+      "PTP 預扣稅",
+      ["S7"],
+      "PTP 是公開交易合夥事業。請確認商品是否適用美國稅法 `1446(f) 及有無扣繳例外。代號不會自動決定稅務分類。",
+      "確認適用且無例外時，以實現金額 × " + pct(ptp.rate) + " 預扣。現金賣出先用成交總額估算，可依國泰資料填入扣繳基礎或實扣金額。預扣不代表最終稅額，不自動抵台灣稅款。"
+    ],
+    adr: [
+      "ADR 保管或註銷費",
+      ["S1"],
+      "美國存託憑證可能因基準日仍持有或特定公司活動收費。國泰費表列示每股約 USD 0.02 至 0.05，依發行公司與事件而異。",
+      "賣出時不會一律加計。請填國泰確認的總金額，選「另行收取」時不會從本次淨額扣除。"
+    ],
+    extra: [
+      "國泰對帳單其他款項",
+      ["S1", "APP"],
+      "僅填國泰已確認且尚未列出的費用或預扣款。請按原幣別輸入，另行收取的項目不納入這次交割。請勿重複登錄手續費、SEC 或預扣。",
+      "下方為官方費表和交易說明。自填項目的名稱與金額來自你的對帳單，公開網頁無法驗證個別實收。"
+    ],
+    buyFee: [
+      "買進費用",
+      ["S1", "S3b"],
+      "請依國泰買進對帳單填寫這次出售股數分攤到的買進費用。已計入成本的費用請勿重複扣除。此欄會影響稅前交易損益及年度門檻試算。"
+    ],
+    deductions: [
+      "本次扣款合計",
+      ["S1", "S7"],
+      "各筆交割交易費用加上預扣款，再依幣別加總。美元賣出總額減去美元扣款即為美元淨額。台幣扣款另列，換算後才從台幣金額扣除。",
+      "另行收取的項目與年度稅額不在本次扣款內。待確認的費用不會當作確定免收。"
+    ],
+    fees: [
+      "交易費用合計",
+      ["S1"],
+      "逐筆加總國泰手續費、SEC 交易徵費及國泰已確認在本次交割扣除的其他費用。預扣款與另行收取的費用分開列示。"
+    ],
+    taxes: [
+      "預扣款合計",
+      ["S7", "S1"],
+      "加總適用的 PTP 預扣稅及其他國泰對帳單實扣稅款。預扣只影響本次交割現金，不會再從交易損益扣除。"
+    ],
+    fx: [
+      "國泰交割匯率",
+      ["APP"],
+      "本次試算共用一組匯率。請依國泰交割資料填寫每美元可換多少新台幣。美元交割時，台幣換算僅供參考。參考匯率只用來比較匯差，不會多扣一次。"
+    ],
+    wages: [
+      "薪資與一般所得稅額",
+      ["T6", "T1", "T2", "T4", "T5"],
+      "請填全年應稅薪資總額，含應稅獎金。每人按實際薪資扣除，最高 227,000 元。單身標準扣除額 136,000 元，夫妻合併申報 272,000 元。",
+      "僅有薪資時，夫妻比較全部合併計稅、本人或配偶薪資分開計稅，採一般所得稅較低者。分開計稅的一方只扣自己的薪資特別扣除額和免稅額。",
+      "有其他收入、列舉扣除或投資抵減時，請改用申報數字，填入未含海外所得的基本所得額及一般所得稅額。"
+    ],
+    family: [
+      "扶養與基本生活費",
+      ["T1", "T3", "T5"],
+      "每人一般免稅額 101,000 元。未成年子女、年滿 70 歲的受扶養直系尊親屬可提高至 151,500 元。6 歲以下子女另計幼兒學前特別扣除，首名 150,000 元，其後每人 225,000 元。",
+      "基本生活費差額為全戶基本生活費超過免稅額、標準扣除額及適用幼兒扣除額合計的部分。此處假設本人及配偶未滿 70 歲，受扶養人無所得。"
+    ],
+    linked: [
+      "年度美股損益與剩餘空間",
+      ["S10", "S8", "T7"],
+      "只統計手動輸入的交易。勾選已交割並填實際交割日，才依交割年度列為實績。未勾選只顯示模擬結果，未填交割日的模擬暫按成交年度。已勾選的成交日不隨清單共用日期更改。請核對跨年交易。",
+      "已實現損益 ＝ 清單外損益 ＋ 各筆成交額 − 買進成本 − 買進費用 − 賣出交易費。已內含費用的成本請勿重複扣除。預扣稅與日後另收款不扣。歷史費率不明請到進階費用填實收金額。",
+      "假設同年度海外財產交易損失可核實抵減同類所得，不抵減股利、利息或跨年所得。台幣費用和美元損益以門檻區的同一匯率估算。實際申報請核對憑證與適用匯率。",
+      "還可獲利為目前損益到尚未產生最低稅負差額的最大增額，向下取至美分。若達海外所得計入門檻即有差額，會保留一美分以內的間距。未計海外稅額扣抵及申報取整。"
+    ],
+    limit: [
+      "美股獲利與最低稅負",
+      ["S8", "S9b", "S10", "T5"],
+      "同一申報戶全年海外所得達新台幣 100 萬元時，全額計入基本所得額。超過 750 萬元的部分乘以 20%，再與一般所得稅額比較。差額大於零時才可能加繳。",
+      "試算以全年稅務認列的美股交易淨利為準，排除本金與未實現損益。海外股利請按扣稅前金額另計，海外股票虧損不可直接抵減股利。股票所得年度請核對交割日。",
+      "只用一個假設匯率換算美元門檻。實際申報請按適用的認列日及匯率逐筆核算。未計海外稅額扣抵，若有合格扣抵，實際補稅可能較低。"
+    ],
+    annual: [
+      "年度最低稅負情境",
+      ["S8", "S9b", "S10", "S12", "T5"],
+      "2026、2027 年度，全戶海外所得達 " + money(annual.threshold, "TWD") + " 時全數納入。基本所得額超過 " + money(annual.deduction, "TWD") + " 的部分乘以 " + pct(annual.rate) + " 為基本稅額。",
+      "先減一般所得稅額，再減符合規定及上限的可扣抵稅額，差額最低為零。這是全戶年度試算，國泰不會從本筆交割扣掉這個數字。"
+    ]
+  };
+  var esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  function help(key, index = "", id = "") {
+    if (!key) return "";
+    const topic = key.startsWith("extra") ? "extra" : key;
+    const title = topics[topic][0];
+    return `<button type="button" class="help" aria-label="${index === "" ? "" : "第 " + (index + 1) + " 筆"}${title}說明與來源" aria-haspopup="dialog" data-action="help" data-arg="${topic}" data-index="${index}" data-line="${id}"><span aria-hidden="true">?</span></button>`;
+  }
+  function openHelp(button2, state2, p) {
+    const { arg, index, line: line3 } = button2.dataset;
+    const [title, refs, ...paragraphs] = topics[arg];
+    const r = p?.results[index];
+    const item = r?.lines.find((l) => l.id === line3);
+    const o = state2.orders[index];
+    const context = item ? `<div class="example"><b>第 ${Number(index) + 1} 筆　${esc(o.symbol)}　${esc(item.name)}</b>
+        <p>${esc(item.formula)}</p><strong>${item.amount == null && item.id === "taf" ? "未另計列" : money(item.amount, item.currency)}</strong> · ${item.status}</div>` : r && arg === "deductions" ? `<div class="example"><b>第 ${Number(index) + 1} 筆　${esc(o.symbol)}</b><p>交易費用 ${money(r.feesUSD)} ＋ 預扣款 ${money(r.withheldUSD)}</p><strong>已知扣款 ${money(r.deductions)}${r.deductionsTWD.zero ? "" : " ＋ " + money(r.deductionsTWD, "TWD")}</strong></div>` : "";
+    const dlg = document.getElementById("feeHelp");
+    document.getElementById("helpTitle").textContent = title;
+    document.getElementById("helpBody").innerHTML = context + paragraphs.map((s) => "<p>" + esc(s) + "</p>").join("") + "<h3>官方資料來源</h3>" + refs.map((key) => {
+      const s = sources[key];
+      return `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.title)} ${icon("external")}<small>${esc(s.url)}</small></a>`;
+    }).join("");
+    dlg.showModal();
+    dlg.scrollTop = 0;
+  }
+
+  // src/planner.js
+  var $ = (id) => document.getElementById(id);
+  function control(name, title, initial = "", unit = "TWD", example = "", hint = "") {
+    const money2 = unit !== "人";
+    return `<div class="field">
+    <div class="label"><label for="plan-${name}">${title}</label>${help(hint)}</div>
+    <div class="control"><input id="plan-${name}" name="${name}" inputmode="${["rate", "earned"].includes(name) ? "decimal" : "numeric"}"
+     type="text" autocomplete="off" spellcheck="false" value="${initial}" maxlength="22" placeholder="${example}" aria-label="${title}（${money2 ? unit : "人"}）"><span>${unit}</span></div>
+  </div>`;
+  }
+  var twd = (x) => "TWD " + format(x, 0);
+  var usd = (x) => "USD " + format(x);
+  var line = (title, value, topic = "") => `<div class="line"><span>${title}${help(topic)}</span><strong>${value}</strong></div>`;
+  var taxAmount = (t) => t.zero ? "TWD 0" : t.sub(1).negative ? "不足 TWD 1" : "約 " + twd(t.round("halfUp", 0));
+  function progressView(input, book, progress, plan, compact) {
+    const { actual: a, planned: b, outside } = book;
+    const now = progress?.actual, next = progress?.preview;
+    const known = progress && a.missing.length ? "已知合計 " + usd(progress.known) + "，尚未計入缺資料的交易。" : "";
+    const warning2 = a.missing[0];
+    const extra = progress && input.earned.trim() ? " · 清單外 " + usd(progress.prior) : "";
+    const status = warning2 ? "第 " + (warning2.i + 1) + " 筆" + warning2.reason + "。" + known : !progress ? "請檢查匯率與清單外損益。" : !plan ? "請在課稅門檻填妥年薪或申報數字。" : !now.tax.zero ? "已產生最低稅負差額，預估加繳 " + taxAmount(now.tax) + "。" : now.room.zero ? "再增加 USD 0.01 即可能產生差額。" : "";
+    const hasData = a.count || input.earned.trim();
+    const room = now?.room;
+    const value = now && hasData ? usd(now.usd) : "—";
+    const preview = next ? `<div class="forecast">
+    ${line("試算中 · " + b.count + " 筆損益", usd(progress.planned))}
+    ${line("若全部交割，年度損益", usd(next.usd))}
+    ${next.room ? line("屆時還可獲利", usd(next.room)) : ""}
+    ${next.tax && !next.tax.zero ? line("屆時預估加繳", taxAmount(next.tax)) : ""}
+    ${b.assumed ? "<p>未填交割日的試算暫按成交年度歸入。</p>" : ""}
+  </div>` : "";
+    const pending = b.missing[0];
+    return `<div class="year-metrics">
+    <div><span>已實現損益${help("linked")}</span><strong class="real-gain ${now?.usd.negative ? "loss" : now && !now.usd.zero ? "win" : ""}">${value}</strong></div>
+    <div><span>還可獲利${help("linked")}</span><strong class="safe-room">${room ? usd(room) : "—"}</strong></div>
+    </div>
+    <p class="year-note">${a.count ? "已交割 " + a.count + " 筆" : "已交割 0 筆"}${extra}${outside ? " · 已排除其他年度 " + outside + " 筆" : ""}</p>
+    ${now?.usd.negative ? '<p class="year-note">假設損失可核實抵減同年度海外財產交易所得。</p>' : ""}
+    ${!hasData && !warning2 ? '<p class="year-note">尚無已交割紀錄，暫按零估算。請勾選交易或填清單外損益。</p>' : ""}
+    ${status ? `<p class="year-note ${warning2 || now?.tax && !now.tax.zero ? "attention" : ""}">${esc(status)}</p>` : ""}
+    ${pending ? `<p class="year-note">模擬待補 ${b.missing.length} 筆。第 ${pending.i + 1} 筆${esc(pending.reason)}。</p>` : ""}
+    ${preview}
+    ${plan && !compact && now?.tax?.zero ? line("預估年度追加稅額", taxAmount(now.tax), "limit") : ""}
+    ${room ? '<p class="year-note">依已輸入資料估算，未計海外稅額扣抵及申報取整。</p>' : ""}`;
+  }
+  function resultView(p) {
+    const { detail: d, gate, base, regular, other, fx, boundary, already, inclusive, firstUSD } = p;
+    const limit = already ? "已達門檻" : inclusive ? "達到以下金額" : "超過以下金額";
+    const shown = already ? null : inclusive ? firstUSD : firstUSD.sub("0.01");
+    const amount = already ? "已有差額" : usd(shown);
+    const summary2 = already ? "即使美股淨利為零，其他所得已使基本稅額超過一般所得稅額。" : (inclusive ? "達到 " : "超過 ") + twd(boundary) + "，基本稅額才會高於一般所得稅額。";
+    return `<div class="plan-result">
+    <div class="plan-title">全年美股已實現淨利 · ${limit}${help("limit")}</div>
+    <strong id="plan-answer">${amount}</strong>
+    <p>${summary2}</p><p class="hint">依 1 USD ＝ ${esc(fx)} TWD 換算，未計海外稅額扣抵與申報取整。</p>
+  </div>
+  <div class="plan-lines">
+    ${line("全戶其他海外所得", twd(other))}
+    ${line("海外所得計入所需美股淨利", gate === 0n ? "已達 100 萬元" : twd(gate), "limit")}
+    ${line(d ? "綜合所得淨額" : "基本所得額（不含海外）", twd(base), "wages")}
+    ${line("一般所得稅額", twd(regular), "wages")}
+  </div>`;
+  }
+  function mathView(p) {
+    const d = p.detail;
+    return `${d ? `<div class="plan-lines">
+    ${line("薪資所得特別扣除額", twd(d.salaryDed))}
+    ${line("全戶免稅額", twd(d.exempt))}
+    ${line("標準扣除額", twd(d.standard))}
+    ${line("幼兒學前特別扣除額", twd(d.childDed))}
+    ${line("基本生活費差額", twd(d.gap))}
+    ${line("一般所得稅計算方式", d.method)}
+    </div>` : ""}
+    <p>全戶全年海外所得達 TWD 1,000,000 時，全額計入。美股已實現淨利和其他海外所得只加一次。</p>
+    <p>基本稅額 ＝（基本所得額 − TWD 7,500,000）的正數部分 × 20%。基本稅額超過一般所得稅額時，才有扣抵前差額。</p>
+    ${p.already ? "<p>其他所得已產生差額，無須再增加美股獲利。</p>" : `<p>全年美股淨利須超過 TWD 7,500,000 ＋ ${twd(p.regular)} ÷ 20% − ${twd(p.base)} − ${twd(p.other)}，且全戶海外所得須達 100 萬元。</p>`}`;
+  }
+  function setupPlanner() {
+    const root = $("threshold");
+    root.innerHTML = `<summary><span class="tile">${icon("calc")}</span><h2>美股獲利課稅門檻</h2><span class="topic">台灣最低稅負 · 反推美元獲利</span>${icon("down")}</summary>
+  <div class="inner">
+    <div class="plan-intro"><p>自動加總賣出清單中已交割的損益，估算還可獲利多少。只計入你填寫的資料。</p>
+    <button class="quiet" type="button" id="plan-clear">${icon("reset")}重設門檻</button></div>
+    <div class="plan-body">
+      <form id="planner" autocomplete="off">
+        <div class="plan-grid">
+          <div class="field"><label class="label" for="plan-year">所得年度</label><div class="control select">
+          <select name="year" id="plan-year"><option value="2026">2026（民國 115）</option><option value="2027">2027（民國 116）</option></select>${icon("down")}</div></div>
+          ${control("rate", "試算匯率 · 1 USD", "32")}
+        </div>
+        <p class="hint">32 是示例匯率，可自行修改。請以股票交割日確認年度。</p>
+        <div id="plan-wages">
+          <div class="plan-grid">
+            ${control("salary", "台灣年薪（含獎金）", "", "TWD", "稅前全年應稅薪資", "wages")}
+            <div class="field"><div class="label" id="plan-family">婚姻狀況</div><div class="segments" role="radiogroup" aria-labelledby="plan-family">
+              <label><input type="radio" name="marital" value="single" checked><span>單身</span></label>
+              <label><input type="radio" name="marital" value="married"><span>已婚</span></label>
+            </div></div>
+            ${control("deps", "扶養人數（不含配偶）", "0", "人", "", "family")}
+            ${control("spouse", "配偶年薪（含獎金）", "0", "TWD", "", "wages")}
+          </div>
+          <p class="hint" id="plan-assume"></p>
+          <div id="plan-future" hidden>
+            <p class="warning">2027 年基本生活費暫以 2026 年每人 22 萬元估算，可依新公告修改。</p>
+            ${control("living", "每人基本生活費假設", "220000", "TWD", "", "family")}
+          </div>
+          <div id="plan-relatives" hidden>
+            <div class="plan-grid">
+              ${control("enhanced", "其中適用加成免稅額", "0", "人", "", "family")}
+              ${control("children", "其中 6 歲以下子女", "0", "人", "", "family")}
+            </div>
+            <p class="hint">加成人數包含未成年子女及滿 70 歲的受扶養直系尊親屬。6 歲以下子女須同時計入上述兩欄。</p>
+          </div>
+        </div>
+        <div id="plan-exact" hidden>
+          <div class="plan-grid">
+            ${control("base", "其他基本所得額 B0", "", "TWD", "不含海外所得", "annual")}
+            ${control("regular", "一般所得稅額 R", "", "TWD", "依申報書填寫", "annual")}
+          </div>
+          <p class="hint">B0 含綜合所得淨額與其餘應計入項目。一般所得稅額請勿填入預扣稅款或補繳餘額。</p>
+        </div>
+        <div class="plan-grid">
+          <div class="field"><div class="label" id="prior-label">清單外損益類型</div>
+          <div class="segments" role="radiogroup" aria-labelledby="prior-label">
+            <label><input type="radio" name="priorType" value="gain" checked><span>獲利</span></label>
+            <label><input type="radio" name="priorType" value="loss"><span>虧損</span></label>
+          </div></div>
+          ${control("earned", "清單外已實現損益", "", "USD", "選填，輸入正數", "linked")}
+        </div>
+        <p class="hint">僅補登同年度未列入賣出清單的美股損益。已勾選的交易請勿重複填寫。</p>
+        ${control("other", "全戶其他海外所得", "0", "TWD", "海外股利、利息等", "limit")}
+        <p class="hint">包括稅前海外股利、利息等，請排除上面已計入的美股損益。</p>
+        <label class="check"><input type="checkbox" name="manual" id="plan-manual">改用申報數字取代年薪估算</label>
+      </form>
+      <div class="plan-output">
+        <section class="plan-progress"><h3 id="plan-caption"></h3><div id="plan-linked" aria-live="polite"></div></section>
+        <div id="plan-live" aria-live="polite" aria-atomic="true"></div>
+        <details id="plan-math" hidden><summary>計算明細與公式${icon("down")}</summary><div id="plan-work"></div></details>
+      </div>
+    </div>
+    <p class="plan-foot">適用台灣稅務居民。薪資模式採標準扣除額，假設本人與配偶未滿 70 歲、扶養親屬無收入，無其他國內所得及未列出的加減項。年薪與本區輸入只在當前頁面使用，不會記住或匯出。</p>
+  </div>`;
+    const form = $("planner");
+    let orders = [], portfolio = null;
+    const current2 = taipeiDay().slice(0, 4);
+    if (["2026", "2027"].includes(current2)) $("plan-year").querySelector('[value="' + current2 + '"]').defaultSelected = true;
+    const history = /* @__PURE__ */ new Map();
+    let lastYear = $("plan-year").value;
+    function refresh() {
+      const year = $("plan-year").value;
+      if (year !== lastYear) {
+        history.set(lastYear, [$("plan-earned").value, form.elements.priorType.value, $("plan-other").value]);
+        const [entered, side, other] = history.get(year) ?? ["", "gain", "0"];
+        $("plan-earned").value = entered;
+        form.elements.priorType.value = side;
+        $("plan-other").value = other;
+        lastYear = year;
+      }
+      const input = Object.fromEntries(new FormData(form));
+      input.manual = form.elements.manual.checked;
+      const married = input.marital === "married";
+      $("plan-wages").hidden = input.manual;
+      $("plan-exact").hidden = !input.manual;
+      $("plan-spouse").closest(".field").hidden = !married;
+      $("plan-future").hidden = input.year !== "2027";
+      $("plan-assume").textContent = married ? "夫妻合併申報。配偶年薪預設為 0，雙薪請填兩人的實際年薪。" : "請填符合申報資格的扶養親屬人數，預設每人採一般免稅額。";
+      const none = /^0+$/.test(input.deps.trim());
+      $("plan-relatives").hidden = none;
+      if (none) {
+        input.enhanced = input.children = "0";
+        form.elements.enhanced.value = form.elements.children.value = "0";
+      }
+      form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+      const book = collectYear(orders, year, taipeiDay(), portfolio);
+      orders.forEach((o, i) => {
+        const row = book.rows[i], el = $("pnl-" + i);
+        el.hidden = !row;
+        el.textContent = !row ? "" : row.reason || (o.realized ? "已實現" : "試算") + "損益　" + usd(row.usd) + (row.twd.zero ? "" : " ／ " + twd(row.twd));
+        el.classList.toggle("attention", !!row?.reason && !!o.realized);
+        el.classList.toggle("win", !!row?.usd && !row.usd.zero && !row.usd.negative && !!o.realized);
+      });
+      let result2 = null, progress = null;
+      try {
+        result2 = threshold({ ...input, earned: "" });
+        $("plan-live").innerHTML = resultView(result2);
+        $("plan-work").innerHTML = mathView(result2);
+        $("plan-math").hidden = false;
+      } catch (e) {
+        if (!(e instanceof InputError)) throw e;
+        $("plan-math").hidden = true;
+        $("plan-work").replaceChildren();
+        const initial = !input.manual && e.field === "salary" && !input.salary;
+        if (!initial) form.elements[e.field]?.setAttribute("aria-invalid", "true");
+        $("plan-live").innerHTML = initial ? `<div class="plan-result"><div class="plan-title">全年美股獲利門檻${help("limit")}</div><strong>— USD</strong><p>輸入年薪即可試算。沒有薪資所得請填 0。</p></div>
+        <div class="plan-lines">${line("全戶海外所得計入門檻", "TWD 1,000,000", "limit")}${line("基本所得額扣除額", "TWD 7,500,000", "annual")}</div>
+        <p class="hint">海外所得達 100 萬元會全額計入，仍須比較基本稅額與一般所得稅額，才知道是否要補稅。</p>` : `<p class="warning">${esc(e.message)}</p>`;
+      }
+      try {
+        progress = yearProgress(input, book, result2);
+      } catch (e) {
+        if (!(e instanceof InputError)) throw e;
+        form.elements[e.field]?.setAttribute("aria-invalid", "true");
+        if (result2) $("plan-live").insertAdjacentHTML("afterbegin", '<p class="warning">' + esc(e.message) + "</p>");
+      }
+      $("year-title").textContent = year + " 年美股損益";
+      $("plan-caption").textContent = year + " 年美股損益（USD）";
+      $("year-summary").innerHTML = progressView(input, book, progress, result2, true);
+      $("plan-linked").innerHTML = progressView(input, book, progress, result2, false);
+    }
+    form.addEventListener("input", refresh);
+    form.addEventListener("submit", (e) => e.preventDefault());
+    const reset2 = () => {
+      form.reset();
+      history.clear();
+      lastYear = $("plan-year").value;
+      $("plan-math").open = false;
+      refresh();
+    };
+    $("plan-clear").addEventListener("click", reset2);
+    refresh();
+    return { reset: reset2, sync(list, p) {
+      orders = list;
+      portfolio = p;
+      refresh();
+    } };
+  }
+
+  // src/form.js
+  var topics2 = { commissionMode: "broker", commissionValue: "broker", round: "broker", sec: "sec", taf: "taf", ptp: "ptp", base: "ptp", withheld: "ptp", adr: "adr", adrAmount: "adr", adrTiming: "adr", amount: "extra", buyFee: "buyFee", fx: "fx", reference: "fx", regular: "annual", credit: "annual", overseas: "annual", other: "annual" };
+  var fieldHelp = (key) => Object.hasOwn(topics2, key) ? help(topics2[key]) : "";
+  var get = (obj, path) => path.split(".").reduce((o, k) => o[k], obj);
+  var optional = '<span class="optional">選填</span>';
+  var field = (label, body, attr = "") => `<div class="field" ${attr}><div class="label">${label}</div>${body}</div>`;
+  var button = (act, title, img, arg = "", cls = "link") => `<button type="button" class="${cls}" data-action="${act}" data-arg="${arg}">${img ? icon(img) : ""}${title}</button>`;
+  function fields(values, prefix = "") {
+    function input(key, title, { unit = "", placeholder = "", opt = false, type = "decimal", action = "", disabled = false, quick = false } = {}) {
+      const path = prefix + key, id = (quick ? "quick-" : "f-") + path;
+      const date = type === "date" ? `<span aria-hidden="true" class="date-text ${values[key] ? "" : "blank"}"><span>${esc(values[key]?.replaceAll("-", "/") || "年／月／日")}</span>${icon("calendar")}</span>` : "";
+      const numeric = type === "decimal" || type === "numeric";
+      const step = key === "qty" ? "1" : key === "price" ? "0.01" : null;
+      const adjust2 = (inc) => step ? `<button type="button" class="adjust" data-action="adjust" data-arg="${path}" data-step="${step}" data-inc="${inc}" aria-label="${title}${inc ? "增加" : "減少"} ${step} ${unit}">${inc ? "＋" : "−"}</button>` : "";
+      return field(
+        `<label for="${id}">${title}${opt ? optional : ""}</label>${action}${fieldHelp(key)}`,
+        `<div class="control ${type}${step ? " stepper" : ""}">${adjust2(false)}<input type="${numeric ? "text" : type}" ${numeric ? 'inputmode="' + type + '"' : ""}
+       id="${id}" data-${quick ? "quick" : "field"}="${path}" autocomplete="off" autocapitalize="off" spellcheck="false"
+       ${type === "decimal" ? "" : 'maxlength="' + (type === "numeric" ? 4 : 60) + '"'} value="${esc(values[key])}" placeholder="${esc(placeholder)}"
+       ${disabled ? "disabled" : ""} ${unit ? 'aria-label="' + title + "（" + esc(unit) + '）"' : ""}>${date}${unit ? "<span>" + esc(unit) + "</span>" : ""}${adjust2(true)}</div>`
+      );
+    }
+    function select(key, title, options) {
+      const id = "f-" + prefix + key;
+      return field(
+        `<label for="${id}">${title}</label>${fieldHelp(key)}`,
+        `<div class="control select"><select data-field="${prefix + key}" id="${id}">${Object.entries(options).map(
+          ([v, l]) => `<option value="${esc(v)}" ${values[key] === v ? "selected" : ""}>${esc(l)}</option>`
+        ).join("")}</select>${icon("down")}</div>`
+      );
+    }
+    function segment(key, title, options) {
+      const path = prefix + key;
+      return field(
+        title,
+        `<div class="segments" role="radiogroup" aria-label="${title}">${Object.entries(options).map(
+          ([v, l]) => `<label><input type="radio" name="${path}" data-field="${path}" value="${v}" ${values[key] === v ? "checked" : ""}><span>${l}</span></label>`
+        ).join("")}</div>`
+      );
+    }
+    function check(key, title) {
+      return `<div class="check-wrap"><label class="check"><input type="checkbox" data-field="${prefix + key}" ${values[key] ? "checked" : ""}>${title}</label>${fieldHelp(key)}</div>`;
+    }
+    return { input, select, segment, check };
+  }
+  function sharedForm(state2) {
+    const { input, segment } = fields(state2);
+    return `<div class="pair">${input("tradeDay", "美國市場成交日", { type: "date" })}${segment("currency", "交割幣別", currencyNames)}</div>`;
+  }
+  function orderName(o, i) {
+    return "第 " + (i + 1) + " 筆 · " + (o.symbol.trim() || products[o.kind]);
+  }
+  function ordersForm(state2) {
+    return state2.orders.map((o, i) => {
+      const { input, select, check } = fields(o, "orders." + i + ".");
+      const total = o.mode === "total";
+      return `<div class="order" id="order-${i}">
+      <div class="order-bar">
+        <b>${String(i + 1).padStart(2, "0")}</b>
+        <button type="button" class="quiet date-button" data-action="dates" data-arg="${i}" aria-controls="dates-${i}" aria-expanded="${!!o.customDate || !!o.settled || !!o.realized}">${icon("calendar")}<span id="day-${i}">${esc(o.date.replaceAll("-", "/")) || "設定日期"}</span>${icon("down")}</button>
+        ${button("mode", total ? "改填單價" : "改填總額", "switch", i, "link end")}
+        ${state2.orders.length > 1 ? `<button class="quiet delete" data-action="remove" data-arg="${i}" aria-label="移除第 ${i + 1} 筆">${icon("trash")}</button>` : ""}
+      </div>
+      <div class="dates" id="dates-${i}" ${o.customDate || o.settled || o.realized ? "" : "hidden"}>
+        <div class="pair">${input("date", "本筆成交日", { type: "date" })}${input("settled", "交割日", { type: "date", opt: true })}</div>
+        ${button("sameDate", "沿用清單成交日", "", i)}
+      </div>
+      <div class="pair">${input("symbol", "代號／名稱", { type: "text", opt: true, placeholder: "例如 AAPL" })}${select("kind", "商品種類", products)}</div>
+      ${total ? input("total", "成交總額", { unit: "USD", placeholder: "輸入成交金額" }) : `<div class="pair quantities">${input("qty", "賣出股數", { unit: "股", placeholder: "0" })}${input("price", "每股賣價", { unit: "USD", placeholder: "0.00" })}</div>`}
+      <div class="gross-preview"><span>預估成交額 <small>（未扣費用）</small></span><strong id="gross-${i}">—</strong></div>
+      <div class="gain-bar">
+        ${check("realized", "已交割")}
+        <button type="button" class="link" data-action="costEntry" data-arg="${i}" aria-expanded="false" aria-controls="basis-${i}">填寫成本${icon("down")}</button>
+      </div>
+      <div class="basis" id="basis-${i}" hidden>
+        <div class="pair">${["cost", "buyFee"].map((k) => input(k, k === "cost" ? "買進成本" : "買進費用", { ...usd2, quick: true })).join("")}</div>
+        <p class="hint">只填本次賣出部分。成本已含買進費或無費用，買進費用填 0。</p>
+      </div>
+      <p id="pnl-${i}" class="order-pnl" hidden></p>
+    </div>`;
+    }).join("");
+  }
+  var description = (name) => `<p class="hint">${name}</p>`;
+  var grid = (...content) => '<div class="grid">' + content.join("") + "</div>";
+  var partTitle = (state2, i) => state2.orders.length > 1 ? `<h3 class="order-label" data-caption="${i}">${esc(orderName(state2.orders[i], i))}</h3>` : "";
+  var usd2 = { unit: "USD" };
+  var twd2 = { unit: "TWD" };
+  var optUsd = { ...usd2, opt: true };
+  function advanced(state2, selected2) {
+    const picker = state2.orders.length < 2 ? "" : field(
+      '<label for="selected">選擇要調整的股票</label>',
+      `<div class="control select"><select id="selected">${state2.orders.map((o, i) => `<option value="${i}" data-caption="${i}" ${selected2 === i ? "selected" : ""}>${esc(orderName(o, i))}</option>`).join("")}</select>${icon("down")}</div>`
+    );
+    const orders = state2.orders.slice(selected2, selected2 + 1).map((o) => {
+      const i = selected2;
+      const prefix = "orders." + i + ".";
+      const { input, select, check } = fields(o, prefix);
+      const mode = o.commissionMode;
+      const choices = {
+        default: "國泰 App 公告費率",
+        actual: "國泰對帳單實收"
+      };
+      const extras = o.extras.map((extra, j) => {
+        const f = fields(extra, prefix + "extras." + j + ".");
+        return `<div class="extra"><div class="heading"><h4>國泰其他款項 ${j + 1}${help("extra")}</h4>${button("dropExtra", "移除", "trash", i + "." + j, "quiet end")}</div>` + grid(
+          f.input("name", "名稱", { type: "text", placeholder: "請填寫名稱" }),
+          f.select("group", "款項分類", {
+            fee: "本次交割扣除・費用",
+            tax: "本次交割扣除・預扣款",
+            later: "另行收取"
+          }),
+          f.select("currency", "幣別", currencyNames),
+          f.input("amount", "已確認金額", { unit: extra.currency, placeholder: "待確認" })
+        ) + "</div>";
+      }).join("");
+      return `<div class="advanced-order">
+      <h4>國泰 App 手續費與規費</h4>
+      ${grid(
+        select("commissionMode", "手續費依據", choices),
+        mode === "default" ? "" : input("commissionValue", choices[mode], {
+          unit: "USD",
+          placeholder: "待確認"
+        }),
+        mode === "default" && o.kind === "stock" ? select("round", "手續費取位", { "": "預設（四捨五入）", ...rounding }) : "",
+        input("sec", "SEC 實際徵費", { ...optUsd, placeholder: "依規則試算" }),
+        input("taf", "TAF 實收額", { ...optUsd, placeholder: "未另計列" })
+      )}
+      ${description("依國泰對帳單調整，實收為零請填 0。跨日或部分成交的計費方式請核對國泰對帳單。")}
+      <h4>PTP 預扣與 ADR 費用</h4>
+      ${select("ptp", "PTP 狀態", { assume: "假設非 PTP（未查證）", no: "已確認非 PTP", yes: "已確認適用 §1446(f) 且無例外", exempt: "已確認豁免", unknown: "未確認" })}
+      ${o.ptp === "yes" ? grid(
+        input("base", "預扣基礎", { ...optUsd, placeholder: "預設成交總額", disabled: !!o.withheld }),
+        input("withheld", "實際預扣覆寫", optUsd)
+      ) + description(
+        "按實現金額暫估 " + pct(current.fees.ptp.rate) + "，實際基礎與豁免請洽國泰證券。預扣不是最終稅負，也不會自動認列為費用或可扣抵額。"
+      ) : ""}
+      ${check("adr", "本商品為 ADR（美國存託憑證）")}
+      ${o.adr ? grid(
+        input("adrAmount", "保管或註銷費", { unit: "USD", placeholder: "待確認" }),
+        select("adrTiming", "費用收取時間", { later: "另行收取", fee: "本次交割扣除" })
+      ) + description("保管或註銷費依發行人與事件確認，未必於賣出時收取。") : ""}
+      ${extras}
+      ${button("addExtra", "新增國泰對帳單款項", "plus", i, "add")}
+      ${description("留白表示待確認。不同幣別分開列示，僅輸入國泰另列的款項。")}
+    </div>`;
+    }).join("");
+    return picker + orders + "<h4>稅務身分假設（所有訂單共用）</h4>" + fields(state2).select("scenario", "一般稅務情境", {
+      standard: "採用下列假設",
+      unknown: "不符合或不確定，僅估已知扣款"
+    }) + description(
+      "假設為台灣稅務居民，非美國公民及美國稅務居民，有效 W-8BEN，排除美國營業關聯所得、不動產權益、在美停留達 183 天等特殊情形。本工具不判定稅籍。一般情境下普通股價差通常不課美國聯邦所得稅，股利預扣不適用於本次賣出。"
+    );
+  }
+  function costForm(state2) {
+    return description("僅填出售部分的成本。買進成本不含另填的買進費，無費用請填 0。") + state2.orders.map((o, i) => {
+      const { input } = fields(o, "orders." + i + ".");
+      return partTitle(state2, i) + grid(input("cost", "買進成本", usd2), input("buyFee", "買進費用", usd2));
+    }).join("") + '<div class="out" id="profit"></div>' + description(
+      "稅前損益＝成交總額 − 本次交易費 − 買進成本 − 買進費用。未扣預扣稅及另收款，不直接作為台灣申報所得。"
+    );
+  }
+  function exchangeForm(state2) {
+    const { input } = fields(state2);
+    return description("1 USD = ? TWD　所有訂單共用此匯率，請依國泰交割資料填寫。") + grid(
+      input("fx", "實際適用匯率", { unit: "TWD", placeholder: "每美元兌" }),
+      input("reference", "參考匯率", { ...twd2, opt: true })
+    ) + '<div class="out" id="exchange"></div>' + description(
+      "匯差影響＝美元換匯金額 ×（參考匯率 − 適用匯率），僅供比較。台幣交割以國泰證券適用匯率為準，美元交割的換算僅供參考。"
+    );
+  }
+  function taxForm({ tax }) {
+    const { input, check } = fields(tax, "tax.");
+    const rule2 = current.taxes.at(-1);
+    return `<p class="notice">獨立的全戶全年最低稅負情境試算，結果不會從交割款扣除。複製或下載明細會包含已算出的年度結果。</p>
+    ${grid(
+      input("year", "所得年度（西元）", { type: "numeric", placeholder: "自行確認年度" }),
+      input("overseas", "全戶全年海外所得 O", twd2),
+      input("other", "其他基本所得額 B0（不含 O）", twd2),
+      input("regular", "一般所得稅額 R", twd2),
+      input("credit", "可扣抵海外已納稅額 C", twd2),
+      check("confirmed", "已確認 C 符合申報規定與扣抵上限")
+    )}
+    <div id="yearNotes"></div>
+    <div class="out" id="annual"></div>
+    ${description(`2026、2027（民國 115、116）年度，全戶 O 達 TWD ${format(rule2.threshold, 0)} 即全數納入。基本稅額按基本所得額超過 TWD ${format(rule2.deduction, 0)} 的部分 × ${pct(rule2.rate)} 計算。扣除額適用於基本所得額整體。`)}
+    <ul class="guidance">
+      <li>自行確認年度並填入整理好的新台幣金額。股票依交割日歸屬，其他商品依相關規定。請依財政部規定換算申報金額，與國泰交割匯率分開處理。</li>
+      <li>O 應已包含當年這些交易的相關所得，不會再加計。海外股利須含已扣繳稅額。經核實的財產交易損失僅能抵同年度海外財產交易所得，不能抵股利、利息或跨年。</li>
+      <li>B0 包含綜合所得淨額、分開計稅的股利及盈餘、其他應計入項目，請排除 O。</li>
+      <li>R ＝綜合所得稅應納稅額 ＋ 選擇股利及盈餘分開計稅應納稅額 − 投資抵減稅額。請勿填入薪資預扣或補繳餘額。</li>
+      <li>C 依同年度納稅證明與扣抵限額取較低者。請核實後勾選，不能直接將境外預扣全額填入。海外所得不計健保補充保費。</li>
+    </ul>`;
+  }
+  function versionLine() {
+    return "費率版本 " + current.version + "　最後查核 " + current.verifiedAt + "　一般股優惠至 " + current.fees.stock.effectiveTo;
+  }
+  function sourcesForm() {
+    const { stock: stock2, etf: etf2, sec: sec2, taf: taf2 } = current.fees;
+    return `<p class="notice">${versionLine()}</p>
+    <ul class="guidance">
+      <li>國泰證券 App 網路單一般股票按成交額 × ${pct(stock2.rate)}，免低消。ETF 每筆 USD ${format(etf2.fixedAmount)}。定期定額買進優惠不適用於賣出。ETN 或其他商品須核對費率。</li>
+      <li>SEC 交易徵費按成交額 × ${pct(sec2.rate)}，進位至美分。Section 31 自 ${sec2.effectiveFrom} 起按 charge date 適用，客戶端依國泰實際適用日。</li>
+      <li>FINRA 於 ${taf2.effectiveFrom} 至 ${taf2.effectiveTo} 暫停向會員計收 TAF。國泰未明列轉嫁規則，預設不另計列。</li>
+      <li>成交日與預計成交日均以美國市場交易日試算，查核日以前的歷史與 ${current.estimateThrough} 之後的費率未維護。查核後的日期僅按已知規則推估，請查最新公告。每張獨立訂單各算一次，跨日、部分成交、合併計費與手續費取位請核對對帳單。</li>
+      <li>不連線查價或依代號認定 PTP、ADR 與稅籍。非 PTP 為預設假設，實際條件請在進階費用調整。所有查核日期均隨版本保存，不會自動更新。</li>
+    </ul>
+    <div class="sources">${Object.entries(sources).map(
+      ([key, s]) => `<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer"><b>${key}</b>${s.title}${icon("external")}</a>`
+    ).join("")}</div>`;
+  }
+  function moreForms(state2, selected2) {
+    return [
+      ["advanced", "percent", "進階費用與預扣稅", "國泰對帳單、PTP 與 ADR", advanced],
+      ["costs", "chart", "稅前交易損益", "買進成本與費用", costForm],
+      ["fxpanel", "switch", "換匯試算", "國泰交割匯率與台幣參考值", exchangeForm],
+      ["taxpanel", "calc", "台灣年度最低稅負", "全戶全年海外所得", taxForm],
+      ["sources", "book", "費率與資料來源", "查核日期 " + current.verifiedAt, sourcesForm]
+    ].map(
+      ([id, img, title, detail, render2]) => `<details class="panel" id="${id}"><summary>
+      <span class="tile">${icon(img)}</span><h2>${title}</h2><span class="topic" id="${id}Hint">${detail}</span>${icon("down")}
+    </summary><div class="inner">${render2(state2, selected2)}</div></details>`
+    ).join("");
+  }
+
+  // src/batch.js
+  var types = /* @__PURE__ */ new Map([
+    ["股票", "stock"],
+    ["一般股", "stock"],
+    ["一般股票", "stock"],
+    ["個股", "stock"],
+    ["STOCK", "stock"],
+    ["ETF", "etf"],
+    ["ETN", "other"],
+    ["其他", "other"],
+    ["ETN／其他", "other"],
+    ["OTHER", "other"]
+  ]);
+  function parseBatch(text) {
+    const orders = [], errors = [];
+    let stocksByDefault = 0;
+    for (const [i, raw] of text.split(/\r\n?|\n/).entries()) {
+      if (!raw.trim()) continue;
+      const row = raw.replaceAll("，", ",");
+      const cells = (row.includes("	") ? row.split("	") : row.includes(",") ? row.split(",") : row.trim().split(/\s+/)).map((v) => v.trim());
+      const fail2 = (message) => errors.push("第 " + (i + 1) + " 行　" + message);
+      if (!orders.length && /^(代號|股票代號|symbol|ticker)$/i.test(cells[0]) && /^(qty|shares|quantity|股數|賣出股數)$/i.test(cells[1])) continue;
+      if (cells.length < 3 || cells.length > 4) {
+        fail2("請依序填入代號、股數、賣價和選填的種類");
+        continue;
+      }
+      const [symbol, qty, price, type = ""] = cells;
+      if (!symbol || symbol.length > 60 || /[<>]/.test(symbol)) {
+        fail2("請確認代號或名稱");
+        continue;
+      }
+      if (type && !types.has(type.toUpperCase())) {
+        fail2("種類請填股票、ETF 或其他，數字勿加千分位");
+        continue;
+      }
+      try {
+        decimal(qty);
+        decimal(price);
+      } catch {
+        fail2("股數和賣價都須為非負數字");
+        continue;
+      }
+      if (!type) stocksByDefault++;
+      orders.push({ symbol, qty, price, kind: type ? types.get(type.toUpperCase()) : "stock" });
+    }
+    return { orders, errors, stocksByDefault };
+  }
+
+  // src/results.js
+  var $2 = (id) => document.getElementById(id);
+  var show = (id, html) => {
+    $2(id).innerHTML = html;
+  };
+  var info = (text) => '<p class="notice">' + esc(text) + "</p>";
+  var warning = (text) => '<p class="warning">' + icon("alert") + "<span>" + esc(text) + "</span></p>";
+  var line2 = (name, amount, topic, idx, id) => '<div class="line"><span>' + esc(name) + help(topic, idx, id) + "</span><strong>" + esc(amount) + "</strong></div>";
+  var both = (usd3, twd3) => money(usd3) + (twd3.zero ? "" : " ＋ " + money(twd3, "TWD"));
+  var missing = "已知項目淨額，尚有待確認費用";
+  var netLabel = "預估交割淨入帳";
+  function markError(error, id) {
+    if (!(error instanceof InputError)) throw error;
+    const el = $2("f-" + error.field);
+    if (el) {
+      el.setAttribute("aria-invalid", "true");
+      el.setAttribute("aria-describedby", id);
+    }
+    return error.message;
+  }
+  function summary(state2, p, x) {
+    const twd3 = state2.currency === "TWD";
+    const converted = twd3 && x;
+    const value = converted ? x.settlement : p?.net;
+    const unit = converted ? "TWD" : "USD";
+    $2("netTitle").textContent = p?.unknown.length ? missing : twd3 && !x ? "換匯前美元淨額" : netLabel;
+    $2("count").textContent = state2.orders.length + " 筆委託";
+    const gross = p ? format(p.gross) : "—", fees = p ? format(p.deductions) : "—";
+    const more = p && !p.deductionsTWD.zero ? "<small>另扣 " + money(p.deductionsTWD, "TWD") + "</small>" : "";
+    show(
+      "summary",
+      `
+    <div class="net ${format(value).length > 14 ? "long" : ""}"><span id="netValue">${format(value)}</span><span class="unit">${unit}</span></div>
+    ${converted ? '<div class="conversion">換匯前 ' + money(p.net) + " · 依國泰交割匯率為準</div>" : ""}
+    <div class="metrics">
+      <div><h3>賣出總額</h3><strong id="grossValue">${gross}</strong> <span>USD</span></div>
+      <div><h3>${p?.unknown.length ? "已知扣款合計" : "本次扣款合計"}${help("deductions")}</h3><strong id="feesValue">${fees}</strong> <span>USD</span>${more}</div>
+    </div>`
+    );
+    const messages = [];
+    if (p) {
+      if (p.unknown.length)
+        messages.push(warning("尚有未確認稅費（" + p.unknown.join("、") + "），僅顯示已知項目。"));
+      messages.push(...p.notes.map(warning));
+      if (x?.settlement.negative && !p.net.negative)
+        messages.push(warning("換算後淨額為負，能否交割請洽國泰證券。"));
+      if (twd3 && !x) messages.push(info("請在換匯試算填入適用匯率，才能估算台幣入帳。"));
+      if (!p.deductionsTWD.zero && !converted) messages.push(info("另有台幣交割扣款，未從美元淨額扣除。"));
+      if (p.unknown.length)
+        messages.push(
+          '<button class="link" data-action="advanced">檢查進階費用與預扣稅 ' + icon("down") + "</button>"
+        );
+      if (twd3 && !x)
+        messages.push('<button class="link" data-action="fxpanel">填寫適用匯率 ' + icon("down") + "</button>");
+    }
+    show("messages", messages.join(""));
+  }
+  function itemAmount(item) {
+    return item.id === "taf" && item.amount == null ? "未另計列" : money(item.amount, item.currency);
+  }
+  function detailRow(item, hint, index, value = itemAmount(item)) {
+    const type = item.group === "tax" ? "tax" : item.group === "later" || item.id === "taf" ? "later" : item.id;
+    return `<div class="fee-row ${type}"><span class="fee-name"><span>${esc(item.name)}</span>${help(item.id, index, item.id)}</span><span class="basis">${esc(hint)}</span><strong>${esc(value)}</strong></div>`;
+  }
+  function breakdown(p, state2) {
+    if (!p) {
+      const o = state2.orders[0];
+      const plain = state2.orders.length === 1 && !o.qty && !o.price && !o.total && o.date >= current.verifiedAt && o.date <= current.estimateThrough && o.kind !== "other" && o.commissionMode === "default";
+      return (plain ? [["broker", "一般股手續費", pct(current.fees.stock.rate)], ["broker", "ETF 手續費", "每筆 USD " + current.fees.etf.fixedAmount], ["sec", "SEC 交易徵費", pct(current.fees.sec.rate)]].map(([id, name, rate]) => detailRow({ id, name }, rate, void 0, "—")).join("") : "") + '<p class="empty">填妥股數與賣價或成交總額後，即可查看扣款。</p>';
+    }
+    const multi = p.results.length > 1;
+    const byId = /* @__PURE__ */ new Map();
+    const other = [], later = [];
+    p.results.forEach((r, i) => {
+      for (const item of r.lines) {
+        if (item.group === "later") {
+          later.push([item, i]);
+          continue;
+        }
+        if (item.id.startsWith("extra")) {
+          other.push([item, i]);
+          continue;
+        }
+        if (!byId.has(item.id)) byId.set(item.id, []);
+        byId.get(item.id).push({ item, i });
+      }
+    });
+    let rows = "";
+    for (const [id, entries] of byId) {
+      const first = entries[0].item;
+      const known = entries.filter((e) => e.item.amount != null);
+      const unknown = entries.some((e) => e.item.status === "待確認");
+      const actual = entries.some((e) => e.item.status === "使用者覆寫");
+      let hint = multi ? "逐筆加總" : "實際金額";
+      const o = state2.orders[0];
+      if (id === "broker") hint = multi ? "逐筆計費" : o.kind === "stock" ? pct(current.fees.stock.rate) : "每筆固定";
+      if (id === "sec") hint = multi ? "逐筆進位" : pct(current.fees.sec.rate);
+      if (id === "taf") hint = "依國泰確認";
+      if (id === "ptp" && multi && state2.orders.every((o2) => o2.ptp === "assume")) hint = "假設非 PTP";
+      if (id === "ptp" && !multi) hint = { assume: "假設非 PTP", no: "非 PTP", exempt: "已確認豁免", yes: pct(current.fees.ptp.rate) }[o.ptp];
+      if (actual) hint = multi ? "含手動輸入" : "手動輸入";
+      if (unknown) hint = known.length ? "僅已知項目" : "尚未計入";
+      if (p.gross.zero) hint = "無成交";
+      const amount = id === "taf" && !actual && !p.gross.zero ? "未另計列" : known.length ? money(sum(known.map((e) => e.item.amount))) : itemAmount(first);
+      rows += detailRow(first, hint, entries.length === 1 ? entries[0].i : void 0, amount);
+    }
+    for (const [item, i] of other) rows += detailRow(item, (multi ? "第 " + (i + 1) + " 筆 · " : "") + (item.group === "tax" ? "預扣" : "費用"), i);
+    if (multi || other.length || !p.withheldUSD.zero || !p.withheldTWD.zero) {
+      rows += '<div class="fee-totals">' + line2("交易費用", both(p.feesUSD, p.feesTWD), "fees") + line2("預扣款", both(p.withheldUSD, p.withheldTWD), "taxes") + "</div>";
+    }
+    if (later.length) rows += "<h4>另行收取（未扣入淨額）</h4>" + later.map(([item, i]) => detailRow(item, multi ? "第 " + (i + 1) + " 筆" : "另收", i)).join("");
+    return rows;
+  }
+  function formula(r, i) {
+    return r.lines.map((item) => `<div class="formula">
+    ${line2(item.name + "（" + { fee: "交易費", tax: "預扣", later: "另收" }[item.group] + "）", itemAmount(item), item.id, i, item.id)}
+    <small><b>${item.status}</b>${esc(item.formula)}</small></div>`).join("") + line2("交易費用", both(r.feesUSD, r.feesTWD), "fees") + line2("預扣款", both(r.withheldUSD, r.withheldTWD), "taxes") + line2("已知美元淨額", money(r.net));
+  }
+  function ledger(p, state2) {
+    const keep = new Set([...document.querySelectorAll("#ledger [aria-expanded=true]")].map((btn) => btn.dataset.arg));
+    const body = p.results.map((r, i) => {
+      const o = state2.orders[i];
+      const cell = (title, amount, key = "") => `<div class="entry-cell"><small>${title}${help(key, i, key)}</small><strong>${esc(amount)}</strong></div>`;
+      const fee = (id) => itemAmount(r.lines.find((l) => l.id === id));
+      const expanded = keep.has(String(i));
+      return `<div class="entry" data-entry="${i}">
+      <div class="entry-name"><span>${String(i + 1).padStart(2, "0")}</span><div><b>${esc(o.symbol.trim()) || products[o.kind]}</b><small>${products[o.kind]} · ${esc(o.date.replaceAll("-", "/"))}</small></div>
+        <button class="link" data-action="editOrder" data-arg="${i}">編輯</button></div>
+      ${cell("賣出總額", money(r.gross))}
+      ${cell("國泰手續費", fee("broker"), "broker")}
+      ${cell("SEC 徵費", fee("sec"), "sec")}
+      ${cell(r.unknown.length ? "已知扣款" : "本次扣款", both(r.deductions, r.deductionsTWD), "deductions")}
+      ${cell(r.unknown.length ? "已知美元淨額" : "美元淨額", money(r.net))}
+      <button class="link toggle-item" data-action="item" data-arg="${i}" aria-expanded="${expanded}" aria-controls="item-${i}">明細${icon("down")}</button>
+      <div class="item-details" id="item-${i}" ${expanded ? "" : "hidden"}>${expanded ? formula(r, i) : ""}</div>
+    </div>`;
+    }).join("");
+    return `<div class="heading"><h2>${icon("chart")}逐筆試算</h2><span class="muted end">共 ${p.results.length} 筆</span></div>
+    <p class="hint">各筆淨額以美元列示。${p.deductionsTWD.zero ? "" : "台幣扣款另列。"}${p.unknown.length ? "尚有待確認費用，僅加總已知項目。" : ""}</p><div class="entries">${body}</div>`;
+  }
+  function toggleItem(btn, p) {
+    const i = btn.dataset.arg;
+    const el = $2("item-" + i);
+    if (el.hidden) el.innerHTML = formula(p.results[i], Number(i));
+    el.hidden = !el.hidden;
+    btn.setAttribute("aria-expanded", String(!el.hidden));
+  }
+  function formulas(p, state2) {
+    show("formulas", !p || $2("formulas").hidden ? "" : p.results.map((r, i) => `<h4>${esc(orderName(state2.orders[i], i))} · ${money(r.gross)}</h4>${formula(r, i)}`).join("") + '<p class="hint">本次扣款＝交易費用 ＋ 預扣款。美元淨額＝賣出總額 − 美元扣款。台幣扣款分開列示。</p>');
+  }
+  function details(p, state2) {
+    $2("expand").disabled = !p;
+    show("rows", breakdown(p, state2));
+    $2("ledger").hidden = !p || p.results.length < 2;
+    const scroll = $2("ledger").querySelector(".entries")?.scrollTop || 0;
+    show("ledger", $2("ledger").hidden ? "" : ledger(p, state2));
+    if (!$2("ledger").hidden) $2("ledger").querySelector(".entries").scrollTop = scroll;
+    formulas(p, state2);
+  }
+  function annual2(state2) {
+    const t = state2.tax;
+    show("yearNotes", yearNotes(state2.orders, t.year).map(info).join(""));
+    try {
+      const a = annualTax(t);
+      const parts = [
+        ["納入的海外所得", a.includedOverseas],
+        ["基本所得額", a.basicIncome],
+        ["基本稅額", a.basicTax],
+        ["未計海外稅額扣抵之差額", a.before],
+        ["全戶年度追加稅額（情境）", a.after]
+      ];
+      show(
+        "annual",
+        parts.filter(([, v]) => v != null).map(([k, v]) => line2(k, money(v, "TWD"), "annual")).join("") + (a.before == null ? info("尚缺一般所得稅額 R，基本稅額不等於補繳額。") : a.after == null ? info("請填寫並確認可扣抵額 C，才能估算年度追加稅額。") : "")
+      );
+      return a;
+    } catch (e) {
+      const hasInput = [t.year, t.regular, t.credit, t.overseas, t.other].some(filled);
+      show(
+        "annual",
+        hasInput ? warning(markError(e, "annual") + "，無法完整估算。") : info("請填寫所得年度、O 與 B0，才能估算基本稅額。")
+      );
+      return null;
+    }
+  }
+  function profitResult(p, state2) {
+    let result2;
+    try {
+      result2 = p ? profit(state2.orders, p) : null;
+      show(
+        "profit",
+        result2 ? line2("稅前交易損益", money(result2.usd) + (result2.twd.zero ? "" : " ／ " + money(result2.twd, "TWD"))) : info("無法計算，請填妥各筆成交資料、交易費、買進成本與買進費用。")
+      );
+    } catch (e) {
+      show("profit", warning(markError(e, "profit")));
+    }
+    return result2;
+  }
+  function fxResult(p, state2) {
+    try {
+      const x = p ? exchange(p, state2) : null;
+      if (!x) show("exchange", info("請先填妥交易資料與適用匯率。"));
+      else
+        show(
+          "exchange",
+          (p.unknown.length ? info("以下只換算已知項目。") : "") + line2(state2.currency === "USD" ? "台幣參考值" : "台幣換算值", money(x.converted, "TWD")) + (p.deductionsTWD.zero ? "" : line2("扣除台幣交割款後", money(x.settlement, "TWD"))) + (x.difference != null ? line2("匯差影響（僅供比較）", money(x.difference, "TWD"), "fx") : "")
+        );
+      return x;
+    } catch (e) {
+      show("exchange", warning(markError(e, "exchange")));
+      return null;
+    }
+  }
+  function update(state2) {
+    document.querySelectorAll("main [aria-invalid]:not(#threshold *)").forEach((el) => {
+      el.removeAttribute("aria-invalid");
+      el.removeAttribute("aria-describedby");
+    });
+    let p = null;
+    show("validation", "");
+    try {
+      p = calculatePortfolio(state2.orders, state2.scenario);
+    } catch (e) {
+      const empty = state2.orders.length === 1 && !state2.orders[0].qty && !state2.orders[0].price && !state2.orders[0].total;
+      if (!empty) {
+        const msg = markError(e, "validation");
+        const i = Number(e.field.split(".")[1]);
+        const multi = state2.orders.length > 1 ? orderName(state2.orders[i], i) + "・" : "";
+        show(
+          "validation",
+          warning(multi + msg) + `<button class="link" data-action="locate" data-arg="${esc(e.field)}">前往填寫</button>`
+        );
+      }
+    }
+    const x = fxResult(p, state2);
+    summary(state2, p, x);
+    details(p, state2);
+    const a = annual2(state2);
+    const gain = profitResult(p, state2);
+    $2("demo").hidden = !state2.demo;
+    document.querySelectorAll("#actions button").forEach((el) => el.disabled = !p);
+    return { p, x, a, gain };
+  }
+  function report(state2, { p, x, a, gain }) {
+    const headline = p.unknown.length ? missing : netLabel;
+    const text = [
+      "國泰證券 App 美股賣出試算・非官方工具" + (state2.demo ? "（示範資料）" : ""),
+      versionLine(),
+      "各獨立訂單分別計費，同一訂單分次成交合計填入。手續費取位為試算假設，實際依國泰對帳單。",
+      "美國市場交易日試算，SEC 的 charge date 及實際客戶端適用日依國泰證券公告及對帳單。",
+      state2.scenario === "standard" ? "假設為台灣稅務居民、非美國公民及稅務居民、持有效 W-8BEN 且無特殊例外。" : "稅務條件未確認，只列已知款項。",
+      "交割幣別 " + state2.currency,
+      "賣出總額 " + money(p.gross),
+      "交易費用 " + both(p.feesUSD, p.feesTWD),
+      "預扣稅款 " + both(p.withheldUSD, p.withheldTWD),
+      "已知扣款合計 " + both(p.deductions, p.deductionsTWD),
+      "美元淨額 " + money(p.net) + (p.deductionsTWD.zero ? "" : "（未扣台幣款項）"),
+      state2.currency === "TWD" && !x ? "台幣淨額待確認" : headline + " " + (state2.currency === "TWD" ? money(x.settlement, "TWD") : money(p.net)),
+      ...p.notes
+    ];
+    if (p.unknown.length) text.push("尚有未確認稅費：" + p.unknown.join("、"));
+    p.results.forEach((r, i) => {
+      const o = state2.orders[i];
+      text.push(
+        "",
+        "訂單 " + (i + 1) + "　" + products[o.kind] + " " + o.symbol,
+        "美國市場成交日 " + o.date + "　交割日 " + (o.settled || "未填"),
+        (o.mode === "unit" ? o.qty + " 股 × USD " + o.price + " ＝ " : "成交總額 ") + money(r.gross)
+      );
+      r.lines.forEach(
+        (item) => text.push(
+          [
+            { fee: "交割費", tax: "預扣款", later: "另行收取" }[item.group],
+            item.name,
+            itemAmount(item),
+            item.status,
+            item.formula
+          ].join(" ｜ ")
+        )
+      );
+      text.push("本筆已知美元淨額 " + money(r.net));
+      if (gain && !r.gross.zero) text.push("買進成本 " + money(o.cost) + "　買進費用 " + money(o.buyFee));
+    });
+    text.push(
+      "",
+      "稅前交易損益（非稅務認列） " + (gain ? money(gain.usd) + (gain.twd.zero ? "" : " ／ " + money(gain.twd, "TWD")) : "無法計算")
+    );
+    if (x) {
+      text.push(
+        "適用匯率 1 USD = " + state2.fx + " TWD，台幣換算（已扣台幣交割款） " + money(x.settlement, "TWD") + (state2.currency === "USD" ? "，僅供參考" : "")
+      );
+      if (x.difference) text.push("匯差影響（僅供比較） " + money(x.difference, "TWD"));
+    }
+    if (a) {
+      text.push(
+        "",
+        state2.tax.year + " 年全戶情境（不列入本次交割）",
+        ...yearNotes(state2.orders, state2.tax.year),
+        "計入海外所得 " + money(a.includedOverseas, "TWD"),
+        "基本所得額 " + money(a.basicIncome, "TWD"),
+        "基本稅額 " + money(a.basicTax, "TWD")
+      );
+      if (a.before) text.push("未計海外稅額扣抵之差額 " + money(a.before, "TWD"));
+      if (a.after) text.push("已確認扣抵後的全戶年度追加稅額 " + money(a.after, "TWD"));
+      else text.push("資料不足，無法完整估算。");
+    }
+    const refs = /* @__PURE__ */ new Set(["S1", "S2", "S4"]);
+    if (state2.orders.some((o) => o.ptp !== "assume") || !p.withheldUSD.zero) refs.add("S7");
+    if (a) refs.add("S8");
+    text.push("", "官方資料來源", ...[...refs].map((k) => sources[k].title + " " + sources[k].url));
+    text.push("", document.querySelector("footer p:last-child").textContent);
+    return text.join("\n");
+  }
+
+  // src/app.js
+  var storageKey = "settlement.inputs.v1";
+  var $3 = (id) => document.getElementById(id);
+  function marketDay() {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(/* @__PURE__ */ new Date());
+    return ["year", "month", "day"].map((name) => parts.find((part) => part.type === name).value).join("-");
+  }
+  function blankOrder(date = marketDay()) {
+    return {
+      kind: "stock",
+      symbol: "",
+      date,
+      customDate: false,
+      settled: "",
+      realized: false,
+      mode: "unit",
+      qty: "",
+      price: "",
+      total: "",
+      commissionMode: "default",
+      commissionValue: "",
+      round: "",
+      sec: "",
+      taf: "",
+      ptp: "assume",
+      base: "",
+      withheld: "",
+      adr: false,
+      adrTiming: "later",
+      adrAmount: "",
+      extras: [],
+      cost: "",
+      buyFee: ""
+    };
+  }
+  function fresh() {
+    const order = blankOrder();
+    return {
+      demo: false,
+      tradeDay: order.date,
+      orders: [order],
+      scenario: "standard",
+      currency: "USD",
+      fx: "",
+      reference: "",
+      tax: { year: "", overseas: "", other: "", regular: "", credit: "", confirmed: false }
+    };
+  }
+  var state = fresh();
+  var selected = 0;
+  var result;
+  var toastTimer;
+  function notify(message) {
+    clearTimeout(toastTimer);
+    $3("toast").textContent = message;
+    $3("toast").hidden = false;
+    toastTimer = setTimeout(() => $3("toast").hidden = true, 3200);
+  }
+  function save() {
+    if (!$3("remember").checked) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    } catch {
+      $3("remember").checked = false;
+      forget();
+      notify("無法儲存於此瀏覽器，請檢查隱私設定。");
+    }
+  }
+  function forget() {
+    try {
+      localStorage.removeItem(storageKey);
+      return true;
+    } catch {
+      notify("無法存取儲存空間，請由瀏覽器清除網站資料。");
+      return false;
+    }
+  }
+  function untouched(o) {
+    const blank = blankOrder(state.tradeDay);
+    return Object.keys(blank).every((k) => k === "extras" ? !o.extras.length : (o[k] ?? blank[k]) === blank[k]);
+  }
+  function recalculate() {
+    result = update(state);
+    planner.sync(state.orders, result.p);
+    state.orders.forEach((o, i) => {
+      const date = $3("f-orders." + i + ".settled");
+      date.setAttribute("aria-required", String(!!o.realized));
+      date.closest(".field").querySelector(".optional").hidden = !!o.realized;
+      const preview = $3("gross-" + i);
+      try {
+        preview.textContent = money(result.p?.results[i].gross ?? grossAmount(o));
+      } catch {
+        preview.textContent = "—";
+      }
+    });
+    document.querySelector("[data-section=ledger]").hidden = $3("ledger").hidden;
+    requestAnimationFrame(markTab);
+    document.querySelector("[data-action=demo]").hidden = state.orders.length !== 1 || !untouched(state.orders[0]);
+    const shared = $3("shared").querySelector("input");
+    shared.setAttribute("aria-required", "true");
+    if (!state.tradeDay && state.orders.some((o) => !o.customDate)) shared.setAttribute("aria-invalid", "true");
+  }
+  function render(reset2 = false) {
+    const expanded = reset2 ? [] : [...document.querySelectorAll("details[open]")].map((el) => el.id);
+    const active = document.activeElement;
+    const focusId = active?.id;
+    const top = active?.getBoundingClientRect().top;
+    const focusRadio = active?.type === "radio" ? active.name : null;
+    const offset = $3("orders").scrollTop;
+    const costs = reset2 ? [] : [...document.querySelectorAll(".basis:not([hidden])")].map((el) => el.id);
+    const dates = reset2 ? [] : [...document.querySelectorAll(".dates:not([hidden])")].map((el) => el.id);
+    selected = Math.min(selected, state.orders.length - 1);
+    $3("shared").innerHTML = sharedForm(state);
+    $3("orders").innerHTML = ordersForm(state);
+    for (const id of costs) if ($3(id)) setBasis(id.split("-")[1], true);
+    for (const id of dates) if ($3(id)) setDates(id.split("-")[1], true);
+    $3("orders").scrollTop = reset2 ? 0 : offset;
+    $3("options").innerHTML = moreForms(state, selected);
+    for (const id of expanded) $3(id).open = true;
+    if (reset2) setExpanded(false);
+    recalculate();
+    const restored = focusRadio ? document.querySelector('input[name="' + focusRadio + '"]:checked') : $3(focusId);
+    if (restored && restored !== active && !reset2) {
+      restored.focus({ preventScroll: true });
+      window.scrollBy(0, restored.getBoundingClientRect().top - top);
+    }
+  }
+  function setExpanded(open) {
+    $3("formulas").hidden = !open;
+    formulas(result?.p, state);
+    $3("expand").setAttribute("aria-expanded", String(open));
+    $3("expand").innerHTML = (open ? "收合公式" : "展開公式") + icon("down");
+  }
+  function jump(id) {
+    const target = $3(id);
+    if (target.tagName === "DETAILS") target.open = true;
+    target.scrollIntoView({ block: "start" });
+    target.querySelector("summary, input:checked")?.focus({ preventScroll: true });
+  }
+  function reset(clear = false) {
+    planner.reset();
+    $3("threshold").open = false;
+    state = fresh();
+    selected = 0;
+    $3("pasteData").value = "";
+    $3("helpBody").replaceChildren();
+    $3("fallback").querySelector("textarea").value = "";
+    if (clear) $3("remember").checked = false;
+    const ok = forget();
+    render(true);
+    if (!clear) save();
+    if (ok) notify(clear ? "已清除本機資料並關閉記憶" : "已重設所有試算欄位");
+    window.scrollTo(0, 0);
+  }
+  function setBasis(i, expanded) {
+    $3("basis-" + i).hidden = !expanded;
+    document.querySelector('[aria-controls="basis-' + i + '"]').setAttribute("aria-expanded", String(expanded));
+  }
+  function setDates(i, expanded) {
+    $3("dates-" + i).hidden = !expanded;
+    document.querySelector('[aria-controls="dates-' + i + '"]').setAttribute("aria-expanded", String(expanded));
+  }
+  function locate(path) {
+    const [, idx, field2] = path.split(".");
+    if (field2 === "settled" || field2 === "date") setDates(idx, true);
+    if (!$3("f-" + path) && idx != null) {
+      selected = Number(idx);
+      render();
+    }
+    const input = $3("f-" + path);
+    if (!input) return;
+    const panel = input.closest("details");
+    if (panel) panel.open = true;
+    input.scrollIntoView({ block: "center" });
+    input.focus({ preventScroll: true });
+  }
+  function batchPreview() {
+    const data = parseBatch($3("pasteData").value);
+    const { orders, errors, stocksByDefault } = data;
+    const status = $3("pasteStatus");
+    const disabled = !!errors.length || !orders.length;
+    status.className = errors.length ? "warning" : "muted";
+    status.textContent = errors.length ? errors.slice(0, 4).join("\n") + (errors.length > 4 ? "\n另有 " + (errors.length - 4) + " 行需要修正" : "") : orders.length ? "可加入 " + orders.length + " 筆" + (stocksByDefault ? "，其中 " + stocksByDefault + " 筆未填種類，將以一般股票試算。" : "") : "尚未輸入資料";
+    $3("pasteData").setAttribute("aria-invalid", String(!!errors.length));
+    document.querySelector("[data-action=import]").disabled = disabled;
+    return disabled ? [] : orders;
+  }
+  function addBatch() {
+    const lines = batchPreview();
+    if (!lines.length) return;
+    const added = lines.map((data) => Object.assign(blankOrder(state.tradeDay), data));
+    if (state.demo) state.orders = [];
+    else if (untouched(state.orders.at(-1))) state.orders.pop();
+    const first = state.orders.length;
+    state.orders = state.orders.concat(added);
+    state.demo = false;
+    $3("batch").close();
+    render();
+    save();
+    $3("order-" + first).scrollIntoView({ block: "nearest" });
+    notify("已加入 " + lines.length + " 筆，清單共 " + state.orders.length + " 筆");
+  }
+  $3("batch").addEventListener("close", () => {
+    $3("pasteData").value = "";
+    $3("pasteStatus").textContent = "";
+  });
+  $3("feeHelp").addEventListener("close", () => {
+    $3("helpBody").replaceChildren();
+  });
+  for (const d of [$3("feeHelp"), $3("batch")]) {
+    d.addEventListener("click", (e) => {
+      if (e.target !== d) return;
+      const b = d.getBoundingClientRect();
+      if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) d.close();
+    });
+  }
+  document.addEventListener("input", (event) => {
+    const el = event.target;
+    if (el.id === "pasteData") {
+      batchPreview();
+      return;
+    }
+    if (el.id === "selected") {
+      selected = Number(el.value);
+      render();
+      return;
+    }
+    if (el.id === "remember") {
+      if (el.checked) save();
+      else if (forget()) notify("已移除本機儲存的輸入");
+      return;
+    }
+    const path = el.dataset.field || el.dataset.quick;
+    if (!path || event.isComposing) return;
+    const keys = path.split(".");
+    const key = keys.pop();
+    const target = keys.length ? get(state, keys.join(".")) : state;
+    target[key] = el.type === "checkbox" ? el.checked : el.value;
+    if (keys[0] === "orders") {
+      if (state.demo && state.orders.length > 1) notify("清單仍有範例，請確認每筆資料。");
+      state.demo = false;
+      if (key === "cost" || key === "buyFee") $3((el.dataset.quick ? "f-" : "quick-") + path).value = el.value;
+      if (key === "realized") {
+        const i = keys[1];
+        const date = $3("f-orders." + i + ".settled");
+        if (target.realized) {
+          setDates(i, true);
+          if (!target.cost || !target.buyFee) setBasis(i, true);
+          if (!target.settled) date.scrollIntoView({ block: "center" });
+        }
+      }
+      if (key === "symbol") document.querySelectorAll('[data-caption="' + keys[1] + '"]').forEach((c) => c.textContent = orderName(target, Number(keys[1])));
+    }
+    if (key === "commissionMode") {
+      target.commissionValue = "";
+      target.round = "";
+    }
+    if (el.type === "date") {
+      el.nextElementSibling.firstElementChild.textContent = el.value.replaceAll("-", "/") || "年／月／日";
+      el.nextElementSibling.classList.toggle("blank", !el.value);
+      if (key === "date") {
+        target.customDate = true;
+        $3("day-" + keys[1]).textContent = el.value.replaceAll("-", "/") || "設定日期";
+      }
+      if (key === "tradeDay") {
+        state.orders.forEach((o, i) => {
+          if (o.customDate || o.realized) return;
+          o.date = el.value;
+          const input = $3("f-orders." + i + ".date");
+          input.value = o.date;
+          input.nextElementSibling.firstElementChild.textContent = o.date.replaceAll("-", "/") || "年／月／日";
+          input.nextElementSibling.classList.toggle("blank", !o.date);
+          $3("day-" + i).textContent = o.date.replaceAll("-", "/") || "設定日期";
+        });
+      }
+    }
+    if (key === "withheld") $3("f-orders." + keys[1] + ".base").disabled = !!el.value;
+    if (key === "kind") {
+      target.commissionMode = "default";
+      target.commissionValue = "";
+      target.round = "";
+    }
+    if (keys[0] === "tax" && key !== "confirmed") {
+      state.tax.confirmed = false;
+      document.querySelector('[data-field="tax.confirmed"]').checked = false;
+    }
+    if (["kind", "currency", "commissionMode", "ptp", "adr"].includes(key)) render();
+    else recalculate();
+    save();
+  });
+  document.addEventListener("compositionend", (event) => {
+    if (event.target.dataset.field || event.target.dataset.quick) event.target.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  async function exportData(copy) {
+    if (!result.p) return;
+    const text = report(state, result);
+    if (copy) {
+      try {
+        await navigator.clipboard.writeText(text);
+        notify("已複製試算結果");
+      } catch {
+        const area = $3("fallback").querySelector("textarea");
+        area.value = text;
+        $3("fallback").showModal();
+        area.select();
+      }
+    } else {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob(["\uFEFF", text], { type: "text/plain;charset=utf-8" }));
+      link.download = "美股賣出試算明細.txt";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 3e4);
+    }
+  }
+  var tabStrip = document.querySelector(".tab-nav");
+  var tabs = [...tabStrip.querySelectorAll("[data-section]")];
+  function markTab() {
+    const limit = tabStrip.getBoundingClientRect().bottom + Math.min(100, window.innerHeight * 0.14);
+    const visible = tabs.filter((t) => t.offsetWidth);
+    const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    const current2 = visible.filter((t) => $3(t.dataset.section).getBoundingClientRect().top <= limit).at(-1) || visible[0];
+    const active = atEnd && window.scrollY > 0 && current2.dataset.section !== "threshold" ? $3("sources").open ? visible.at(-1) : tabs.find((t) => t.dataset.section === "options") : current2;
+    for (const t of tabs) {
+      if (t === active) t.setAttribute("aria-current", "location");
+      else t.removeAttribute("aria-current");
+    }
+  }
+  window.addEventListener("scroll", markTab, { passive: true });
+  window.addEventListener("resize", markTab);
+  tabStrip.addEventListener("click", (e) => {
+    const section = e.target.closest("[data-section]")?.dataset.section;
+    if (!section || section === "sources") return;
+    if (section === "threshold") $3("threshold").open = true;
+    if (section === "ticket") window.scrollTo(0, 0);
+    else $3(section).scrollIntoView({ block: "start" });
+    markTab();
+  });
+  function adjust({ arg, step, inc }) {
+    const el = $3("f-" + arg);
+    try {
+      const num = decimal(el.value.trim() || "0");
+      const value = inc === "true" ? num.add(step) : num.sub(step).atLeastZero();
+      const text = String(value);
+      if (text.length > 60) throw Error();
+      el.value = text;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    } catch {
+      notify("請先確認欄位中的數字與長度");
+    }
+  }
+  document.addEventListener("click", (event) => {
+    const action = event.target.closest("[data-action]")?.dataset;
+    if (!action) return;
+    const { action: name, arg } = action;
+    const order = state.orders[arg];
+    switch (name) {
+      case "adjust":
+        return adjust(action);
+      case "help":
+        return openHelp(event.target.closest("[data-action]"), state, result.p);
+      case "dismiss":
+        return event.target.closest("dialog").close();
+      case "batch":
+        $3("batchTip").textContent = "成交日 " + (state.tradeDay.replaceAll("-", "/") || "待填") + "。" + (state.demo ? "加入後會取代範例資料。" : "新資料會加在清單末端。");
+        batchPreview();
+        $3("batch").showModal();
+        return;
+      case "import":
+        return addBatch();
+      case "demo":
+        if (state.orders.length !== 1 || !untouched(state.orders[0])) return;
+        state.demo = true;
+        state.orders = parseBatch("AAPL 50 200 股票\nMSFT 10 400 股票\nVOO 5 500 ETF").orders.map((row) => Object.assign(blankOrder(state.tradeDay), row));
+        break;
+      case "item":
+        return toggleItem(event.target.closest("[data-action]"), result.p);
+      case "editOrder":
+        return locate("orders." + arg + ".symbol");
+      case "locate":
+        return locate(arg);
+      case "costEntry":
+        return setBasis(arg, $3("basis-" + arg).hidden);
+      case "threshold":
+        return jump("threshold");
+      case "dates":
+        return setDates(arg, $3("dates-" + arg).hidden);
+      case "sameDate":
+        order.date = state.tradeDay;
+        order.customDate = false;
+        break;
+      case "copy":
+      case "download":
+        return exportData(name === "copy");
+      case "close":
+        $3("fallback").close();
+        return;
+      case "reset":
+      case "clear":
+        return reset(name === "clear");
+      case "expand":
+        return setExpanded($3("formulas").hidden);
+      case "sources":
+      case "advanced":
+      case "fxpanel":
+        return jump(name);
+      case "order":
+        if (state.demo) {
+          state.demo = false;
+          notify("另有範例資料，請確認每一筆委託。");
+        }
+        state.orders.push(blankOrder(state.tradeDay));
+        break;
+      case "remove":
+        state.orders.splice(Number(arg), 1);
+        if (Number(arg) < selected) selected--;
+        state.demo = false;
+        break;
+      case "mode":
+        order.mode = order.mode === "total" ? "unit" : "total";
+        order.qty = order.price = order.total = "";
+        state.demo = false;
+        break;
+      case "addExtra":
+        state.demo = false;
+        order.extras.push({ name: "", currency: "USD", amount: "", group: "fee" });
+        break;
+      case "dropExtra": {
+        const [i, j] = arg.split(".");
+        state.orders[i].extras.splice(Number(j), 1);
+        break;
+      }
+      default:
+        return;
+    }
+    render();
+    if (name === "order") locate("orders." + (state.orders.length - 1) + ".symbol");
+    if (name === "addExtra") $3("f-orders." + arg + ".extras." + (order.extras.length - 1) + ".name").focus();
+    if (name === "mode") $3("f-orders." + arg + "." + (order.mode === "unit" ? "qty" : "total")).focus();
+    save();
+  });
+  document.querySelectorAll("[data-icon]").forEach((el) => el.outerHTML = icon(el.dataset.icon));
+  var planner = setupPlanner();
+  $3("version").textContent = versionLine();
+  try {
+    const stored = JSON.parse(localStorage.getItem(storageKey));
+    if (Array.isArray(stored?.orders) && stored.orders.length) {
+      state = stored;
+      state.tradeDay ??= state.orders[0].date;
+      for (const o of state.orders) {
+        o.realized ??= false;
+        o.customDate ??= o.date !== state.tradeDay;
+        if (["rate", "fixed"].includes(o.commissionMode)) {
+          o.commissionMode = "default";
+          o.commissionValue = "";
+          o.round = "";
+          notify("舊版自訂費率已改用國泰 App 費表，請核對實收金額。");
+        }
+      }
+      delete state.bankFee;
+      delete state.bankCurrency;
+      $3("remember").checked = true;
+    }
+    render();
+  } catch {
+    state = fresh();
+    $3("remember").checked = false;
+    render();
+    notify("未能載入本機資料，請重新輸入。");
+  }
+})();
+
+</script>
+</body>
+</html>
