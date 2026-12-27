@@ -1386,7 +1386,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 /* Native HTML is the reading view. The editor replaces it only after startup. */
-body.readerDefault:not(.opening) > :not(#paper){display:none!important}
+body.readerDefault:not(.opening) > :not(#paper):not(#backtop){display:none!important}
 body.readerDefault:not(.opening){--bar:0px!important;--offset:0px!important;--shift:0px!important;margin:0}
 body.readerDefault:not(.opening) #paper{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:max(35px,env(safe-area-inset-bottom));margin:0}
 body.readerDefault #book{visibility:visible!important}
@@ -1907,7 +1907,7 @@ body:not(.editable) #ref0 .creditItem:has(.empty):not(:has(.sourceText:not(.empt
  }
 })()
 </script>
-<a id="backtop" href="#cover" aria-label="回到頁首" title="回到頁首"><svg class="ico" aria-hidden="true"><use href="#i-ArrowUp"/></svg></a>
+<a id="backtop" href="#cover" aria-label="回到頁首" title="回到頁首"><svg viewBox="0 0 24 24" class="ico" aria-hidden="true"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></a>
 <main id="paper" tabindex="-1"><div id="book"><section id="cover" class="jump">
  <div class="front">
  <h1 class="unit bookName" data-field="cover.title"><span class="ink">創造力的真相</span></h1>
