@@ -740,12 +740,12 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
 #book #cover .credit{padding-top:1em}
 #book .part .support{
  --note:max(13px,.71em);--caption:max(12px,.635em);--label:max(12px,.60em);
- --note-inset:clamp(19px,4.7cqw,54px);
- width:var(--measure);padding:clamp(18px,2.7cqw,30px) var(--note-inset);
+ --note-inset:clamp(18px,3.5cqw,32px);
+ width:var(--measure);padding:var(--note-inset);
  margin:1.04em auto 1.55em;background:var(--note-bg);color:#3d4e53
 }
 #book .support:last-child{margin-bottom:0}
-#book .support:has(>.noteFold>.sourceList){padding-bottom:.42em}
+
 #book .part .support+.support{margin-top:-.95em}
 #book .part .noteHead{font-size:var(--label);letter-spacing:.08em;line-height:1.55;gap:1em;margin:0 0 .88em}
 #book .support .labelText{flex:0 1 auto}
@@ -789,8 +789,8 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
 #book .support .equation .answerName{font-weight:620;color:#823b25;margin-bottom:.25em}
 #book .support .mathBtn[hidden]+.spoken{margin-top:1.3em}
 @container(max-width:620px){
- #book .part .support{--note-inset:.84em;padding:.88em var(--note-inset);margin:.95em auto 1.25em;--note:max(13px,.72em)}
- #book .part .support:has(>.noteFold>.sourceList){padding-bottom:.3em}
+ #book .part .support{--note-inset:18px;padding:var(--note-inset);margin:.95em auto 1.25em;--note:max(13px,.72em)}
+ 
  #book .support .sourcePanel:has(.researchStat),#book .part .support.paired .sourcePanel,#book .part .support.sideArt .photoSet.size1 .illustrated{display:block}
  #book .part .support.paired .photoSet.size1{margin-top:.88em}
  #book .part .support.sideArt figcaption{margin-top:.72em}
@@ -872,7 +872,7 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
  .histhead h2,#toc .sidehead h2{font-size:17px}
  .search input{font-size:16px}
  #book .support .sourceList summary{min-height:44px}
- #book .part .support:has(>.noteFold>.sourceList){padding-bottom:.18em}
+ 
  #book .support .sourceList .src a{min-height:32px}
  #status,#historyBtn,#settings,#menuBtn,#undo,#redo,#hideToc,#closeHist{height:42px;width:40px;padding:0;justify-content:center}
 
@@ -916,7 +916,7 @@ body.editable #book .photoSet figcaption .captionText,body.editable #book .photo
  #book .sectionName{font-size:clamp(1.18em,6.45cqw,1.34em);letter-spacing:.005em}
  #book .part .support .sourceBody{line-height:1.8}
  #book .support .photoSet figcaption{line-height:1.67}
- #book .part .support{--note-inset:clamp(12px,4.3cqw,20px);padding-inline:var(--note-inset)}
+ #book .part .support{--note-inset:clamp(16px,4.6cqw,20px);padding:var(--note-inset)}
  #book .part .support .photoSet .captionText{display:block}
  .histintro{margin-left:18px;margin-right:16px}
  #book .part .support:last-child{margin-bottom:0}
@@ -1417,7 +1417,7 @@ body.readerDefault .readIndex small{font-size:.84em;color:var(--rust);font-varia
 body.readerDefault .readIndex a:hover,.readerDefault .readIndex a:focus{text-decoration:underline}
 body.readerDefault .readIndex .tail{border:0;color:var(--accent);font-size:.73em}
 body.readerDefault #book .readReturn{display:block;width:var(--measure);margin:1.3em auto .25em;font-size:max(13px,.7em);color:var(--accent)}
-body.readerDefault #book .support{break-inside:auto;padding-bottom:1em}
+body.readerDefault #book .support{break-inside:auto}
 body.readerDefault #book .checkFilters{display:none}
 body.readerDefault #book :is(.sourceText,.sourceBody,.ink){overflow-wrap:anywhere;word-break:normal;white-space:pre-wrap}
 @media (max-width:685px){
@@ -1431,7 +1431,7 @@ body.readerDefault #book :is(.sourceText,.sourceBody,.ink){overflow-wrap:anywher
 
 /* Native disclosure keeps the reading view usable even without scripts. */
 #book .part .support{position:relative;--eye-right:clamp(2px,1.5cqw,14px)}
-#book .part .support .noteHead{padding-right:22px}
+#book .part .support .noteHead{padding-right:36px}
 #book .part .support>.noteFold{display:block;margin:0;padding:0;border:none;min-width:0}
 #book .support .noteFold>.eyeToggle{
  display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;
@@ -1447,7 +1447,7 @@ body.readerDefault #book :is(.sourceText,.sourceBody,.ink){overflow-wrap:anywher
 #book .eyeToggle::marker{content:""}
 #book .eyeToggle::-webkit-details-marker{display:none}
 #book .support .noteFold[open]>.eyeToggle{
- position:absolute;right:var(--eye-right);top:calc(clamp(18px,2.7cqw,30px) - 12px);
+ position:absolute;right:calc(var(--note-inset) - 11px);top:calc(var(--note-inset) - 12px);
  width:44px;height:44px;border-radius:50%
 }
 #book .eyeToggle .eyeState{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;pointer-events:none}
@@ -1471,7 +1471,7 @@ body.readerDefault #book :is(.sourceText,.sourceBody,.ink){overflow-wrap:anywher
 @container(max-width:620px){
  #book .part .support{--eye-right:2px}
  #book .part .support .noteHead{padding-right:32px}
- #book .support .noteFold[open]>.eyeToggle{top:calc(.88em - 12px);font-size:1em}
+ #book .support .noteFold[open]>.eyeToggle{font-size:1em}
 }
 @media print{#book .support .noteFold>.eyeToggle{display:none!important}#book .part .support .noteHead{padding-right:0}}
 #book .support .noteFold:not([open])>:not(summary){display:none!important}
@@ -1584,6 +1584,9 @@ body.opening #book .mathReply{display:none!important}
 }
 #book .part .support .sourceList {margin-top:.55em}
 #book .part .support .sourceList .src {padding-block:.46em}
+#book .part .support .sourceList .src:last-child {padding-block-end:0}
+#book .part .support details.sourceList:not([open])>summary {padding-block-end:0;min-height:0}
+
 #book .part .support .study>.studyTitle:not(:first-child){margin-block:1.3em .38em}
 #book .part .support .study>.studyTitle:first-child{margin-block:0 .38em}
 #book .part .support .study>.studyText {margin-top:0}
@@ -1976,7 +1979,7 @@ function chapter({title,n,blocks,support,refs,groups,guide,layout,parts,spoken})
   const selectRows=other=>rows.map(row=>row.filter(x=>supplementary.has(x)===other)).filter(r=>r.length)
   const mainRows=selectRows(false),extraRows=selectRows(true)
   const figures=(style==='compare4'?field('plate.4','圖 07 至 09 對照說明',"課堂比較圖。愛麗絲手裡的蘑菇、水管與瑪利歐系列遊戲畫面。",id,'sourceBody legend4'):'')+mainRows.map(row=>`<div class="photoSet size${row.length}">${row.map(plate).join('')}</div>`).join('')
-  const sources=links.length?`<details class="sourceList" id="sources${n}${prefix}"${!note&&!stats&&!extraRows.length?' open':''}><summary>${ico('BookOpen')} 資料來源 <small>${links.length}</small>${ico('ChevronRight')}</summary>${links.map(i=>{
+  const sources=links.length?`<details class="sourceList" id="sources${n}${prefix}" open><summary>${ico('BookOpen')} 資料來源 <small>${links.length}</small>${ico('ChevronRight')}</summary>${links.map(i=>{
    const [a,url]=refs[i]
    return `<div class="src">${field(key+'src'+i,'文獻',a,id,'sourceText')}<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="開啟來源 ${esc(a)}">${esc(new URL(url).hostname.replace(/^www\./,''))} ${ico('ArrowUpRight')}</a></div>`
   }).join('')}</details>`:''
