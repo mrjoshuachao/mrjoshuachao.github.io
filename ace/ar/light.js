@@ -8,12 +8,24 @@ function field(T,size) {
   return image
 }
 
+const tau=Math.PI*2
+
+// Only forward angular speed dims the camera. Ease into both limits so
+// tiny movements and changes around 200 RPM do not flash the background.
+export function cameraExposure(current,speed,dt,rest=.85) {
+  const x=Math.max(0,Math.min(1,speed*60/(tau*200)))
+  const target=rest*(1-(1-.42/.85)*x*x*(3-2*x))
+  // Darken promptly, recover more gradually. Time constants are in seconds.
+  const seconds=target<current ? .18 : .65
+  const next=target+(current-target)*Math.exp(-dt/seconds)
+  return Math.abs(next-target)<.0001 ? target : next
+}
+
 // The tube is parameterized clockwise from twelve, but rotated CCW.
 // The horizontal rim is equally high all around. Keep the pool changing
 // colour with the sector facing the foot of the book (pi + angle).
 // Average a narrow arc around that point, including the fading tail and
 // the green hemisphere visible just before the seam.
-const tau=Math.PI*2
 export function bottomLight(colors,angle,out) {
   const t=(angle/tau+.5)%1
   let r=0,g=0,b=0,total=0
@@ -153,7 +165,16 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
     u.energy.value=fx.level;u.heat.value=fx.heat
     sparks.update(ring.sampleLights)
   }
-  function start(){cameraImage.needsUpdate=true}
-  function stop(){mesh.visible=false;cameraImage.dispose()}
-  return {mesh,update,start,stop}
+  function exposure(speed,dt) {
+    const brightness=u.cameraBrightness
+    brightness.value=cameraExposure(brightness.value,speed,dt,cameraBrightness)
+    return brightness.value
+  }
+  function resetExposure(){
+    u.cameraBrightness.value=cameraBrightness
+    return cameraBrightness
+  }
+  function start(){resetExposure();cameraImage.needsUpdate=true}
+  function stop(){resetExposure();mesh.visible=false;cameraImage.dispose()}
+  return {mesh,update,start,stop,exposure,resetExposure}
 }

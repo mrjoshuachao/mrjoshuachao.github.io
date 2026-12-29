@@ -1,8 +1,9 @@
 import * as T from './vendor/three.module.min.js'
 import {placeRing,ringMid} from './pose.js?v=flat1'
+import {createFollower} from './follow.js?v=glide1'
 import {Wheel} from './motion.js'
 import {createRing} from './ring.js?v=flat2'
-import {createSurfaceLight} from './light.js?v=dim1'
+import {createSurfaceLight} from './light.js?v=glide1'
 
 const el=id=>document.getElementById(id)
 export function createView(report,cameraBrightness=1) {
@@ -10,19 +11,21 @@ export function createView(report,cameraBrightness=1) {
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'})
   renderer.outputColorSpace=T.SRGBColorSpace
   const scene=new T.Scene(),camera=new T.PerspectiveCamera()
-  const anchor=new T.Group(),post=new T.Matrix4()
+  const anchor=new T.Group()
   const wheel=new Wheel(),ring=createRing(T)
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   anchor.matrixAutoUpdate=false
   anchor.add(ring.root)
   scene.add(anchor)
   let mode, width, height, arFocal, gesture, last=0
-  let isAR=false,surface
+  let isAR=false,surface,follower
   function resize() {
     width=canvas.clientWidth
     height=canvas.clientHeight
     if(!width||!height)return
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,isAR?1.7:2))
+    // Leave headroom for simultaneous tracking and particle rendering on iPad.
+    const limit=isAR?Math.min(1.7,Math.sqrt(2300000/(width*height))):2
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,limit))
     renderer.setSize(width,height,false)
     camera.clearViewOffset()
     camera.aspect=width/height
@@ -79,20 +82,22 @@ export function createView(report,cameraBrightness=1) {
       anchor.add(surface.mesh)
     }
     surface.start()
-    post.makeScale(w,w,w).setPosition(w/2,h/2,0)
+    follower=createFollower(w,h)
     arFocal=controller.getProjectionMatrix()[5]*controller.inputHeight*.5
     resize()
   }
   function track(matrix){
-    anchor.visible=!!matrix
     if(matrix){
-      anchor.matrix.fromArray(matrix).multiply(post)
-      anchor.matrixWorldNeedsUpdate=true
-    } else {
-      if(gesture) wheel.up(performance.now()*.001,true)
-      gesture=null
-      renderer.clear()
+      if(!follower.observe(matrix,now()))return false
+      anchor.visible=true
+      return true
     }
+    follower.clear()
+    anchor.visible=false
+    if(gesture) wheel.up(now(),true)
+    gesture=null
+    renderer.clear()
+    return false
   }
   // Unproject into the current ring plane. Both touch samples use the same
   // current pose, so movement of the phone alone cannot add angular momentum.
@@ -152,8 +157,8 @@ export function createView(report,cameraBrightness=1) {
     eye.z-=ringMid
     if(eye.z<.38*eye.length())return '請將鏡頭移到書封上方'
     point.set(0,0,ringMid).applyMatrix4(matrix).project(camera)
-    if(Math.abs(point.x)>.62||Math.abs(point.y)>.61)
-      return '稍微退後，讓整張書封入鏡'
+    if(Math.abs(point.x)>.92||Math.abs(point.y)>.92)
+      return '稍微退後，讓圓環完整入鏡'
     return ''
   }
   function draw(ms) {
@@ -165,7 +170,19 @@ export function createView(report,cameraBrightness=1) {
     const dt=Math.min(.08,t-last)
     last=t
     wheel.step(dt,t)
+    if(isAR && surface) {
+      const brightness=surface.exposure(wheel.displaySpeed,dt)
+      // The video element shows through only while the WebGL layer is absent.
+      if(!anchor.visible) {
+        const css=brightness<1 ? 'brightness('+Number(brightness.toFixed(3))+')' : ''
+        if(video.style.filter!==css)video.style.filter=css
+      }
+    }
     if(!anchor.visible)return
+    if(isAR) {
+      follower.draw(anchor.matrix,now(),dt)
+      anchor.matrixWorldNeedsUpdate=true
+    }
     const fx=ring.update(t,dt,wheel,isAR,reduce.matches)
     if(isAR)surface?.update(anchor,camera,fx,wheel.angle,width,height)
     renderer.render(scene,camera)

@@ -1,4 +1,4 @@
-import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=flat1'
+import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=glide1'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible
@@ -104,7 +104,7 @@ function noRenderer() {
 }
 function resize() {
   view?.resize()
-  if (mode==='ar'||mode==='capture') fitFrame(mode==='ar'?current.aspect:aspect,mode==='capture')
+  if(mode==='capture') fitCapture(aspect)
 }
 function scanState(found) {
   clearTimeout(scanTimer)
@@ -113,8 +113,8 @@ function scanState(found) {
   document.body.classList.toggle('scanning',!found)
   if (!found) {
     const caption=el('scanHelp').querySelector('span')
-    caption.textContent=current===sample?'從上方對準整張書封':'請對準整張卡片'
-    scanTimer=setTimeout(()=>caption.textContent='靠近一點，避開反光並保持穩定',6500)
+    caption.textContent=current===sample?'書封放在畫面任一處即可':'卡片放在畫面任一處即可'
+    scanTimer=setTimeout(()=>caption.textContent='讓文字或圖案清楚入鏡，避開反光',6500)
   }
 }
 function launch(shooting=false) {
@@ -126,7 +126,7 @@ function launch(shooting=false) {
     onLive(){
       show('busy',false)
       show('finder')
-      el('scanHelp').querySelector('span').textContent='正在準備辨識，請對準整張'+(current===sample?'書封':'卡片')
+      el('scanHelp').querySelector('span').textContent='正在尋找畫面中的'+(current===sample?'書封':'卡片')
       resize()
     },
     onReady(){
@@ -232,7 +232,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=dim1').then(({createView})=>{
+    viewReady=import('./view.js?v=glide1').then(({createView})=>{
       view=createView(report,cameraBrightness)
       view.setMode(mode)
       return view

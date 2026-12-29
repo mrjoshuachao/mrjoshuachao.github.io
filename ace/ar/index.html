@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#080a0f">
   <title>ACE Learning Cycle ｜ BEYOND REASONING</title>
   <meta name="description" content="以《BEYOND REASONING》書封喚出 ACE 學習循環。在螢幕上逆時針撥動 3D 圓環，讓火花綻放。">
-  <link rel="stylesheet" href="game.css?v=dim1">
+  <link rel="stylesheet" href="game.css?v=glide1">
   <link rel="icon" href="dial.svg">
-  <link rel="modulepreload" href="./tracking.js?v=flat1">
-  <link rel="modulepreload" href="./view.js?v=dim1">
+  <link rel="modulepreload" href="./tracking.js?v=glide1">
+  <link rel="modulepreload" href="./view.js?v=glide1">
   <link rel="modulepreload" href="./vendor/three.module.min.js">
 </head>
 <body data-mode="boot">
@@ -49,10 +49,10 @@
     <div class="spectrum" aria-hidden="true"></div>
     <div id="finder" hidden>
       <button class="small" id="changeCard">更換卡片</button>
-      <div id="frame"><i></i><i></i><i></i><i></i><div></div></div>
-      <div id="scanHelp" class="caption"><img class="current" src="card.webp?v=br2" alt="目標圖案"><span>請將整張卡片對準鏡頭</span></div>
+      <div id="scanHelp" class="caption"><img class="current" src="card.webp?v=br2" alt="目標圖案"><span>把卡片放在畫面任一處</span></div>
     </div>
     <section id="capture" hidden>
+      <div id="frame"><i></i><i></i><i></i><i></i></div>
       <button id="stopCapture" class="icon left" aria-label="取消取圖"><svg><use href="#cross"/></svg></button>
       <p class="caption">從正上方拍攝，讓圖案填滿框內</p>
       <div id="shootControls">
@@ -68,7 +68,7 @@
       </div>
       <div class="invitation">
         <button id="enableCamera"><svg aria-hidden="true"><use href="#camera"/></svg>啟用相機以體驗 AR 小遊戲</button>
-        <p>將書平放在桌上，讓整張封面入鏡。</p>
+        <p>將書平放在桌上，讓封面出現在畫面中。</p>
       </div>
     </section>
     <section id="busy" hidden>
@@ -103,8 +103,8 @@
     <div id="guidePanel" hidden>
       <ol>
         <li><b>用手指逆時針撥動</b>在螢幕上沿圓環滑動後放手。順時針撥動有阻力，放手就會回彈。</li>
-        <li><b>連續撥動加速</b>圓環會逐漸亮起、閃爍。加速到每分鐘 115 轉左右，整圈就會持續發光、噴出火花。</li>
-        <li><b>讓圓環浮在書封上</b>將 A6 書封平放在桌上，從上方對準整張書封。圓環會平躺在書封上方，底面離書封約 10 公分。稍微斜拍，就能看見懸浮的高度。</li>
+        <li><b>連續撥動加速</b>圓環會逐漸亮起、閃爍，實拍背景會隨轉速變暗。減速時背景會慢慢變亮。加速到每分鐘 115 轉左右，整圈就會持續發光、噴出火花。</li>
+        <li><b>讓圓環浮在書封上</b>將 A6 書封平放在桌上，書封出現在畫面任一處都可以辨識。圓環會平躺在書封上方，底面離書封約 10 公分。稍微斜拍，就能看見懸浮的高度。</li>
       </ol>
       <button id="goCards" class="action accent">查看 AR 書封</button>
     </div>
@@ -115,5 +115,5 @@
     </div>
   </dialog>
   <input hidden type="file" accept="image/*" id="file">
-  <script type="module" src="game.js?v=dim1"></script>
+  <script type="module" src="game.js?v=glide1"></script>
 </body></html>
