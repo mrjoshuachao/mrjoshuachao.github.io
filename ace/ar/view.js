@@ -4,13 +4,13 @@ import {createFollower} from './follow.js?v=glide1'
 import {createVisibility} from './visibility.js?v=side1'
 import {createTurn} from './orientation.js?v=side1'
 import {Wheel} from './motion.js'
-import {createRing} from './ring.js?v=side1'
-import {createSurfaceLight} from './light.js?v=feed1'
+import {createRing} from './ring.js?v=fps1'
+import {createSurfaceLight} from './light.js?v=fps1'
 
 const el=id=>document.getElementById(id)
 export function createView(report,cameraBrightness=1) {
   const canvas=el('world'),video=el('feed')
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'})
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
   renderer.outputColorSpace=T.SRGBColorSpace
   const scene=new T.Scene(),camera=new T.PerspectiveCamera()
   const anchor=new T.Group()
@@ -22,6 +22,43 @@ export function createView(report,cameraBrightness=1) {
   let mode, width, height, arFocal, gesture, last=0
   const visibility=createVisibility(),book=new T.Matrix4()
   let isAR=false,surface,follower,turn,lost=false
+  const stats=new URLSearchParams(location.search).has('fps')?el('fps'):null
+  let frames=0,pictures=0,started=0
+  function cameraFrame(){if(stats)pictures++}
+  function countFrame(t) {
+    if(!stats)return
+    frames++
+    if(t-started<1)return
+    const rate=n=>Math.round(n/(t-started))
+    const feed=video.requestVideoFrameCallback?rate(pictures):'–'
+    stats.textContent='相機 '+feed+'  ·  繪製 '+rate(frames)+' fps'
+    stats.hidden=false
+    started=t
+    frames=pictures=0
+  }
+  // Reduce only the backing buffer under sustained load. CSS size, rays
+  // and the camera crop must stay identical at every resolution.
+  let scale=1,windowStart=0,samples=0,spare=0
+  function budget(t){
+    if(!windowStart || t-windowStart>2){
+      windowStart=t
+      samples=spare=0
+      return
+    }
+    samples++
+    if(t-windowStart<1.2)return
+    const fps=samples/(t-windowStart)
+    windowStart=t
+    samples=0
+    spare=fps>58?spare+1:0
+    const next=fps<54?Math.max(.52,scale*(fps<43?.72:.88)):
+      spare>=6?Math.min(1,scale+.06):scale
+    if(next!==scale){
+      scale=next
+      spare=0
+      resize()
+    }
+  }
   const fingers=new Map(),inspection=new T.Quaternion(),identity=new T.Quaternion()
   const drag=new T.Quaternion(),axis=new T.Vector3()
   let pair=null,zoom=1,finishZoom=false
@@ -31,9 +68,10 @@ export function createView(report,cameraBrightness=1) {
     if(!width||!height)return
     // Leave headroom for simultaneous tracking and particle rendering on iPad.
     const limit=isAR?Math.min(1.7,Math.sqrt(2300000/(width*height))):2
-    // Reassigning the drawing-buffer size clears the current video frame.
+    // Reassigning the drawing-buffer size clears the overlay.
     // Tracker startup and visualViewport often report the same dimensions.
-    const ratio=Math.min(devicePixelRatio||1,limit)
+    const native=Math.min(devicePixelRatio||1,limit)
+    const ratio=isAR?Math.min(native,Math.max(1,native*scale)):native
     if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
     if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))
       renderer.setSize(width,height,false)
@@ -41,8 +79,8 @@ export function createView(report,cameraBrightness=1) {
     camera.aspect=width/height
     if(isAR) {
       if(!arFocal||!video.videoWidth) return
-      video.width=video.videoWidth
-      video.height=video.videoHeight
+      if(video.width!==video.videoWidth)video.width=video.videoWidth
+      if(video.height!==video.videoHeight)video.height=video.videoHeight
       const cover=Math.max(width/video.videoWidth,height/video.videoHeight)
       camera.near=10
       camera.far=100000
@@ -82,6 +120,7 @@ export function createView(report,cameraBrightness=1) {
     turn=null
     lost=false
     visibility.clear()
+    if(stats)stats.hidden=true
     mode=next
     isAR=mode==='ar'
     placeRing(ring.root,isAR)
@@ -95,23 +134,28 @@ export function createView(report,cameraBrightness=1) {
     renderer.clear()
   }
   function preview(){
-    surface.preview(width,height)
+    surface.preview()
     renderer.render(scene,camera)
   }
   function startPreview(){
     if(!surface) {
       surface=createSurfaceLight(T,video,ring,cameraBrightness)
-      // The full-screen video must survive hiding or resetting the ring.
+      // Exposure and light remain independent of ring visibility.
       scene.add(surface.mesh)
     }
+    scale=1
+    windowStart=0
+    started=now()
+    frames=pictures=0
     surface.start()
     resize()
     preview()
+    renderer.compileAsync(scene,camera).catch(()=>{})
   }
-  function setTracking(controller,w,h,orientation){
+  function setTracking(focal,w,h,orientation){
     follower=createFollower(w,h)
     turn=createTurn(T,orientation)
-    arFocal=controller.getProjectionMatrix()[5]*controller.inputHeight*.5
+    arFocal=focal
     resize()
   }
   function track(matrix){
@@ -263,14 +307,15 @@ export function createView(report,cameraBrightness=1) {
     requestAnimationFrame(draw)
     const t=ms*.001
     if(document.hidden || !el('display').hidden || el('sheet').open || !el('busy').hidden) {last=t;return}
-    const moving=wheel.displaySpeed||gesture||wheel.spring||(isAR&&anchor.visible)
-    if(t-last<(moving ? .011 : .031))return
+    // Keep every display refresh available to the live video and 3D scene.
+    if(!isAR && !wheel.displaySpeed && !gesture && !wheel.spring && t-last<.031)return
     const dt=Math.min(.08,t-last)
     last=t
     wheel.step(dt,t)
     if(!width || !height)return
+    if(isAR && anchor.visible)budget(t)
     if(!anchor.visible){
-      if(isAR && surface)preview()
+      if(isAR && surface){preview();countFrame(t)}
       return
     }
     let light=1
@@ -290,11 +335,12 @@ export function createView(report,cameraBrightness=1) {
       anchor.matrixWorldNeedsUpdate=true
     }
     const fx=ring.update(t,dt,wheel,isAR,reduce.matches,isAR?visibility.zoom:1)
-    if(isAR)surface.update(book,camera,fx,wheel.angle,width,height,dt,light)
+    if(isAR)surface.update(book,camera,fx,wheel.angle,light)
     renderer.render(scene,camera)
+    if(isAR)countFrame(t)
     report(wheel.displaySpeed,wheel.reverse,fx.heat)
   }
   setMode('home')
   requestAnimationFrame(draw)
-  return {resize,setMode,startPreview,setTracking,track,reset,rescan,get pinned(){return lost}}
+  return {resize,setMode,startPreview,setTracking,cameraFrame,track,reset,rescan,get pinned(){return lost}}
 }

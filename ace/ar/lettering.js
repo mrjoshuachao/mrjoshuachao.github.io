@@ -38,8 +38,9 @@ export function createLettering(T) {
       return shape
     })
     const geometry=new T.ExtrudeGeometry(shapes,{
-      depth,steps:1,bevelEnabled:true,bevelSize:bevel,bevelThickness:thickness,bevelSegments:2
+      depth,steps:1,bevelEnabled:true,bevelSize:bevel,bevelThickness:thickness,bevelSegments:1
     })
+    geometry.deleteAttribute('uv')
     geometry.clearGroups()
     const mesh=new T.Mesh(geometry,material)
     mesh.position.z=z

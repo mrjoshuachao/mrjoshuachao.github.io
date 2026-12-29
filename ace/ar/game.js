@@ -1,4 +1,4 @@
-import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=side1'
+import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=fps1'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible
@@ -8,8 +8,7 @@ const cardOnly=new URLSearchParams(location.search).has('card')
 // iPadOS can identify as a Mac when requesting a desktop website.
 const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints>1 && /Macintosh|MacIntel/.test(navigator.userAgent+' '+navigator.platform))
-// One WebGL background handles both scanning and play. Leave the camera
-// input untouched for the tracker.
+// The exposure layer dims the camera without changing the tracker's input.
 const cameraBrightness=appleMobile ? .85 : 1
 let mode='boot',current=sample,aspect=1.5,task=0,scanTimer,view,lastRpm=-1,lastStatus=''
 function report(speed,blocked,heat) {
@@ -239,7 +238,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=side1').then(({createView})=>{
+    viewReady=import('./view.js?v=fps1').then(({createView})=>{
       view=createView(report,cameraBrightness)
       view.setMode(mode)
       return view

@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#080a0f">
   <title>ACE Learning Cycle ｜ BEYOND REASONING</title>
   <meta name="description" content="以《BEYOND REASONING》書封喚出 ACE 學習循環。在螢幕上逆時針撥動 3D 圓環，讓火花綻放。">
-  <link rel="stylesheet" href="game.css?v=feed1">
+  <link rel="stylesheet" href="game.css?v=fps1">
   <link rel="icon" href="dial.svg">
-  <link rel="modulepreload" href="./tracking.js?v=side1">
-  <link rel="modulepreload" href="./view.js?v=side1">
+  <link rel="modulepreload" href="./tracking.js?v=fps1">
+  <link rel="modulepreload" href="./view.js?v=fps1">
   <link rel="modulepreload" href="./vendor/three.module.min.js">
 </head>
 <body data-mode="boot">
@@ -30,6 +30,7 @@
     <video id="feed" autoplay muted playsinline></video>
     <div id="playArea"></div>
     <canvas id="world" tabindex="0" aria-label="ACE Learning Cycle 立體圓環。逆時針撥動加速，也可按空白鍵。"></canvas>
+    <span id="fps" hidden></span>
     <header id="tools" hidden>
       <h1><img src="ace.svg" alt="Applied Creativity Engine"></h1>
       <button id="leave" class="icon" hidden aria-label="返回 3D 模式"><svg><use href="#cross"/></svg></button>
@@ -121,5 +122,5 @@
     </div>
   </dialog>
   <input hidden type="file" accept="image/*" id="file">
-  <script type="module" src="game.js?v=side1"></script>
+  <script type="module" src="game.js?v=fps1"></script>
 </body></html>

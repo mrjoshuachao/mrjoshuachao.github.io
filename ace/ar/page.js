@@ -46,13 +46,39 @@ export function pageFit(controller,width,height) {
   const corners=[[-.5,-ratio/2],[.5,-ratio/2],[.5,ratio/2],[-.5,ratio/2]]
   const hits=[]
   const grey=new Uint8Array(N*N)
+  // A small reference of the successfully matched print. Compare the
+  // rectified title and subtitle even when the light level has changed.
+  const pattern=new Float32Array(20*24),current=new Float32Array(pattern.length)
+  let calibrated=false
+  function samePrint(project){
+    let sum=0,squares=0,cross=0,i=0
+    for(let row=0;row<24;row++){
+      const y=(row<14?.125+row*.025:.61+(row-14)*.024)-.5
+      for(let col=0;col<20;col++){
+        const [x,v]=project([(col-9.5)*.044,y*ratio])
+        if(x<2||x>N-3||v<2||v>N-3)return false
+        const l=pixel(x,v)
+        current[i]=l
+        sum+=l
+        squares+=l*l
+        cross+=l*pattern[i++]
+      }
+    }
+    const norm=Math.sqrt(Math.max(0,squares-sum*sum/i))
+    if(norm<12*Math.sqrt(i))return false
+    if(!calibrated){
+      for(let j=0;j<i;j++)pattern[j]=(current[j]-sum/i)/norm
+      calibrated=true
+    }
+    return cross/norm>.55
+  }
   function pixel(x,y){
     const i=Math.floor(x),j=Math.floor(y),p=j*N+i,u=x-i,v=y-j
     return grey[p]*(1-u)*(1-v)+grey[p+1]*u*(1-v)+grey[p+N]*(1-u)*v+grey[p+N+1]*u*v
   }
   // Return null when the surrounding surface and paper have no clear
   // boundary. In that case use the ordinary image-feature pose.
-  function refine(prior) {
+  function refine(prior,source=src,rotated=false) {
     const R=[0,1,2].map(i=>prior.map(row=>row[i]))
     const C=prior.map(row=>row[3]/width+.5*(row[0]+row[1]*ratio))
     if(!Number.isFinite(C[2])||C[2]<1.25||C[2]>24)return null
@@ -69,7 +95,13 @@ export function pageFit(controller,width,height) {
     const outline=corners.map(project)
     const box=half/scale
     ctx.clearRect(0,0,N,N)
-    ctx.drawImage(src,ox-box,oy-box,2*box,2*box,0,0,N,N)
+    if(rotated && source!==src){
+      ctx.save()
+      ctx.translate(N,0)
+      ctx.rotate(Math.PI/2)
+      ctx.drawImage(source,oy-box,src.width-ox-box,2*box,2*box,0,0,N,N)
+      ctx.restore()
+    }else ctx.drawImage(source,ox-box,oy-box,2*box,2*box,0,0,N,N)
     const data=ctx.getImageData(0,0,N,N).data
     // Ignore clipped border pixels instead of treating frame edges as paper.
     for(let i=0;i<grey.length;i++)grey[i]=data[i*4+1]
@@ -149,7 +181,9 @@ export function pageFit(controller,width,height) {
       C[0]+=dx;C[1]+=dy;C[2]+=dz
       for(const axis of R)turn(axis,rx,ry,rz)
     }
+    refine.matches=samePrint(project)
     return C.map((v,i)=>[R[0][i],R[1][i],R[2][i],width*(v-.5*(R[0][i]+ratio*R[1][i]))])
   }
+  refine.reset=()=>{calibrated=false}
   return refine
 }

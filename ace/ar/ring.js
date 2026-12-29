@@ -1,6 +1,6 @@
 import {tubeRadius,ringMid} from './pose.js?v=flat1'
 import {createSparks} from './sparks.js?v=side1'
-import {createLettering} from './lettering.js?v=side1'
+import {createLettering} from './lettering.js?v=fps1'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
 
@@ -14,7 +14,7 @@ function channel(c,i){return ((c>>(16-8*i))&255)/255}
 // A single continuous sweep. The last latitude of the hemisphere IS the
 // first cross section of the green arc. They share vertices and normals.
 function cappedTube(T) {
-  const R=.395, r=tubeRadius, sides=64, cap=28, turns=288
+  const R=.395, r=tubeRadius, sides=40, cap=20, turns=216
   const vertices=[],normals=[],colors=[],progress=[],indices=[]
   let fadeStart=0
   for(let row=-cap;row<=turns;row++) {

@@ -17,8 +17,12 @@ main{background:#080a0e;isolation:isolate;pointer-events:auto}
 body:not([data-mode=home]) :is(#sky,.spectrum,h1){display:none}
 body:is([data-mode=ar],[data-mode=capture]) #feed{display:block}
 #world{pointer-events:auto;touch-action:none;cursor:grab;outline:none}
+#fps{position:absolute;top:calc(var(--top) + 56px);left:50%;transform:translateX(-50%);border-radius:16px;padding:5px 11px;background:#0a0c12dc;color:#fff;white-space:pre;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none}
 #world:active{cursor:grabbing}
-/* Scan and play use the same visible WebGL video layer. */
+/* Keep one full-size video continuously visible from scan through play.
+   Only the background softens. Its size and crop never animate. */
+body[data-mode=ar] #feed{transform:translateZ(0);transition:filter .26s ease}
+body[data-mode=ar] #feed.focused{filter:blur(clamp(1.15px,.28vmin,1.65px))}
 body.scanning #world{pointer-events:none}
 body[data-mode=capture] #world{visibility:hidden}
 #playArea{position:absolute;inset:calc(var(--top) + 40px) 0 calc(var(--bottom) + 122px);pointer-events:none}
@@ -29,7 +33,7 @@ nav{display:flex;gap:10px}
 button,.icon{pointer-events:auto}
 .icon,.action,.pair button,.small{border-radius:40px;border:1px solid #ffffff3b;background:#ffffff0d;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .icon{font-size:17px;width:45px;height:45px;padding:0}
-body[data-mode=ar] .icon,.left{background:#10131cd9}
+body[data-mode=ar] .icon,.left{background:#10131cd9;backdrop-filter:none;-webkit-backdrop-filter:none}
 #meter{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:baseline;gap:8px;line-height:1}
 #rpm{font-size:clamp(26px,4.5vmin,43px);letter-spacing:-.04em;font-weight:680;font-variant-numeric:tabular-nums}
 #meter span{letter-spacing:.08em;font-size:13px;color:#bac5d5;font-weight:600}

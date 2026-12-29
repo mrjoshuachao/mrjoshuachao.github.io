@@ -1,11 +1,11 @@
-import {pageFit} from './page.js?v=side1'
+import {createTracker} from './recognition.js?v=fps1'
 import {listenForOrientation} from './orientation.js?v=side1'
 
 // No camera frame or user-provided image is sent over the network.
 const ar = ()=>import('./vendor/mindar-image.prod.js')
 const video = document.getElementById('feed')
 const frame = document.getElementById('frame')
-let controller, stream, orientation, generation = 0, failSession
+let cancelTracking, stream, orientation, generation = 0, failSession
 let standard
 export const sample = {src:'card.webp?v=br2',aspect:105/148}
 const poor = '這張圖案的明暗變化太少。請換一張有清楚輪廓、細節分布均勻的照片或插畫，避開反光和重複花紋。'
@@ -14,11 +14,8 @@ export function stop() {
   ++generation
   orientation?.stop()
   orientation=null
-  if (controller) {
-    controller.onUpdate = null
-    controller.dispose()
-    controller = null
-  }
+  cancelTracking?.()
+  cancelTracking=null
   stream?.getTracks().forEach(track=>track.stop())
   stream = null
   video.pause()
@@ -50,87 +47,142 @@ export function fitCapture(aspect) {
   frame.style.height=(width/aspect)+'px'
 }
 
-// The bundled moving crop only scans the middle of the video. Run its
-// feature detector on the complete input tensor, in camera coordinates.
-function scanWholeImage(controller) {
-  const crop=controller.cropDetector
-  const Detector=crop.detector.constructor
-  const full=new Detector(controller.inputWidth,controller.inputHeight,false)
-  // A global pass has a fixed feature budget. If fine print was crowded
-  // out, interleave a detailed pass over *any* high-detail part of the
-  // frame. Overlap the tiles and revisit every area, including the corners.
-  const size=crop.cropSize
-  function starts(span) {
-    const n=Math.max(1,Math.ceil((span-size)/(.58*size)))
-    return Array.from({length:n+1},(_,i)=>Math.round((span-size)*i/n))
+// The worker receives one transferable picture at a time. If offscreen
+// WebGL or nested workers are unavailable, run the same tracker locally.
+function remoteTracker() {
+  const worker=new Worker(new URL('./recognition-worker.js?v=fps1',import.meta.url),{type:'module'})
+  let pending,closed=false,fast=typeof VideoFrame==='function',warmed=false
+  function fail(error){
+    pending?.reject(error)
+    pending=null
   }
-  const tiles=[]
-  for(const x of starts(crop.width))for(const y of starts(crop.height))
-    tiles.push({x,y,age:0})
-  let next=null
-  crop.detect=image=>full.detect(image)
-  crop.detectMoving=image=>{
-    if(next) {
-      const {x,y}=next
-      next.age=0
-      next=null
-      return crop._detect(image,x,y)
+  worker.onerror=e=>{e.preventDefault();fail(new Error(e.message))}
+  worker.onmessage=({data})=>{
+    if(data.error)fail(new Error(data.error))
+    else {
+      if('matrix' in data)warmed=true
+      pending?.resolve(data)
+      pending=null
     }
-    const result=full.detect(image)
-    let best=-1
-    for(const tile of tiles) {
-      let detail=0
-      for(const p of result.featurePoints){
-        const x=(p.x-tile.x)/size,y=(p.y-tile.y)/size
-        if(x>=0&&x<=1&&y>=0&&y<=1)detail++
+  }
+  function send(data,transfer=[]){
+    const reply=new Promise((resolve,reject)=>{
+      pending={resolve,reject}
+      worker.postMessage(data,transfer)
+    })
+    // The initial pass compiles the detector's GPU kernels.
+    return deadline(reply,warmed?8:14,'Worker timeout')
+  }
+  return {
+    init:config=>send({config}),
+    async step(now){
+      if(fast){
+        // A transferable video frame can share the camera's pixel buffer,
+        // avoiding a main-thread RGBA copy. Some browsers only transfer bitmaps.
+        let picture
+        try {
+          picture=new VideoFrame(video,{timestamp:Math.round(now*1000)})
+          return await send({frame:picture,now},[picture])
+        }catch(e){
+          picture?.close()
+          if(closed || e.message==='Worker timeout')throw e
+          fast=false
+        }
       }
-      const priority=Math.sqrt(detail)+.9*(++tile.age)
-      if(priority>best){next=tile;best=priority}
-    }
-    return result
+      const frame=await createImageBitmap(video)
+      if(closed){frame.close();return}
+      return send({frame,now},[frame])
+    },
+    stop(){closed=true;worker.terminate();fail(new Error('Stopped'))}
   }
 }
 
-// Validate both halves of the print, even when a clean page boundary is
-// available. A white rectangle alone should never activate the game.
-function followBook(controller,w,h) {
-  const refine=pageFit(controller,w,h)
-  const K=controller.projectionTransform
-  function distributed(hit,pose) {
-    let top=0,bottom=0,left=0,right=0
-    for(let i=0;i<hit.worldCoords.length;i++){
-      const {x,y}=hit.worldCoords[i]
-      if(pose) {
-        const pixel=hit.screenCoords[i]
-        const at=row=>row[0]*x+row[1]*y+row[3]
-        const z=at(pose[2])
-        const dx=(pixel.x-K[0][2])*z/K[0][0]-at(pose[0])
-        const dy=(pixel.y-K[1][2])*z/K[1][1]-at(pose[1])
-        if(Math.hypot(dx,dy)>w*.021)continue
-      }
-      if(y<h*.46)top++
-      if(y>h*.56)bottom++
-      if(x<w*.4)left++
-      if(x>w*.6)right++
+function runTracking(config,active,view,orientation,onReady,onFound,onError) {
+  let engine,remote=false,busy=true,callback,raf,lastFrame=0,lastTime=-1,next=0
+  let found=false,lastSeen=0,ready=false
+  function bind({w,h,focal}){
+    if(!ready){
+      view.setTracking(focal,w,h,orientation)
+      ready=true
+      onReady()
     }
-    return top>=3 && bottom>=3 && left>=2 && right>=2
   }
-  function oblique(pose){
-    const x=pose.map(r=>r[3]+.5*(w*r[0]+h*r[1]))
-    const facing=Math.abs(x.reduce((s,v,i)=>s+v*pose[i][2],0))/Math.hypot(...x)
-    return facing<.78
+  function failed(error) {
+    if(!active())return
+    console.warn('Tracking unavailable',error)
+    onError('無法載入影像辨識功能。請確認網路連線，並在支援 WebGL 的 Safari 或 Chrome 中重新開啟。')
   }
-  controller._trackAndUpdate=async (image,prior,index)=>{
-    const fit=refine(prior)
-    const hit=controller.tracker.track(image,fit||prior,index)
-    if(fit&&distributed(hit,fit))return fit
-    // The print may be too foreshortened to match even though the whole
-    // outline still fits. Continue only a previously verified, unbroken
-    // oblique track. A blank rectangle can never start a new one.
-    if(fit && controller.trackingStates[index].showing && oblique(prior) && oblique(fit))
-      return fit
-    if(!distributed(hit))return null
-    return controller.trackUpdate(fit||prior,hit)
+  async function local(){
+    engine?.stop()
+    remote=false
+    const {Controller}=await ar()
+    if(!active())return
+    engine=createTracker(Controller,config)
+    bind(engine.info)
+  }
+  async function process(now) {
+    busy=true
+    try {
+      const result=remote?await engine.step(now):await deadline(engine.step(video,now),20,'Tracking timeout')
+      if(!active())return
+      next=now+result.delay
+      const t=performance.now()
+      if(result.matrix && view.track(result.matrix)){
+        lastSeen=t
+        if(!found){found=true;onFound(true)}
+      }else if(found && t-lastSeen>320){
+        found=false
+        view.track(null)
+        onFound(false)
+      }
+    }catch(e){
+      if(!active())return
+      if(remote)await local()
+      else throw e
+    }finally{busy=false}
+  }
+  // Rendering never waits for a match. Ignore stale images when the
+  // tracker is occupied, and resume at the newest available frame.
+  function sample(now){
+    if(busy||now<next||video.readyState<2||document.hidden)return
+    process(now).catch(failed)
+  }
+  function fresh(now){
+    if(!active())return
+    callback=video.requestVideoFrameCallback(fresh)
+    lastFrame=now
+    lastTime=video.currentTime
+    view.cameraFrame()
+    sample(now)
+  }
+  function fallback(now){
+    if(!active())return
+    raf=requestAnimationFrame(fallback)
+    if(now-lastFrame>300 && video.currentTime!==lastTime){
+      lastTime=video.currentTime
+      sample(now)
+    }
+  }
+  async function init(){
+    if(typeof OffscreenCanvas==='function' && typeof createImageBitmap==='function' && typeof Worker==='function'){
+      try{
+        engine=remoteTracker()
+        const info=await engine.init(config)
+        if(!active())return
+        bind(info)
+        remote=true
+      }catch{if(active())await local()}
+    }else await local()
+    busy=false
+  }
+  lastFrame=video.requestVideoFrameCallback?performance.now():-Infinity
+  callback=video.requestVideoFrameCallback?.(fresh)
+  raf=requestAnimationFrame(fallback)
+  init().catch(failed)
+  return ()=>{
+    video.cancelVideoFrameCallback?.(callback)
+    cancelAnimationFrame(raf)
+    engine?.stop()
   }
 }
 
@@ -145,17 +197,24 @@ export async function startCamera({target,viewReady,onLive,onReady,onFound,onErr
     return
   }
   try {
-    const pending = navigator.mediaDevices.getUserMedia({audio:false,video:{
-      facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:60}
-    }})
-    if (target) {
-      if(navigator.maxTouchPoints>0)orientation=listenForOrientation()
-      ar().catch(()=>{})
-    }
+    const preferences={facingMode:{ideal:'environment'},width:{ideal:1280},
+      height:{ideal:720},frameRate:{ideal:120}}
+    const pending=navigator.mediaDevices.getUserMedia({audio:false,video:preferences})
+    if(target && navigator.maxTouchPoints>0)orientation=listenForOrientation()
     const s = await pending
     if (!active()) {s.getTracks().forEach(track=>track.stop());return}
     stream=s
-    stream.getVideoTracks()[0].addEventListener('ended',()=>{
+    const track=stream.getVideoTracks()[0]
+    // Some cameras initially choose 30 Hz for the preferred resolution.
+    // Try for at least 60 on the same camera, keeping its original stream
+    // if that combination isn't supported. Never make 60 a startup gate.
+    try {
+      const max=track.getCapabilities?.().frameRate?.max
+      if(track.getSettings?.().frameRate<60 && (max===undefined || max>=60))
+        await track.applyConstraints({...preferences,frameRate:{min:60,ideal:120}})
+    }catch{}
+    if(!active())return
+    track.addEventListener('ended',()=>{
       if (active()) onError('相機已中斷，請重新啟動。')
     })
     video.muted = true
@@ -171,8 +230,7 @@ export async function startCamera({target,viewReady,onLive,onReady,onFound,onErr
   }
   if (!target) { onReady(); return }
   try {
-    // Paint a camera frame before dismissing the loading screen. Scan and
-    // play share one canvas even while the detector is still loading.
+    // Keep one native video under the overlay from acquisition through play.
     const view=await deadline(viewReady,40,'載入逾時')
     if(!active() || !view)return
     view.startPreview()
@@ -185,49 +243,11 @@ export async function startCamera({target,viewReady,onLive,onReady,onFound,onErr
         return r.arrayBuffer()
       }).catch(err=>{standard=undefined;throw err})
     }
-    const [{Controller},bytes]=await deadline(Promise.all([ar(),target.bytes||standard]),40,'載入逾時')
-    if (!active()) return
-    let found=false,lastSeen=0
-    let lastUpdate=performance.now()
-    controller = new Controller({
-      inputWidth:video.videoWidth, inputHeight:video.videoHeight,
-      // Filter rigid poses as a unit in the view. Do not blend the 16
-      // matrix components independently during turning or reacquisition.
-      maxTrack:1,warmupTolerance:1,missTolerance:0,filterMinCF:1,filterBeta:0,
-      onUpdate:({type,worldMatrix})=>{
-        if(!active())return
-        lastUpdate=performance.now()
-        if(type==='updateMatrix' && worldMatrix && view.track(worldMatrix)){
-          lastSeen=lastUpdate
-          if(!found){found=true;onFound(true)}
-        }
-        // Brief blur or an obscured title should not flash the scan UI.
-        if(type==='processDone' && found && lastUpdate-lastSeen>320){
-          found=false
-          view.track(null)
-          onFound(false)
-        }
-      }
-    })
-    const {dimensions:[[w,h]]}=controller.addImageTargetsFromBuffer(bytes)
-    scanWholeImage(controller)
-    if(target===sample)followBook(controller,w,h)
-    view.setTracking(controller,w,h,orientation)
-    await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
-    if (!active()) return
-    controller.dummyRun(video)
-    if (!active()) return
-    onReady()
-    controller.processVideo(video)
-    const monitor = () => {
-      if (!active()) return
-      if (document.hidden) lastUpdate=performance.now()
-      if (performance.now()-lastUpdate>22000) {
-        onError('影像辨識暫時沒有回應。請關閉其他分頁後重試，或先玩 3D 模式。')
-      } else setTimeout(monitor,4000)
-    }
-    lastUpdate=performance.now()
-    setTimeout(monitor,4000)
+    const bytes=await deadline(target.bytes||standard,40,'載入逾時')
+    if(!active())return
+    cancelTracking=runTracking({
+      inputWidth:video.videoWidth,inputHeight:video.videoHeight,bytes,book:target===sample
+    },active,view,orientation,onReady,onFound,onError)
   } catch(e) {
     console.warn('Tracking unavailable',e)
     if (active()) onError('無法載入影像辨識功能。請確認網路連線，並在支援 WebGL 的 Safari 或 Chrome 中重新開啟。')
