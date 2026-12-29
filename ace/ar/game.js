@@ -12,15 +12,15 @@ const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
 // to the scanner preview and the opaque WebGL background that replaces it.
 const cameraBrightness=appleMobile ? .85 : 1
 let mode='boot',current=sample,aspect=1.5,task=0,scanTimer,view,lastRpm=-1,lastStatus=''
-function report(speed,blocked,heat,framing='') {
+function report(speed,blocked,heat) {
   const rpm=Math.round(speed*30/Math.PI)
   if(rpm!==lastRpm) {
     lastRpm=rpm
     text('rpm',rpm)
   }
   const status=blocked?'reverse':heat>.15?'fire':rpm>22?'glow':'idle'
-  if(status+framing===lastStatus)return
-  lastStatus=status+framing
+  if(status===lastStatus)return
+  lastStatus=status
   document.body.dataset.spin=status
   const captions={
     reverse:'順時針會回彈，試試逆時針',
@@ -28,7 +28,7 @@ function report(speed,blocked,heat,framing='') {
     glow:'繼續逆時針撥動，加速到 115 RPM',
     fire:'火花綻放！保持轉速'
   }
-  el('tip').querySelector('span').textContent=framing||captions[status]
+  el('tip').querySelector('span').textContent=captions[status]
   el('tip').querySelector('use').setAttribute('href',status==='fire'?'#spark':'#ccw')
 }
 const modal = el('sheet')
@@ -93,6 +93,7 @@ function setMode(next) {
   show('tools',mode==='home'||mode==='ar')
   show('actions',mode==='home')
   show('leave',mode==='ar')
+  show('pinned',false)
   show('finder',false)
   show('capture',false)
   view?.setMode(mode)
@@ -108,10 +109,13 @@ function resize() {
 }
 function scanState(found) {
   clearTimeout(scanTimer)
-  show('finder',!found)
-  show('control',found)
-  document.body.classList.toggle('scanning',!found)
-  if (!found) {
+  const pinned=!found && view.pinned
+  const scanning=!found && !pinned
+  show('pinned',pinned)
+  show('finder',scanning)
+  show('control',!scanning)
+  document.body.classList.toggle('scanning',scanning)
+  if (scanning) {
     const caption=el('scanHelp').querySelector('span')
     caption.textContent=current===sample?'書封放在畫面任一處即可':'卡片放在畫面任一處即可'
     scanTimer=setTimeout(()=>caption.textContent='讓文字或圖案清楚入鏡，避開反光',6500)
@@ -209,6 +213,11 @@ click('enableCamera',()=>launch())
 click('start',()=>launch())
 click('use',()=>launch())
 click('reset',()=>view?.reset())
+click('rescan',()=>{
+  if(!view?.pinned)return
+  view.rescan()
+  scanState(false)
+})
 click('leave',home)
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||modal.open) return
@@ -232,7 +241,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=lens1').then(({createView})=>{
+    viewReady=import('./view.js?v=keep1').then(({createView})=>{
       view=createView(report,cameraBrightness)
       view.setMode(mode)
       return view

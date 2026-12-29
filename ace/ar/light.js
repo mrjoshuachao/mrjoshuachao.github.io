@@ -102,7 +102,7 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
   }
   const sparks=makeSparkField(T)
   const u={
-    cameraBrightness:{value:cameraBrightness},
+    ground:{value:1},cameraBrightness:{value:cameraBrightness},
     cameraImage:{value:cameraImage},tint:{value:new T.Vector3()},
     sparkField:{value:sparks.image},
     viewToBook:{value:new T.Matrix4()},eye:{value:new T.Vector3()},
@@ -126,7 +126,7 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
     fragmentShader:`
       uniform sampler2D cameraImage,sparkField;
       uniform vec3 eye,tint;
-      uniform float energy,heat,cameraBrightness;
+      uniform float energy,heat,cameraBrightness,ground;
       uniform vec2 blurStep;
       uniform float lensLevel;
       varying vec3 ray;
@@ -162,7 +162,7 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
         float luma=dot(raw,vec3(.21,.72,.07));
         vec3 light=glow*(.19+.81*smoothstep(.015,.56,luma))+fire*1.65;
         vec3 gain=1.-exp(-max(light,vec3(0.)));
-        gl_FragColor=vec4(frame+(1.-frame)*gain,1.);
+        gl_FragColor=vec4(frame+(1.-frame)*gain*ground,1.);
       }`
   })
   const mesh=new T.Mesh(new T.PlaneGeometry(2,2),material)
@@ -177,16 +177,18 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
     u.blurStep.value.set(0,0)
     u.lensLevel.value=0
   }
-  function update(anchor,camera,fx,angle,width,height,dt=1/60){
+  function update(book,camera,fx,angle,width,height,dt=1/60,ground=1){
     mesh.visible=video.readyState>=2 && video.videoHeight>0
     if(!mesh.visible)return
-    anchor.updateMatrixWorld(true)
-    inv.copy(anchor.matrixWorld).invert()
+    // Project onto the measured surface even if the ring is being kept
+    // inside the frame. Fade reflections when that surface is no longer known.
+    u.ground.value=ground
+    inv.copy(book).invert()
     u.eye.value.setFromMatrixPosition(inv)
     u.viewToBook.value.multiplyMatrices(inv,camera.projectionMatrixInverse)
     const cover=Math.max(width/video.videoWidth,height/video.videoHeight)
     u.crop.value.set(width/(video.videoWidth*cover),height/(video.videoHeight*cover))
-    // Ease in only while the page is tracked. Keep the footprint circular
+    // Ease in while the ring is visible. Keep the footprint circular
     // after object-fit cropping, and bound the spacing on high-DPI feeds.
     focus=Math.min(1,focus+dt/.26)
     const radius=Math.min(1.1+.00085*Math.min(width,height),1.9*cover)

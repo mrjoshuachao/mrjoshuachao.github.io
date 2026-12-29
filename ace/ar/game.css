@@ -44,6 +44,9 @@ body[data-mode=ar] #meter{border-radius:36px;background:#0a0c12dc;padding:10px 2
 body[data-spin=reverse] #tip svg{color:#ff775a}
 body[data-spin=fire] #tip svg{color:#ffde84}
 body[data-mode=ar] #tip{background:#080b12d9;padding:11px 16px;border-radius:40px;font-size:15px}
+#pinned{display:flex;align-items:center;gap:14px;padding:0 0 0 16px;border-radius:32px;background:#080b12e8;font-size:14px;color:#ebeff5}
+#rescan{height:44px;border-radius:32px;padding:0 15px;gap:6px;background:#ffffff12;color:var(--accent)}
+#pinned:not([hidden])+#tip{display:none}
 #actions{display:flex;align-items:center;gap:14px}
 .action{font-size:clamp(17px,2.4vmin,21px);height:clamp(53px,7.2vmin,66px);letter-spacing:.02em;min-width:9.5em;padding:0 1em;font-weight:700}
 .accent{color:#081915;background:var(--accent);border-color:transparent}

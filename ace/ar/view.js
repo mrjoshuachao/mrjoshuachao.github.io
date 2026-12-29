@@ -1,9 +1,10 @@
 import * as T from './vendor/three.module.min.js'
 import {placeRing,ringMid} from './pose.js?v=flat1'
 import {createFollower} from './follow.js?v=glide1'
+import {createVisibility} from './visibility.js?v=keep1'
 import {Wheel} from './motion.js'
 import {createRing} from './ring.js?v=flat2'
-import {createSurfaceLight} from './light.js?v=lens1'
+import {createSurfaceLight} from './light.js?v=keep1'
 
 const el=id=>document.getElementById(id)
 export function createView(report,cameraBrightness=1) {
@@ -18,7 +19,8 @@ export function createView(report,cameraBrightness=1) {
   anchor.add(ring.root)
   scene.add(anchor)
   let mode, width, height, arFocal, gesture, last=0
-  let isAR=false,surface,follower
+  const visibility=createVisibility(),book=new T.Matrix4()
+  let isAR=false,surface,follower,lost=false
   function resize() {
     width=canvas.clientWidth
     height=canvas.clientHeight
@@ -64,6 +66,8 @@ export function createView(report,cameraBrightness=1) {
   }
   function setMode(next) {
     if(isAR)surface?.stop()
+    lost=false
+    visibility.clear()
     mode=next
     isAR=mode==='ar'
     placeRing(ring.root,isAR)
@@ -87,18 +91,28 @@ export function createView(report,cameraBrightness=1) {
     resize()
   }
   function track(matrix){
-    if(matrix){
-      if(!follower.observe(matrix,now()))return false
-      anchor.visible=true
-      return true
+    // A missing frame is not an instruction to clear the scene. Leave the
+    // camera running, keep the last display pose and preserve wheel momentum.
+    if(!matrix){
+      lost=anchor.visible
+      return false
     }
-    follower.clear()
-    surface?.refocus()
+    if(lost)follower.clear()
+    if(!follower.observe(matrix,now()))return false
+    lost=false
+    anchor.visible=true
+    return true
+  }
+  function rescan(){
+    if(!lost)return
+    lost=false
     anchor.visible=false
-    if(gesture) wheel.up(now(),true)
-    gesture=null
+    follower.clear()
+    visibility.clear()
+    surface.refocus()
+    surface.resetExposure()
+    reset()
     renderer.clear()
-    return false
   }
   // Unproject into the current ring plane. Both touch samples use the same
   // current pose, so movement of the phone alone cannot add angular momentum.
@@ -155,18 +169,6 @@ export function createView(report,cameraBrightness=1) {
     wheel.move(e.key==='ArrowRight'?-.7:.61,t)
     wheel.up(t)
   })
-  const point=new T.Vector3(),eye=new T.Vector3()
-  function framing(){
-    if(!isAR)return ''
-    const matrix=ring.root.matrixWorld
-    eye.setFromMatrixPosition(inverse.copy(matrix).invert())
-    eye.z-=ringMid
-    if(eye.z<.38*eye.length())return '請將鏡頭移到書封上方'
-    point.set(0,0,ringMid).applyMatrix4(matrix).project(camera)
-    if(Math.abs(point.x)>.92||Math.abs(point.y)>.92)
-      return '稍微退後，讓圓環完整入鏡'
-    return ''
-  }
   function draw(ms) {
     requestAnimationFrame(draw)
     const t=ms*.001
@@ -184,17 +186,20 @@ export function createView(report,cameraBrightness=1) {
         if(video.style.filter!==css)video.style.filter=css
       }
     }
-    if(!anchor.visible)return
+    if(!anchor.visible || !width || !height)return
+    let light=1
     if(isAR) {
-      follower.draw(anchor.matrix,now(),dt)
+      follower.draw(book,now(),dt)
+      const focal=height*camera.projectionMatrix.elements[5]*.5
+      light=visibility.draw(anchor.matrix,book,focal,width,height,dt,lost)
       anchor.matrixWorldNeedsUpdate=true
     }
     const fx=ring.update(t,dt,wheel,isAR,reduce.matches)
-    if(isAR)surface?.update(anchor,camera,fx,wheel.angle,width,height,dt)
+    if(isAR)surface.update(book,camera,fx,wheel.angle,width,height,dt,light)
     renderer.render(scene,camera)
-    report(wheel.displaySpeed,wheel.reverse,fx.heat,framing())
+    report(wheel.displaySpeed,wheel.reverse,fx.heat)
   }
   setMode('home')
   requestAnimationFrame(draw)
-  return {resize,setMode,setTracking,track,reset}
+  return {resize,setMode,setTracking,track,reset,rescan,get pinned(){return lost}}
 }
