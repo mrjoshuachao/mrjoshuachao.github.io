@@ -16,6 +16,7 @@ export function createVisibility(){
   const originalRay=new Vector3(),displayRay=new Vector3(),normal=new Vector3()
   const modelScale=new Vector3()
   let ready=false,pinned=false,progress=1,light=1,zoomFactor=1
+  let fit=1,duration=.1
 
   function draw(out,source,focal,width,height,dt,lost,turn=null,inspection=null,requestedZoom=1){
     const short=Math.min(width,height)
@@ -35,7 +36,11 @@ export function createVisibility(){
       // Leave the centre attached for small excursions beyond the edge.
       // Keep the projected centre on the cover for as long as the ring fits.
       const room=Math.min((right-Math.abs(x))/rx,(top-Math.abs(y))/ry)
-      const size=Math.min(natural,Math.max(natural*.64,room))
+      // A vibrating centre near the viewport margin must not repeatedly
+      // resize the ring. Ease only the automatic edge fit, never pinch zoom.
+      const desired=Math.max(.64,Math.min(1,room/natural))
+      fit=ready?fit+(desired-fit)*(1-Math.exp(-dt/.041)):desired
+      const size=natural*fit
       screen.set(bound(x,right-rx*size),bound(y,top-ry*size),size)
       // Fitting an off-screen centre changes the eye ray. Rotate the whole
       // object by that SAME ray change, preserving the local view exactly.
@@ -43,11 +48,16 @@ export function createVisibility(){
       originalRay.copy(centre).normalize()
       displayRay.set(screen.x,screen.y,-focal).normalize()
       rotation.premultiply(correction.setFromUnitVectors(originalRay,displayRay))
-      if(pinned)progress=0
+      if(pinned){
+        progress=0
+        // Keep routine reacquisition short, but do not teleport across
+        // the screen if the camera moved a long way during a dropout.
+        duration=.09+Math.min(.15,.27*screen.distanceTo(held)/short+.07*rotation.angleTo(heldRotation))
+      }
       if(progress<1){
         // Blend from the frozen pose only on reacquisition. Normal tracking
         // goes straight through, without a second low-pass filter.
-        progress=Math.min(1,progress+Math.min(dt,.045)/.098)
+        progress=Math.min(1,progress+Math.min(dt,.034)/duration)
         const remaining=1-ease(progress)
         screen.lerp(held,remaining)
         rotation.slerp(heldRotation,remaining)
@@ -92,7 +102,13 @@ export function createVisibility(){
     light+=((lost?0:progress)-light)*(1-Math.exp(-dt/.14))
     return light
   }
-  return {draw,get zoom(){return zoomFactor},clear(){
+  function resume(){
+    if(!ready || pinned || progress<1)return
+    held.copy(screen)
+    heldRotation.copy(rotation)
+    pinned=true
+  }
+  return {draw,resume,get zoom(){return zoomFactor},clear(){
     ready=pinned=false
     progress=light=zoomFactor=1
     held.set(0,0,0)

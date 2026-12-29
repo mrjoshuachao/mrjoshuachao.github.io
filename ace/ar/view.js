@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import {placeRing,ringMid} from './pose.js?v=flat1'
-import {createFollower} from './follow.js?v=pose2'
-import {createVisibility} from './visibility.js?v=pose2'
+import {createFollower} from './follow.js?v=steady1'
+import {createVisibility} from './visibility.js?v=steady1'
 import {createTurn} from './orientation.js?v=pose2'
 import {Wheel} from './motion.js'
 import {createRing} from './ring.js?v=fps1'
@@ -24,7 +24,7 @@ export function createView(report,cameraBrightness=1) {
   let isAR=false,surface,follower,turn,lost=false
   const stats=new URLSearchParams(location.search).has('fps')?el('fps'):null
   let frames=0,pictures=0,started=0
-  let pictureTime=0
+  let pictureTime=0,lastAccepted=0
   function cameraFrame(t){pictureTime=t;if(stats)pictures++}
   function countFrame(t) {
     if(!stats)return
@@ -157,7 +157,7 @@ export function createView(report,cameraBrightness=1) {
     }
     scale=1
     windowStart=0
-    pictureTime=0
+    pictureTime=lastAccepted=0
     started=now()
     frames=pictures=0
     surface.start()
@@ -185,6 +185,10 @@ export function createView(report,cameraBrightness=1) {
     }
     if(lost)follower.clear()
     if(!follower.observe(matrix,captured,precise))return false
+    // A slow detector can return a pose after a gap without sending a
+    // single "lost" event. Use the same recovery as an explicit loss.
+    if(!lost && lastAccepted && captured-lastAccepted>.19)visibility.resume()
+    lastAccepted=captured
     if(focal!==arFocal){
       arFocal=focal
       resize()

@@ -1,4 +1,4 @@
-import {pageFit} from './page.js?v=pose2'
+import {pageFit} from './page.js?v=steady1'
 
 // The bundled moving crop only scans the middle of the video. Run its
 // feature detector on the complete input tensor, in camera coordinates.
@@ -165,7 +165,7 @@ export function createTracker(Controller,{inputWidth,inputHeight,bytes,book}) {
       }
       if(rotated)matrix=controller.getRotatedZ90Matrix(matrix)
     }
-    return {matrix,precise,focal:page?.refine.focal||focal,delay:prior?0:now-lastMatch<600?20:115}
+    return {matrix,precise:precise && !!page?.refine.strong,focal:page?.refine.focal||focal,delay:prior?0:now-lastMatch<600?20:115}
   }
   return {info:{w,h,focal},step,stop(){closed=true;controller.dispose()}}
 }

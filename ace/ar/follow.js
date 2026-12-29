@@ -7,14 +7,43 @@ const clamp=x=>Math.max(0,Math.min(1,x))
 const ease=x=>{x=clamp(x);return x*x*(3-2*x)}
 const weight=(dt,seconds)=>1-Math.exp(-dt/seconds)
 
+// Use the magnitude AND consistency of the motion. A single noisy reading
+// (particularly a plane normal estimated from small text) is not velocity.
+function channel(){
+  let px=0,py=0,speed=0
+  return {
+    lead:0,
+    clear(){px=py=speed=this.lead=0},
+    update(x,y,dt,noise,precise,quiet=.125){
+      const length=Math.hypot(x,y),past=Math.hypot(px,py)
+      const direction=(x*px+y*py)/Math.max(1e-9,past*length)
+      const agreement=ease((direction-.25)/.65)*ease(past/noise)
+      const movement=ease((length/noise-.65)/1.9)
+      // Fast movements with reliable edges can start within one image.
+      // Low-confidence measurements need a second consistent observation.
+      const single=precise?.78:.21
+      const strength=movement*(single+(1-single)*agreement)
+      speed=Math.max(strength,speed*Math.exp(-dt/.032)*agreement)
+      this.lead=speed*agreement
+      px=x;py=y
+      return weight(Math.min(dt,.05),(quiet+(precise?0:.045))*(1-speed)**2+.009)
+    }
+  }
+}
+
 export function createFollower(width,height){
   const offset=new Matrix4().makeScale(width,width,width).setPosition(width*.5,height*.5,0)
   const measured=new Matrix4(),scale=new Vector3(width,width,width)
   const v=()=>new Vector3(),q=()=>new Quaternion()
   const sample=v(),centre=v(),last=v(),probe=v(),delta=v(),velocity=v()
   const rotation=q(),target=q(),shown=q(),previous=q(),check=q()
-  const scratch=v(),step=q(),spin=q(),identity=q(),leadTurn=q()
-  let valid=false,time=0,pending=0,fast=0,turning=0,zoom=0,period=1/60
+  const scratch=v(),step=q(),increment=q(),spin=v(),leadTurn=q()
+  const pan=channel(),depthAxis=channel(),tilt=channel(),roll=channel()
+  let valid=false,time=0,pending=0,period=1/60,good=false
+  function brake(){
+    velocity.set(0,0,0);spin.set(0,0,0)
+    pan.clear();depthAxis.clear();tilt.clear();roll.clear()
+  }
 
   function observe(matrix,now,precise=false){
     if(!matrix||matrix.length!==16||!matrix.every(Number.isFinite))return false
@@ -31,7 +60,7 @@ export function createFollower(width,height){
     if(!valid||now-time>.58){
       centre.copy(sample);last.copy(sample)
       target.copy(rotation);previous.copy(rotation)
-      velocity.set(0,0,0);spin.identity();pending=fast=turning=zoom=0
+      brake();pending=0;good=precise
       time=now
       valid=true
       return true
@@ -49,37 +78,40 @@ export function createFollower(width,height){
       if(++pending<(precise?2:3))return false
     }
     pending=0
-    const travel=Math.hypot(sample.x-centre.x,sample.y-centre.y)*depth
-    const depthChange=Math.abs(sample.z-centre.z)
-    const tilt=rotation.angleTo(target)
-    const memory=Math.exp(-dt/.055)
-    fast=Math.max(ease((travel-.001)/.0045),fast*memory)
-    zoom=Math.max(ease((depthChange-.0014)/.008),zoom*memory)
-    turning=Math.max(ease((tilt-(precise?.003:.011))/(precise?.012:.045)),turning*memory)
-    // One adaptive pose filter. A moving cover drives the next draw directly.
-    // Keep the stronger noise rejection only within the stationary band.
-    const gain=(quiet,motion)=>weight(dt,quiet*(1-motion)+(precise?.003:.010)*motion)
-    const xy=gain(.065,fast)
-    centre.x+=(sample.x-centre.x)*xy
-    centre.y+=(sample.y-centre.y)*xy
-    centre.z+=(sample.z-centre.z)*gain(.08,zoom)
-    target.slerp(rotation,gain(precise?.085:.145,turning))
+    const interrupted=cut || dt>.095 || good!==precise
+    if(interrupted)brake()
+    good=precise
+    delta.subVectors(sample,centre)
+    const xy=pan.update(delta.x*depth,delta.y*depth,dt,precise?.0035:.007,precise,.086)
+    const dz=depthAxis.update(delta.z,0,dt,precise?.004:.009,precise)
+    centre.x+=delta.x*xy
+    centre.y+=delta.y*xy
+    centre.z+=delta.z*dz
 
-    if(cut||dt>.09){
-      velocity.set(0,0,0)
-      spin.identity()
-    }else{
-      delta.subVectors(sample,last).divideScalar(dt)
-      delta.z=Math.max(-.86,Math.min(.86,delta.z))
-      const limit=Math.max(1,Math.hypot(delta.x,delta.y)*depth/3)
+    // The local Z component is in-plane roll. Isolate it from the two
+    // axes which swing the elevated ring through a much larger arc.
+    step.copy(target).invert().multiply(rotation).normalize()
+    const sign=step.w<0?-1:1
+    const swing=tilt.update(2*sign*step.x,2*sign*step.y,dt,precise?.008:.054,precise,.148)
+    const twist=roll.update(2*sign*step.z,0,dt,precise?.0045:.012,precise)
+    increment.set(sign*step.x*swing,sign*step.y*swing,sign*step.z*twist,
+      1-(1-Math.abs(step.w))*Math.max(swing,twist)).normalize()
+    target.multiply(increment).normalize()
+
+    if(!interrupted){
+      // Estimate motion from the filtered increments, not the difference
+      // between two raw normals. Never project an unverified reversal.
+      delta.set(xy*delta.x/dt,xy*delta.y/dt,dz*delta.z/dt)
+      delta.z=Math.max(-.8,Math.min(.8,delta.z))
+      const limit=Math.max(1,Math.hypot(delta.x,delta.y)*depth/2.8)
       delta.x/=limit;delta.y/=limit
-      // Stop or reverse promptly, without carrying the preceding motion.
-      velocity.lerp(delta,delta.dot(velocity)<=0?1:weight(dt,.014))
-      step.copy(previous).invert().multiply(rotation).normalize()
-      // Store an angular increment for a fixed 10 ms, independent of
-      // variable camera cadence. Keep quaternion interpolation on SO(3).
-      step.slerp(identity,1-Math.min(.01/dt,.032/Math.max(1e-7,turn)))
-      spin.slerp(step,weight(dt,.013))
+      if(delta.x*velocity.x+delta.y*velocity.y<=0)pan.lead=0
+      if(delta.z*velocity.z<=0)depthAxis.lead=0
+      velocity.lerp(delta,weight(dt,.024))
+      scratch.set(increment.x,increment.y,increment.z).multiplyScalar(2/dt).clampLength(0,2.7)
+      if(scratch.x*spin.x+scratch.y*spin.y<=0)tilt.lead=0
+      if(scratch.z*spin.z<=0)roll.lead=0
+      spin.lerp(scratch,weight(dt,.023))
     }
     period=dt
     last.copy(sample)
@@ -92,11 +124,14 @@ export function createFollower(width,height){
     // Predict only up to the latest camera image already on screen. Never
     // move past a stopped video or coast indefinitely after covering the lens.
     const age=Math.max(0,pictureTime-time)
-    const lead=Math.min(age,.036,period*1.5)*clamp((.088-age)/.046)
-    const distance=width*Math.exp(centre.z+velocity.z*lead*zoom)
-    scratch.set((centre.x+velocity.x*lead*fast)*distance,
-                (centre.y+velocity.y*lead*fast)*distance,-distance)
-    leadTurn.copy(identity).slerp(spin,lead*100*turning)
+    // Saturate and hold. Reducing a prediction just because a frame is
+    // late used to move the ring backwards between two measurements.
+    const lead=Math.min(age,good?.026:.012,period)
+    const distance=width*Math.exp(centre.z+velocity.z*lead*depthAxis.lead)
+    scratch.set((centre.x+velocity.x*lead*pan.lead)*distance,
+                (centre.y+velocity.y*lead*pan.lead)*distance,-distance)
+    leadTurn.set(spin.x*tilt.lead*lead*.5,spin.y*tilt.lead*lead*.5,
+      spin.z*roll.lead*lead*.5,1).normalize()
     shown.copy(target).multiply(leadTurn).normalize()
     out.compose(scratch,shown,scale)
   }
