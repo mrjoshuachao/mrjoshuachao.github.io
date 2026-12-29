@@ -1,7 +1,7 @@
 import {arc,sampleArc} from './pigment.js?v=20d805b7752564a1'
 import {tubeRadius,ringMid,ringRadius} from './pose.js?v=0ef9379de238a103'
 import {createSparks,sparkStart} from './sparks.js?v=8f91834b356da9a8'
-import {createLettering} from './lettering.js?v=72ddc8589284c4d0'
+import {createLettering} from './lettering.js?v=507bb8f3d158c222'
 import {maxGestureSpeed} from './motion.js?v=a1b849944488c95e'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -53,19 +53,15 @@ export function createRing(T) {
   const root=new T.Group(),rotor=new T.Group()
   const sparks=createSparks(T)
   const {labels,letters,mark,shade,trim,strokes,trails}=createLettering(T)
-  const {opacity,wave,hop}=labels.material.uniforms
-  const hopShadow={value:new T.Vector3()}
-  const shutter={value:0},waveRate={value:0}
-  // Sample the same rigid glyph at its previous angle AND height. A flat
-  // shutter plane would leave an unrelated halo below the crests.
+  const {opacity,hops}=labels.material.uniforms
+  const shutter={value:0}
+  // During rotation every trail stays on the same plane as its letter.
   const exposure=new T.Mesh(trails,new T.ShaderMaterial({
-    uniforms:{strokes:{value:strokes},shutter,opacity,wave,waveRate},
+    uniforms:{strokes:{value:strokes},shutter,opacity},
     transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
     vertexShader:`
-      attribute vec2 wavePhase;
       attribute float age;
-      uniform vec3 wave;
-      uniform float shutter,waveRate,opacity;
+      uniform float shutter,opacity;
       varying vec2 tex;
       varying float weight;
       mat2 rotateBy(float a){
@@ -75,10 +71,9 @@ export function createRing(T) {
       void main(){
         float angle=shutter*age;
         vec2 xy=rotateBy(-angle)*position.xy;
-        float z=wave.z+dot(wave.xy,rotateBy(-angle*waveRate)*wavePhase);
-        vec4 eye=modelViewMatrix*vec4(xy,z,1.);
+        vec4 eye=modelViewMatrix*vec4(xy,0.,1.);
         if(dot(normalMatrix*vec3(0.,0.,1.),eye.xyz)>0.)
-          eye=modelViewMatrix*vec4(xy,z-.0146,1.);
+          eye=modelViewMatrix*vec4(xy,-.0146,1.);
         gl_Position=projectionMatrix*eye;
         tex=uv;
         weight=(1.4-.8*age)*(1.-opacity)/${trails.instanceCount}.;
@@ -108,7 +103,7 @@ export function createRing(T) {
   ramp.needsUpdate=true
   root.add(rotor,mark)
   const cameraMode={value:0}
-  const uniforms={shade:{value:shade},shutter,wave,hopShadow,ramp:{value:ramp},cameraMode,energy:{value:0},heat:{value:0}}
+  const uniforms={shade:{value:shade},shutter,hops,ramp:{value:ramp},cameraMode,energy:{value:0},heat:{value:0}}
   const vert=`
     varying vec2 coord;
     varying vec3 eye,norm;
@@ -141,7 +136,7 @@ export function createRing(T) {
       varying float turn;
       uniform sampler2D shade,ramp;
       uniform float shutter;
-      uniform vec3 wave,hopShadow;
+      uniform vec4 hops[3];
       vec3 sampleInk(float at){
         return texture2D(ramp,vec2((max(0.,at)*24.+.5)/25.,.5)).rgb;
       }
@@ -170,13 +165,12 @@ export function createRing(T) {
         base+=vec3(.3,.5,.75)*rim*.52;
 
         base+=energy*(dye*.38+vec3(.125,.12,.08))+.12*heat*rim;
-        // Third harmonic of the local polar angle follows the letters.
-        vec2 d=normalize(local.xy);
-        vec2 crest=d*(4.*d*d-3.)*vec2(1.,-1.);
-        float lift=wave.z+dot(wave.xy,crest);
-        if(hopShadow.z>0.){
-          vec2 offset=local.xy+vec2(-.10,.145)*(.181-local.z)-hopShadow.xy;
-          lift+=hopShadow.z*(1.-smoothstep(.023,.043,length(offset)));
+        float lift=0.;
+        for(int i=0;i<3;i++){
+          if(hops[i].z>0.){
+            vec2 offset=local.xy+vec2(-.10,.145)*(.181-local.z)-hops[i].xy;
+            lift=max(lift,hops[i].z*(1.-smoothstep(.023,.043,length(offset))));
+          }
         }
         vec2 projected=local.xy+vec2(-.10,.145)*(.181+lift-local.z);
         float shadow=texture2D(shade,projected+.5).a;
@@ -269,38 +263,25 @@ export function createRing(T) {
     if(!target && rise<.00005)rise=0
     mark.position.z=restHeight+rise
   }
-  // Phase is integrated in the rotating frame. The wave travels back
-  // through the glyphs, leaving a slower, visible roll in the camera view.
-  let travel=0,waveStrength=0
-  function rollLetters(speed,dt,reduce){
-    const power=clamp(speed/maxGestureSpeed)
-    const target=Math.pow(power,.72)*(reduce?.25:1)
-    waveStrength+=(target-waveStrength)*(1-Math.exp(-dt/(target>waveStrength?.10:.15)))
-    if(!target && waveStrength<.0005)waveStrength=0
-    // The observer sees (3 - rate) crests per turn. Move this closer
-    // to three for a slower sweep when reduced motion is enabled.
-    waveRate.value=reduce?2.75:2.35
-    travel=(travel+dt*speed*waveRate.value)%tau
-    // Keep the bottom of every letter clear of the tube, even at full
-    // speed. The tallest face remains inside the .52 visibility sphere.
-    const amplitude=.061*waveStrength
-    wave.value.set(amplitude*Math.cos(travel),-amplitude*Math.sin(travel),.024*waveStrength)
-  }
-  // Time one complete pass from a shared clock. Each letter owns exactly
-  // one non-overlapping interval, regardless of the screen refresh rate.
+  // The crest travels one letter per beat. Each hop lasts three beats,
+  // including the lead-in and landing within the same three-second pass.
   const restSeconds=7,passSeconds=3
-  let stillSince=null
+  let stillSince=null,lastCrest=null
+  function clearHops(){
+    if(lastCrest===null)return
+    for(const h of hops.value)h.set(0,0,0,-1)
+    lastCrest=null
+  }
   function cancelIdle(){
     stillSince=null
-    hop.value.set(-1,0)
-    hopShadow.value.set(0,0,0)
+    clearHops()
   }
   function idleTime(t){
     return stillSince===null?-1:(t-stillSince)%(restSeconds+passSeconds)-restSeconds
   }
   function hopping(t){
     // Also draw the landing frame before the desktop preview slows down.
-    return hop.value.x>=0 || idleTime(t)>=0
+    return lastCrest!==null || idleTime(t)>=0
   }
   function idleLetters(t,wheel,reduce){
     if(wheel.displaySpeed || wheel.pressed || wheel.reverse || wheel.spring || wheel.springVelocity){
@@ -309,20 +290,25 @@ export function createRing(T) {
     }
     stillSince??=t
     const elapsed=idleTime(t)
-    if(elapsed<0){
-      hop.value.set(-1,0)
-      hopShadow.value.set(0,0,0)
-      return
+    if(elapsed<0)return clearHops()
+    let cursor=elapsed*(letters.length+2)/passSeconds-1.5
+    // Recover a missed beat on the next frame without extending the pass.
+    const next=(lastCrest??-1)+1
+    if(Math.round(cursor)>next)cursor=next
+    lastCrest=Math.round(cursor)
+    for(let i=0;i<3;i++){
+      const index=lastCrest+i-1,letter=letters[index]
+      const h=hops.value[i]
+      if(!letter){
+        h.set(0,0,0,-1)
+        continue
+      }
+      // Symmetric arc with zero velocity at takeoff, peak and landing.
+      // At each peak the neighbours are about 45% up on opposite slopes.
+      const q=Math.min(1,((cursor-index)/1.5)**2)
+      const height=(reduce?.020:.080)*(1-q)*(1-q)*(1+q)
+      h.set(letter.x,letter.y,height,index)
     }
-    const step=elapsed*letters.length/passSeconds
-    // A late camera frame can miss an entire hop. Show that letter at
-    // its peak for one frame and catch up without moving the deadline.
-    const next=hop.value.x<0?0:hop.value.x+Number(hop.value.y>0)
-    const index=Math.min(Math.floor(step),next,letters.length-1)
-    const u=step-index>=1?.5:step-index
-    const height=(reduce?.020:.080)*4*u*(1-u)
-    hop.value.set(index,height)
-    hopShadow.value.set(letters[index].x,letters[index].y,height)
   }
   let level=0,heat=0,phase=0
   function setExposure(speed,reduce){
@@ -336,9 +322,8 @@ export function createRing(T) {
     opacity.value=exposure.visible?1-.49*blend:1
   }
   function reset(){
-    level=heat=phase=rise=travel=waveStrength=0
+    level=heat=phase=rise=0
     cancelIdle()
-    wave.value.set(0,0,0)
     mark.position.z=restHeight
     setExposure(0,false)
     sparks.reset()
@@ -358,7 +343,6 @@ export function createRing(T) {
     rotor.rotation.z=aura.rotation.z=wheel.angle
     cameraMode.value=isAR?1:0
     liftTitle(speed,dt,isAR,reduce)
-    rollLetters(speed,dt,reduce)
     idleLetters(t,wheel,reduce)
     trim.visible=isAR
     ticks.visible=!isAR

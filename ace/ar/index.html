@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant" data-release="4cdef0ba866c46da">
+<html lang="zh-Hant" data-release="53326c7e9e774355">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -8,8 +8,8 @@
   <meta name="description" content="以《BEYOND REASONING》書封喚出 ACE 學習循環。在螢幕上逆時針撥動 3D 圓環，讓火花綻放。">
   <link rel="stylesheet" href="game.css?v=dd45c0552097fb0d">
   <link rel="icon" href="dial.svg?v=94a39f9ef36d5966">
-  <link rel="modulepreload" href="./game.js?v=f3eff6ddac9d95dc">
-  <link rel="modulepreload" href="./view.js?v=cb8a074b453e9de7">
+  <link rel="modulepreload" href="./game.js?v=6817d08fcdd6cf73">
+  <link rel="modulepreload" href="./view.js?v=3875d9d19dc39906">
   <link rel="modulepreload" href="./vendor/three.module.min.js?v=3e690ac7d180b0aa">
 </head>
 <body data-mode="boot">
@@ -77,8 +77,8 @@
       <div class="invitation">
         <button id="enableCamera"><svg aria-hidden="true"><use href="#camera"/></svg>啟用相機以體驗 AR 小遊戲</button>
         <small class="releaseInfo">
-          <span>版本 <bdi id="releaseVersion">v1.0.8</bdi></span>
-          <span title="台灣時間（UTC+8）">最後更新 <time id="releaseTime" datetime="2026-12-29T18:50:13+08:00">2026/12/29 18:50</time></span>
+          <span>版本 <bdi id="releaseVersion">v1.0.9</bdi></span>
+          <span title="台灣時間（UTC+8）">最後更新 <time id="releaseTime" datetime="2026-12-29T22:58:27+08:00">2026/12/29 22:58</time></span>
         </small>
         <p>先讓書封入鏡。開啟方向感測，斜拍時也能轉動視角。</p>
       </div>
@@ -115,8 +115,8 @@
     <div id="guidePanel" hidden>
       <ol>
         <li><b>用手指逆時針撥動</b>在螢幕上沿圓環滑動後放手。順時針撥動有阻力，放手就會回彈。</li>
-        <li><b>看字母跳波浪舞</b>圓環停穩 7 秒後，外圈英文字母會一個接一個跳起、落下，3 秒跳完一圈。只要圓環保持靜止，等 7 秒就會再跳一次。</li>
-        <li><b>連續撥動加速</b>外圈的白字會沿著圓環依序起伏。轉得越快，波浪越高、起伏越快，中央的 ACE LEARNING CYCLE 三行字也會升得越高。減速時，白字會慢慢回到原位。圓環會逐漸亮起、閃爍，實拍背景會隨轉速變暗。減速時背景會慢慢變亮。加速到每分鐘 115 轉左右，整圈就會持續發光，火花會帶著噴出位置的顏色向外飛散，落地光暈會逐次縮小、變暗。轉得越快，火花飛得越遠，落地後也會彈得更遠、更多次。旋轉聲會隨轉速變化，點喇叭圖示即可靜音。</li>
+        <li><b>看字母跳波浪舞</b>圓環停穩 7 秒後，一道波浪會沿著外圈白字移動，3 秒繞完一圈。當一個字母升到最高點，前一個正在落下，下一個正往上跳。圓環持續靜止時，每隔 7 秒會再跳一次。</li>
+        <li><b>連續撥動加速</b>外圈白字會保持齊平，跟著圓環旋轉。轉得越快，中央的 ACE LEARNING CYCLE 三行字升得越高，減速時會慢慢降回原位。圓環會逐漸亮起、閃爍，實拍背景會隨轉速變暗。減速時背景會慢慢變亮。加速到每分鐘 115 轉左右，整圈就會持續發光，火花會帶著噴出位置的顏色向外飛散，落地光暈會逐次縮小、變暗。轉得越快，火花飛得越遠，落地後也會彈得更遠、更多次。旋轉聲會隨轉速變化，點喇叭圖示即可靜音。</li>
         <li><b>讓圓環浮在書封上</b>將 A6 書封平放在桌上，書封出現在畫面任一處都可以辨識。圓環會平躺在書封上方，底面離書封約 10 公分。先稍微斜拍，讓鏡頭看清書名與四條邊，遊戲就能自動校正透視。靠得很近時，圓環可能超出畫面，稍微拉遠即可看見全貌。</li>
         <li><b>從側面和底部看圓環</b>移動鏡頭，從低處看向圓環。看不清書封時，圓環會留在畫面內。允許動作與方向存取後，轉動手機也能改變視角。再對準書封就會自動定位。</li>
         <li><b>雙指縮放或翻看模型</b>兩指張開可放大，捏合可縮小。放手後會保留大小，點右上角的重設按鈕可恢復原尺寸。兩指同向滑動可翻看底面，放手後回到鏡頭視角。</li>
@@ -134,5 +134,5 @@
     <p id="updateStatus"></p>
     <button class="action accent" id="retryUpdate" hidden>重新載入</button>
   </section>
-  <script type="module" src="./boot.js?v=96dc24828bc1d283"></script>
+  <script type="module" src="./boot.js?v=27c577146882e0de"></script>
 </body></html>

@@ -1,7 +1,6 @@
 import {words,title} from './outlines.js?v=4a2f7c2ea7e83e88'
 
-// The source is ordered by contour size, not reading order. Use the angular
-// centre of each outline so the three crests meet seamlessly at twelve.
+// The artwork uses a radius of 1248 px for the centreline of the ring.
 const scale=.395/1248
 function glyphLayout(){
   const glyphs=[]
@@ -16,15 +15,13 @@ function glyphLayout(){
     // The island inside the cut-out 4 shares its badge's motion.
     let glyph=glyphs.find(g=>Math.hypot(g.x-x,g.y-y)<.01)
     if(!glyph){
-      const a=3*Math.atan2(y,x)
-      glyph={x,y,c:Math.cos(a),s:Math.sin(a),radius:Math.max(right-left,top-bottom)*.5+.002,parts:[]}
+      glyph={x,y,radius:Math.max(right-left,top-bottom)*.5+.002,parts:[]}
       glyphs.push(glyph)
     }
     return glyph
   })
   parts.forEach((g,i)=>g.parts.push(words[i]))
-  // Source contour IDs in reading order. Only the alphabet takes a turn
-  // in the idle sequence. Badges and arrows still join the spinning wave.
+  // Only letters hop at rest. The contour IDs follow reading order here.
   const letters=[
     24,17,8,35,4,16,19,       // CURIOUS
     11,21,6,37,23,            // REMIX
@@ -42,7 +39,7 @@ function makeTrails(T,glyphs){
   const cols=8,rows=8,cell=128,pad=6
   canvas.width=cols*cell;canvas.height=rows*cell
   const ctx=canvas.getContext('2d')
-  const pos=[],uv=[],phase=[],indices=[]
+  const pos=[],uv=[],indices=[]
   for(const [i,g] of glyphs.entries()){
     const u=(i%cols+.5)*cell,v=(Math.floor(i/cols)+.5)*cell
     const k=(cell/2-pad)/g.radius
@@ -57,7 +54,6 @@ function makeTrails(T,glyphs){
     for(const dx of [-g.radius,g.radius])for(const dy of [-g.radius,g.radius]){
       pos.push(g.x+dx,g.y+dy,0)
       uv.push((u+dx*k)/canvas.width,1-(v-dy*k)/canvas.height)
-      phase.push(g.c,g.s)
     }
     const a=i*4
     indices.push(a,a+2,a+1,a+2,a+3,a+1)
@@ -65,7 +61,6 @@ function makeTrails(T,glyphs){
   const trails=new T.InstancedBufferGeometry()
   trails.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   trails.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-  trails.setAttribute('wavePhase',new T.Float32BufferAttribute(phase,2))
   trails.setIndex(indices)
   const samples=16
   const ages=Float32Array.from({length:samples},(_,i)=>(samples-i-.5)/samples)
@@ -80,11 +75,9 @@ export function createLettering(T) {
   const material=new T.ShaderMaterial({
     uniforms:{opacity:{value:1}},
     vertexShader:`
-      #ifdef OUTER_WAVE
-        attribute vec2 wavePhase;
+      #ifdef IDLE_HOP
         attribute float idleIndex;
-        uniform vec3 wave;
-        uniform vec2 hop;
+        uniform vec4 hops[3];
       #endif
       varying vec3 N;
       varying float top;
@@ -92,9 +85,10 @@ export function createLettering(T) {
         top=normal.z;
         N=normalMatrix*normal;
         vec3 p=position;
-        #ifdef OUTER_WAVE
-          p.z+=wave.z+dot(wave.xy,wavePhase);
-          if(idleIndex==hop.x)p.z+=hop.y;
+        #ifdef IDLE_HOP
+          for(int i=0;i<3;i++){
+            if(idleIndex==hops[i].w)p.z+=hops[i].z;
+          }
         #endif
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
@@ -130,15 +124,12 @@ export function createLettering(T) {
     geometry.deleteAttribute('uv')
     if(data===words){
       // ExtrudeGeometry emits caps then walls for each shape. Give every
-      // vertex of both groups the same phase so the letter never flexes.
-      const phase=new T.BufferAttribute(new Float32Array(geometry.attributes.position.count*2),2)
+      // vertex of both groups the same index so the letter hops as a unit.
       const order=new Int8Array(geometry.attributes.position.count)
       for(const [i,part] of parts.entries()){
         const face=geometry.groups[2*i],walls=geometry.groups[2*i+1]
         order.fill(part.idleIndex??-1,face.start,walls.start+walls.count)
-        for(let j=face.start;j<walls.start+walls.count;j++)phase.setXY(j,part.c,part.s)
       }
-      geometry.setAttribute('wavePhase',phase)
       geometry.setAttribute('idleIndex',new T.BufferAttribute(order,1))
     }
     geometry.clearGroups()
@@ -151,9 +142,9 @@ export function createLettering(T) {
   // Only the rotating labels share their exposure with the shutter pass.
   // The central title keeps the original opaque material and depth.
   labels.material=material.clone()
-  labels.material.defines.OUTER_WAVE=1
-  labels.material.uniforms.wave={value:new T.Vector3()}
-  labels.material.uniforms.hop={value:new T.Vector2(-1,0)}
+  labels.material.defines.IDLE_HOP=1
+  // Each entry contains the glyph centre, rise, and reading-order index.
+  labels.material.uniforms.hops={value:Array.from({length:3},()=>new T.Vector4(0,0,0,-1))}
   labels.frustumCulled=false
   labels.renderOrder=2
   const mark=solid(title,.000270,.005,.00036,.220)
