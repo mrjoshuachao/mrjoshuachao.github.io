@@ -1,16 +1,19 @@
-import {pageFit} from './page.js?v=glide1'
+import {pageFit} from './page.js?v=side1'
+import {listenForOrientation} from './orientation.js?v=side1'
 
 // No camera frame or user-provided image is sent over the network.
 const ar = ()=>import('./vendor/mindar-image.prod.js')
 const video = document.getElementById('feed')
 const frame = document.getElementById('frame')
-let controller, stream, generation = 0, failSession
+let controller, stream, orientation, generation = 0, failSession
 let standard
 export const sample = {src:'card.webp?v=br2',aspect:105/148}
 const poor = '這張圖案的明暗變化太少。請換一張有清楚輪廓、細節分布均勻的照片或插畫，避開反光和重複花紋。'
 
 export function stop() {
   ++generation
+  orientation?.stop()
+  orientation=null
   if (controller) {
     controller.onUpdate = null
     controller.dispose()
@@ -112,10 +115,20 @@ function followBook(controller,w,h) {
     }
     return top>=3 && bottom>=3 && left>=2 && right>=2
   }
+  function oblique(pose){
+    const x=pose.map(r=>r[3]+.5*(w*r[0]+h*r[1]))
+    const facing=Math.abs(x.reduce((s,v,i)=>s+v*pose[i][2],0))/Math.hypot(...x)
+    return facing<.78
+  }
   controller._trackAndUpdate=async (image,prior,index)=>{
     const fit=refine(prior)
     const hit=controller.tracker.track(image,fit||prior,index)
     if(fit&&distributed(hit,fit))return fit
+    // The print may be too foreshortened to match even though the whole
+    // outline still fits. Continue only a previously verified, unbroken
+    // oblique track. A blank rectangle can never start a new one.
+    if(fit && controller.trackingStates[index].showing && oblique(prior) && oblique(fit))
+      return fit
     if(!distributed(hit))return null
     return controller.trackUpdate(fit||prior,hit)
   }
@@ -135,7 +148,10 @@ export async function startCamera({target,viewReady,onLive,onReady,onFound,onErr
     const pending = navigator.mediaDevices.getUserMedia({audio:false,video:{
       facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:60}
     }})
-    if (target) ar().catch(()=>{})
+    if (target) {
+      if(navigator.maxTouchPoints>0)orientation=listenForOrientation()
+      ar().catch(()=>{})
+    }
     const s = await pending
     if (!active()) {s.getTracks().forEach(track=>track.stop());return}
     stream=s
@@ -196,7 +212,7 @@ export async function startCamera({target,viewReady,onLive,onReady,onFound,onErr
     const {dimensions:[[w,h]]}=controller.addImageTargetsFromBuffer(bytes)
     scanWholeImage(controller)
     if(target===sample)followBook(controller,w,h)
-    view.setTracking(controller,w,h)
+    view.setTracking(controller,w,h,orientation)
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
     if (!active()) return
     controller.dummyRun(video)

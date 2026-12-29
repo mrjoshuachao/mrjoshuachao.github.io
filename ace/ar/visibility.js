@@ -11,11 +11,13 @@ const ease=t=>t*t*(3-2*t)
 export function createVisibility(){
   const centre=new Vector3(),scale=new Vector3(),screen=new Vector3()
   const held=new Vector3(),heldRotation=new Quaternion()
-  const rotation=new Quaternion(),correction=new Quaternion()
-  const normal=new Vector3(),eye=new Vector3(),identity=new Quaternion()
-  let ready=false,pinned=false,progress=1,light=1
+  const rotation=new Quaternion(),display=new Quaternion(),correction=new Quaternion()
+  const lastLock=new Quaternion(),target=new Quaternion()
+  const originalRay=new Vector3(),displayRay=new Vector3(),normal=new Vector3()
+  const modelScale=new Vector3()
+  let ready=false,pinned=false,progress=1,light=1,zoomFactor=1
 
-  function draw(out,source,focal,width,height,dt,lost){
+  function draw(out,source,focal,width,height,dt,lost,turn=null,inspection=null,requestedZoom=1){
     const short=Math.min(width,height)
     const right=width*.5-Math.min(12,short*.024)
     const top=height*.5-Math.min(92,height*.18)
@@ -35,6 +37,12 @@ export function createVisibility(){
       const room=Math.min((right-Math.abs(x))/rx,(top-Math.abs(y))/ry)
       const size=Math.min(natural,Math.max(natural*.8,room))
       screen.set(bound(x,right-rx*size),bound(y,top-ry*size),size)
+      // Fitting an off-screen centre changes the eye ray. Rotate the whole
+      // object by that SAME ray change, preserving the local view exactly.
+      // Never bias the normal towards the camera, even on the underside.
+      originalRay.copy(centre).normalize()
+      displayRay.set(screen.x,screen.y,-focal).normalize()
+      rotation.premultiply(correction.setFromUnitVectors(originalRay,displayRay))
       if(pinned)progress=0
       if(progress<1){
         // Blend from the frozen pose only on reacquisition. Normal tracking
@@ -51,33 +59,42 @@ export function createVisibility(){
       screen.x=bound(screen.x,right-rx*screen.z)
       screen.y=bound(screen.y,top-ry*screen.z)
     }
-    centre.set(screen.x,screen.y,-focal).divideScalar(screen.z)
 
-    // Preserve roll. At grazing angles turn the front just enough towards
-    // the eye to keep the lettering readable and touch rays usable.
-    eye.copy(centre).normalize().negate()
-    normal.set(0,0,1).applyQuaternion(rotation)
-    const angle=normal.angleTo(eye)
-    const limit=Math.PI/3
-    if(angle>limit){
-      correction.setFromUnitVectors(normal,eye)
-      correction.slerp(identity,limit/angle)
-      rotation.premultiply(correction)
-    }
     if(lost){
+      // Hold position, but follow the camera relative to the last measured
+      // pose. No integration or extrapolation when sensor events stop.
+      if(!pinned)lastLock.copy(rotation)
+      if(turn){
+        target.multiplyQuaternions(turn,lastLock)
+        rotation.slerp(target,1-Math.exp(-dt/.052))
+      }
       held.copy(screen)
       heldRotation.copy(rotation)
     }
     pinned=lost
     ready=true
-    centre.addScaledVector(normal.set(0,0,1).applyQuaternion(rotation),-centreHeight)
-    out.compose(centre.multiplyScalar(scale.x),rotation,scale)
+    display.copy(rotation)
+    // Zoom the whole rigid model around its centre, not the book origin.
+    // Retain the unscaled pose across loss/relock so zoom never compounds.
+    zoomFactor=Math.min(maxZoom/screen.z,Math.max(.4,Math.min(4,requestedZoom)))
+    const size=screen.z*zoomFactor
+    centre.set(bound(screen.x,right-rx*size),bound(screen.y,top-ry*size),-focal)
+    if(zoomFactor>1){
+      originalRay.set(screen.x,screen.y,-focal).normalize()
+      displayRay.copy(centre).normalize()
+      display.premultiply(correction.setFromUnitVectors(originalRay,displayRay))
+    }
+    if(inspection)display.premultiply(inspection)
+    modelScale.copy(scale).multiplyScalar(zoomFactor)
+    centre.multiplyScalar(scale.x/screen.z)
+    centre.addScaledVector(normal.set(0,0,1).applyQuaternion(display),-centreHeight*modelScale.x)
+    out.compose(centre,display,modelScale)
     light+=((lost?0:progress)-light)*(1-Math.exp(-dt/.14))
     return light
   }
-  return {draw,clear(){
+  return {draw,get zoom(){return zoomFactor},clear(){
     ready=pinned=false
-    progress=light=1
+    progress=light=zoomFactor=1
     held.set(0,0,0)
   }}
 }

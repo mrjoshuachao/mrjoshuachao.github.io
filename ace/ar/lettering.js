@@ -25,7 +25,7 @@ export function createLettering(T) {
         gl_FragColor=vec4(mix(side,face,edge),1.);
       }`
   })
-  function solid(data,scale,depth,bevel,z) {
+  function solid(data,scale,depth,bevel,z,thickness=bevel) {
     function path(actual,coords) {
       actual.moveTo(coords[0]*scale,coords[1]*scale)
       for(let i=2;i<coords.length;i+=2) actual.lineTo(coords[i]*scale,coords[i+1]*scale)
@@ -38,7 +38,7 @@ export function createLettering(T) {
       return shape
     })
     const geometry=new T.ExtrudeGeometry(shapes,{
-      depth,steps:1,bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2
+      depth,steps:1,bevelEnabled:true,bevelSize:bevel,bevelThickness:thickness,bevelSegments:2
     })
     geometry.clearGroups()
     const mesh=new T.Mesh(geometry,material)
@@ -50,7 +50,9 @@ export function createLettering(T) {
   const mark=solid(title,.000270,.005,.00036,.220)
   // The white title can sit directly over white paper in a top-down view.
   // A thin bevel behind the face gives it contrast without shading the book.
-  const trim=solid(title,.000270,.002,.0036,-.002)
+  // Inset the dark outline between the two white faces so the underside
+  // also shows the white extruded letters.
+  const trim=solid(title,.000270,.002,.0036,.0015,.00035)
   trim.material=new T.MeshBasicMaterial({color:0x34313d})
   trim.visible=false
   mark.add(trim)

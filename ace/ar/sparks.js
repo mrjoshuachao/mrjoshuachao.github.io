@@ -121,7 +121,7 @@ export function createSparks(THREE) {
                    0xffa329,0xffcd55,0xffdc8b,0xffe7a2].map(c => new THREE.Color(c))
   const random = Math.random
   const tau = Math.PI * 2
-  let cursor, remaining, carry
+  let cursor, remaining, carry, zoom=1
   function reset() {
     for(const p of embers)p.active=false
     root.visible = false
@@ -164,7 +164,9 @@ export function createSparks(THREE) {
       const drift=radial*(slow?.22:1.63)
       const spin=tangent*(slow?.66:1.45)
       const rise=slow?-.45-random()*1.7:random()*5.5-1.75
-      launch(p,x*r,y*r,z,x*drift-y*spin,y*drift+x*spin,rise,.85+.15*power)
+      // Simulate embers in book units so a pinch cannot move the floor.
+      launch(p,x*r*zoom,y*r*zoom,ringMid+(z-ringMid)*zoom,
+        (x*drift-y*spin)*zoom,(y*drift+x*spin)*zoom,rise,.85+.15*power)
       p.birth=epoch.value-age
       p.width=width*1.35
       p.star=star
@@ -179,16 +181,17 @@ export function createSparks(THREE) {
       if(!p.active)continue
       advance(p,Math.min(dt,epoch.value-p.birth))
       const impact=p.contact/.062
-      origin.setXYZW(i,p.x,p.y,p.z,p.birth)
-      velocity.setXYZW(i,p.tailX,p.tailY,p.tailZ,p.active?1.6:0)
+      origin.setXYZW(i,p.x/zoom,p.y/zoom,ringMid+(p.z-ringMid)/zoom,p.birth)
+      velocity.setXYZW(i,p.tailX/zoom,p.tailY/zoom,ringMid+(p.tailZ-ringMid)/zoom,p.active?1.6:0)
       shape.setXYZW(i,p.width*(.94+.65*impact),-1,
         Number(p.star||impact>.76),Math.min(1,p.power*(1+impact*.98)))
       touched=true
     }
     if(touched)origin.needsUpdate=velocity.needsUpdate=shape.needsUpdate=true
   }
-  function update(t, dt, intensity, angle, speed, isAR=false) {
-    lift.value = isAR ? ringLift : 0
+  function update(t, dt, intensity, angle, speed, isAR=false, magnification=1) {
+    zoom=magnification
+    lift.value = isAR ? (ringLift+ringMid)/zoom-ringMid : 0
     if (!root.visible && intensity <= 0) return
     dt = Math.min(0.08, Math.max(0, dt))
     epoch.value += dt
@@ -251,7 +254,7 @@ export function createSparks(THREE) {
       // Average the warm white tip and coloured trail using the fragment
       // shader's mix at a representative light level of 0.4.
       const hot = 0.4 * 0.4
-      callback(p[i]+v[i]*glide, y, z,
+      callback((p[i]+v[i]*glide)*zoom, y*zoom, ringMid+(z-ringMid)*zoom,
         rgb[j]*(1-hot)+hot, rgb[j+1]*(1-hot)+0.975*hot, rgb[j+2]*(1-hot)+0.84*hot, energy)
       count++
     }

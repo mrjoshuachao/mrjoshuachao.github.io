@@ -1,6 +1,6 @@
 import {tubeRadius,ringMid} from './pose.js?v=flat1'
-import {createSparks} from './sparks.js?v=flat1'
-import {createLettering} from './lettering.js?v=flat2'
+import {createSparks} from './sparks.js?v=side1'
+import {createLettering} from './lettering.js?v=side1'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
 
@@ -111,7 +111,7 @@ export function createRing(T) {
         base+=energy*(ink*.38+vec3(.125,.12,.08))+.12*heat*rim;
         vec2 projected=local.xy+vec2(-.10,.145)*(.181-local.z);
         float shadow=texture2D(shade,projected+.5).a;
-        base*=1.-.21*shadow*smoothstep(.24,.92,N.z);
+        base*=1.-.21*shadow*smoothstep(.0,.07,local.z);
         float alpha=1.-smoothstep(300./360.,1.,turn);
         gl_FragColor=vec4(base,alpha);
       }`
@@ -166,7 +166,7 @@ export function createRing(T) {
     float wide=exp(-d*d*8.5);
     float glow=(nearLight*(.21+1.06*energy)+wide*(.07+.42*energy))*smoothstep(.045,.27,l);
     gl_FragColor=vec4(tint,glow*mix(1.,.21,cameraMode)*coverage(p)*smoothstep(.115,.152,d)*(1.-smoothstep(.61,.90,l)));
-  `,-2,{blending:T.AdditiveBlending})
+  `,-2,{blending:T.AdditiveBlending,side:T.DoubleSide})
   const ticks=plane(1.23,.14,`
     vec2 d=(coord-.5)*1.23;
     float radius=length(d);
@@ -181,7 +181,7 @@ export function createRing(T) {
   root.add(sparks.root)
   let level=0,heat=0,phase=0
   function reset(){level=heat=phase=0;sparks.reset()}
-  function update(t,dt,wheel,isAR,reduce){
+  function update(t,dt,wheel,isAR,reduce,zoom=1){
     const speed=wheel.displaySpeed
     const strength=clamp((speed-2)/8.5)
     phase+=dt*(.95+strength*1.35)*tau
@@ -201,7 +201,7 @@ export function createRing(T) {
     mark.position.z=isAR?(ringMid+labels.position.z)*.5:.220
     trim.visible=isAR
     ticks.visible=!isAR
-    sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR)
+    sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR,zoom)
     return {level,heat,full}
   }
   return {root,update,reset,colors:arc,sampleLights:sparks.sampleLights}

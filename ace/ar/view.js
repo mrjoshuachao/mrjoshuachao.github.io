@@ -1,9 +1,10 @@
 import * as T from './vendor/three.module.min.js'
 import {placeRing,ringMid} from './pose.js?v=flat1'
 import {createFollower} from './follow.js?v=glide1'
-import {createVisibility} from './visibility.js?v=keep1'
+import {createVisibility} from './visibility.js?v=side1'
+import {createTurn} from './orientation.js?v=side1'
 import {Wheel} from './motion.js'
-import {createRing} from './ring.js?v=flat2'
+import {createRing} from './ring.js?v=side1'
 import {createSurfaceLight} from './light.js?v=feed1'
 
 const el=id=>document.getElementById(id)
@@ -20,7 +21,10 @@ export function createView(report,cameraBrightness=1) {
   scene.add(anchor)
   let mode, width, height, arFocal, gesture, last=0
   const visibility=createVisibility(),book=new T.Matrix4()
-  let isAR=false,surface,follower,lost=false
+  let isAR=false,surface,follower,turn,lost=false
+  const fingers=new Map(),inspection=new T.Quaternion(),identity=new T.Quaternion()
+  const drag=new T.Quaternion(),axis=new T.Vector3()
+  let pair=null,zoom=1,finishZoom=false
   function resize() {
     width=canvas.clientWidth
     height=canvas.clientHeight
@@ -64,12 +68,18 @@ export function createView(report,cameraBrightness=1) {
   }
   function reset(){
     gesture=null
+    fingers.clear()
+    pair=null
+    zoom=1
+    finishZoom=false
+    inspection.identity()
     wheel.reset()
     ring.reset()
     report(0,false,0)
   }
   function setMode(next) {
     if(isAR)surface?.stop()
+    turn=null
     lost=false
     visibility.clear()
     mode=next
@@ -98,8 +108,9 @@ export function createView(report,cameraBrightness=1) {
     resize()
     preview()
   }
-  function setTracking(controller,w,h){
+  function setTracking(controller,w,h,orientation){
     follower=createFollower(w,h)
+    turn=createTurn(T,orientation)
     arFocal=controller.getProjectionMatrix()[5]*controller.inputHeight*.5
     resize()
   }
@@ -112,6 +123,7 @@ export function createView(report,cameraBrightness=1) {
     }
     if(lost)follower.clear()
     if(!follower.observe(matrix,now()))return false
+    turn.align()
     lost=false
     anchor.visible=true
     return true
@@ -131,8 +143,21 @@ export function createView(report,cameraBrightness=1) {
   // current pose, so movement of the phone alone cannot add angular momentum.
   const ray=new T.Raycaster(),ndc=new T.Vector2(),inverse=new T.Matrix4()
   const plane=new T.Plane(new T.Vector3(0,0,1))
-  const hit=new T.Vector3()
+  const hit=new T.Vector3(),eye=new T.Vector3(),pixel=new T.Vector3()
   function angleAt(x,y,start) {
+    eye.setFromMatrixPosition(inverse)
+    eye.z-=ringMid
+    // Near edge-on, ray-plane intersection is singular. Give the physical
+    // rim a circular touch area centred on its actual screen projection.
+    if(isAR && Math.abs(eye.z)<.32*eye.length()){
+      const matrix=ring.root.matrixWorld
+      pixel.set(0,0,ringMid).applyMatrix4(matrix)
+      const size=height*.5*camera.projectionMatrix.elements[5]*matrix.getMaxScaleOnAxis()/-pixel.z
+      pixel.project(camera)
+      const dx=(x-(1+pixel.x)*width*.5)/size,dy=((1-pixel.y)*height*.5-y)/size
+      const r=Math.hypot(dx,dy)
+      return r<(start?.08:.04)||r>(start?.65:1.25)?null:Math.atan2(dy,dx)
+    }
     ndc.set(x*2/width-1,1-y*2/height)
     ray.setFromCamera(ndc,camera)
     ray.ray.applyMatrix4(inverse)
@@ -147,16 +172,61 @@ export function createView(report,cameraBrightness=1) {
     const t=performance.now()
     return .001*(e.timeStamp>0 && e.timeStamp<=t+1 ? e.timeStamp : t)
   }
+  // Evaluate the two pointers together once per rendered frame. Otherwise
+  // alternating pointermove events make a pinch look like an orbit.
+  function beginPair(){
+    const [a,b]=fingers.values()
+    pair={a,b,span:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),
+      zoom:visibility.zoom,orientation:inspection.clone(),mode:null}
+  }
+  function updatePair(){
+    if(!pair || fingers.size!==2)return
+    const [a,b]=fingers.values()
+    const dx=(a.clientX-pair.a.clientX+b.clientX-pair.b.clientX)*.5
+    const dy=(a.clientY-pair.a.clientY+b.clientY-pair.b.clientY)*.5
+    const distance=Math.hypot(dx,dy)
+    const span=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)
+    if(!pair.mode){
+      const separation=Math.abs(span-pair.span)
+      if(Math.max(distance,separation)<6)return
+      // Give a parallel two-finger swipe time to deliver its second point.
+      if((a===pair.a || b===pair.b) && separation<18 && distance<12)return
+      pair.mode=separation>distance*1.2?'zoom':'orbit'
+    }
+    if(pair.mode==='zoom'){
+      zoom=pair.zoom*span/Math.max(1,pair.span)
+    }else{
+      axis.set(dy,dx,0).normalize()
+      drag.setFromAxisAngle(axis,distance*Math.PI*2/Math.min(width,height))
+      inspection.multiplyQuaternions(drag,pair.orientation).normalize()
+    }
+  }
+  canvas.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false})
   canvas.addEventListener('pointerdown',e=>{
-    if(!anchor.visible||gesture||e.button!==0)return
+    if(!anchor.visible||e.button!==0)return
+    if(isAR && e.pointerType==='touch'){
+      canvas.setPointerCapture(e.pointerId)
+      fingers.set(e.pointerId,e)
+      if(fingers.size>=2){
+        if(gesture)wheel.up(touchTime(e),true)
+        gesture=null
+        if(fingers.size===2)beginPair()
+        return
+      }
+    }
+    if(gesture)return
     anchor.updateMatrixWorld(true)
     inverse.copy(ring.root.matrixWorld).invert()
     if(angleAt(e.clientX,e.clientY,true)===null)return
-    canvas.setPointerCapture(e.pointerId)
+    if(!fingers.has(e.pointerId))canvas.setPointerCapture(e.pointerId)
     gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
     wheel.down(touchTime(e))
   })
   function move(e) {
+    if(fingers.has(e.pointerId)){
+      fingers.set(e.pointerId,e)
+      if(fingers.size>=2)return
+    }
     if(gesture?.id!==e.pointerId)return
     anchor.updateMatrixWorld(true)
     inverse.copy(ring.root.matrixWorld).invert()
@@ -168,6 +238,13 @@ export function createView(report,cameraBrightness=1) {
   }
   canvas.addEventListener('pointermove',move)
   function release(e) {
+    if(fingers.has(e.pointerId)){
+      if(pair && e.type==='pointerup')updatePair()
+      if(pair?.mode==='zoom')finishZoom=true
+      fingers.delete(e.pointerId)
+      if(fingers.size===2)beginPair()
+      else pair=null
+    }
     if(gesture?.id!==e.pointerId)return
     if(e.type==='pointerup')move(e)
     wheel.up(touchTime(e),e.type!=='pointerup')
@@ -201,10 +278,18 @@ export function createView(report,cameraBrightness=1) {
       surface.exposure(wheel.displaySpeed,dt)
       follower.draw(book,now(),dt)
       const focal=height*camera.projectionMatrix.elements[5]*.5
-      light=visibility.draw(anchor.matrix,book,focal,width,height,dt,lost)
+      if(pair)updatePair()
+      else inspection.slerp(identity,1-Math.exp(-dt/.095))
+      light=visibility.draw(anchor.matrix,book,focal,width,height,dt,lost,lost?turn.delta():null,inspection,zoom)
+      // Commit the fitted size once at release. Moving the camera closer
+      // may temporarily cap it, but must not erase the user's selection.
+      if(finishZoom){
+        zoom=visibility.zoom
+        finishZoom=false
+      }
       anchor.matrixWorldNeedsUpdate=true
     }
-    const fx=ring.update(t,dt,wheel,isAR,reduce.matches)
+    const fx=ring.update(t,dt,wheel,isAR,reduce.matches,isAR?visibility.zoom:1)
     if(isAR)surface.update(book,camera,fx,wheel.angle,width,height,dt,light)
     renderer.render(scene,camera)
     report(wheel.displaySpeed,wheel.reverse,fx.heat)

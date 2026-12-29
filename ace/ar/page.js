@@ -82,7 +82,9 @@ export function pageFit(controller,width,height) {
       const end=(side+1)%4
       const [ax,ay]=outline[side],[bx,by]=outline[end]
       const len=Math.hypot(bx-ax,by-ay)
-      if(!(len>42))return null
+      // The short side compresses into a narrow strip near grazing angles.
+      // Keep enough image evidence for every edge and the same inlier tests.
+      if(!(len>18))return null
       const nx=(by-ay)/len,ny=(ax-bx)/len
       let count=0
       for(let j=0;j<samples;j++){
