@@ -1,5 +1,5 @@
 import {tubeRadius,ringMid} from './pose.js?v=3d34745437d8611f'
-import {createSparks} from './sparks.js?v=a5f3f11f570f170a'
+import {createSparks,sparkStart} from './sparks.js?v=c0923e9af4797da4'
 import {createLettering} from './lettering.js?v=2578b82ee851b5d7'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -190,7 +190,7 @@ export function createRing(T) {
     const pulse=reduce?.75:.60+.40*Math.sin(phase)
     const target=strength*((1-full)*pulse+full)
     level+=(target-level)*(1-Math.exp(-dt*15))
-    heat+=(clamp((speed-11.8)/3)-heat)*(1-Math.exp(-dt*14))
+    heat+=(clamp((speed-sparkStart)/3)-heat)*(1-Math.exp(-dt*14))
     uniforms.energy.value=level
     uniforms.heat.value=heat
     rotor.rotation.z=aura.rotation.z=wheel.angle

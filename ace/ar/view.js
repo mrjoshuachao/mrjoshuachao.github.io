@@ -4,8 +4,8 @@ import {placeRing,ringMid} from './pose.js?v=3d34745437d8611f'
 import {createFollower} from './follow.js?v=8a14885f98f37364'
 import {createVisibility} from './visibility.js?v=2c84a4bc8398d73a'
 import {createTurn} from './orientation.js?v=872685e57140cac7'
-import {Wheel} from './motion.js?v=f2c948e3a8b141ff'
-import {createRing} from './ring.js?v=0de9813654324ada'
+import {Wheel} from './motion.js?v=a1b849944488c95e'
+import {createRing} from './ring.js?v=61e20ebfed645923'
 import {createSurfaceLight} from './light.js?v=ebb2aa18ab4c7753'
 
 const el=id=>document.getElementById(id)

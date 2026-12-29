@@ -1,5 +1,6 @@
 // One-way clutch. Radians are measured in the plane of the book.
 // Only the elastic displacement can be negative. It never feeds forward speed.
+export const maxGestureSpeed=30
 export class Wheel {
   constructor() { this.reset() }
   reset() {
@@ -41,7 +42,7 @@ export class Wheel {
     }
     this.go+=delta
     this.spring=0
-    this.filtered += (Math.min(30,delta/dt)-this.filtered)*(1-Math.exp(-dt/.049))
+    this.filtered += (Math.min(maxGestureSpeed,delta/dt)-this.filtered)*(1-Math.exp(-dt/.049))
     if(!this.boosting) {
       this.speed=0
       this.base+=delta

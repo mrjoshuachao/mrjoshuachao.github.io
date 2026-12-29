@@ -4,7 +4,6 @@ import {ringLift} from './pose.js?v=3d34745437d8611f'
 // and the surrounding table share a plane. Distances use units of 105 mm.
 const gravity=9.81/.105
 const floor=-ringLift
-const drag=1.9
 export const flashTime=.048
 
 // Drawing without replacement keeps the 1/2 : 1/3 : 1/4 relative weights
@@ -23,7 +22,7 @@ export function createBouncePlan() {
 }
 
 const defaultPlan=createBouncePlan()
-export function launch(p,x,y,z,vx,vy,vz,brightness,random=Math.random,plan=defaultPlan,exposure=.006){
+export function launch(p,x,y,z,vx,vy,vz,brightness,random=Math.random,plan=defaultPlan,exposure=.006,drive=.5){
   p.x=p.tailX=x
   p.y=p.tailY=y
   p.z=p.tailZ=z
@@ -32,12 +31,19 @@ export function launch(p,x,y,z,vx,vy,vz,brightness,random=Math.random,plan=defau
   p.exposure=exposure
   p.alpha=brightness
   p.group=plan(random)
-  p.limit=p.group+Number(random()<.5)
+  // Preserve the 6:4:3 mix of 1–2, 2–3 and 3–4 hops. Faster launches
+  // increasingly choose the higher count within each pair.
+  p.limit=p.group+Number(random()<drive)
   p.bounces=0
   p.rest=-1
   p.contact=0
   // Keep the last hop of a long series visible, even on softer paper.
-  p.elasticity=.53+.042*(p.limit-1)+random()*.064
+  p.elasticity=.515+.042*(p.limit-1)+random()*.064+.03*drive
+  p.slide=(.89+.22*drive)*(.86+.20*random())
+  p.drag=1.9
+  // One random byte for each potential deflection. Sampling at birth
+  // keeps trajectories independent of how many frames a hop occupies.
+  p.scatter=Math.floor(random()*4294967296)
   p.active=true
 }
 
@@ -45,6 +51,7 @@ export function launch(p,x,y,z,vx,vy,vz,brightness,random=Math.random,plan=defau
 // in one frame without passing through the floor or losing a collision.
 export function advance(p,dt,onImpact){
   if(!p.active)return
+  const drag=p.drag
   p.life+=dt
   let remaining=dt
   while(remaining>0 && p.rest<0){
@@ -77,8 +84,14 @@ export function advance(p,dt,onImpact){
     }
     p.bounces++
     p.vz=impactSpeed*p.elasticity*(p.paper?.955:1)
-    p.vx*=p.paper?.66:.79
-    p.vy*=p.paper?.66:.79
+    // Model a small sideways impulse from the surface, then reduce speed.
+    // Rotate about the current direction so a ricochet keeps its momentum.
+    const skew=((p.scatter&255)/127.5-1)*(p.paper?.14:.22)
+    p.scatter>>>=8
+    const slide=p.slide*(p.paper?.66:.79)/Math.sqrt(1+skew*skew)
+    const vx=p.vx
+    p.vx=(vx-skew*p.vy)*slide
+    p.vy=(p.vy+skew*vx)*slide
   }
   if(p.rest>=0){
     p.rest+=remaining
@@ -87,7 +100,7 @@ export function advance(p,dt,onImpact){
   }
   // Rewind the analytic arc for a shutter-length trail, independent of
   // frame rate. Never cut across a collision or draw below the surface.
-  const lag=Math.min(p.flight,p.exposure,.12/Math.max(1,Math.abs(p.vz)))
+  const lag=Math.min(p.flight,p.exposure,.17/Math.max(1,Math.abs(p.vz)))
   const glide=Math.expm1(drag*lag)/drag
   p.tailX=p.x-p.vx*glide
   p.tailY=p.y-p.vy*glide

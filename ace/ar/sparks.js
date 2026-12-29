@@ -1,14 +1,18 @@
-import {launch,advance,createBouncePlan,flashTime} from './bounce.js?v=5d9765bb3271ce3f'
-import {ringMid,ringLift} from './pose.js?v=3d34745437d8611f'
+import {maxGestureSpeed} from './motion.js?v=a1b849944488c95e'
+import {launch,advance,createBouncePlan,flashTime} from './bounce.js?v=7e05c65856980d33'
+import {ringMid,ringLift,tubeRadius} from './pose.js?v=3d34745437d8611f'
+
+export const sparkStart=11.8
 
 // The ring lies in XY, one card-width per unit. Each instance carries its
 // launch state; the GPU draws both the hot tip and its short exposure trail.
 export function createSparks(THREE) {
   const root = new THREE.Group()
   root.name = 'ACE • sparks'
-  // Worst case at 4× zoom: <1.0 s through the final fade. 768 slots
-  // hold >1.18 s of AR births, including a full 80 ms update before stepping.
-  const capacity = 768
+  // At 4× zoom the highest launch (6.1 widths/s) plus four bounces
+  // on the table and the final fade take <1.06 s. Keep another 80 ms
+  // of births in the pool so no live particle is overwritten on a slow frame.
+  const lifetime=1.08, capacity=768
   const plan = createBouncePlan()
   const geometry = new THREE.InstancedBufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([
@@ -125,7 +129,7 @@ export function createSparks(THREE) {
                    0xffa329,0xffcd55,0xffdc8b,0xffe7a2].map(c => new THREE.Color(c))
   const random = Math.random
   const tau = Math.PI * 2
-  let cursor, remaining, carry, zoom=1
+  let cursor, remaining, carry, zoom=1, jetAngle, jetLeft
   // Reuse the batch and its records. Collision timing comes from the solver,
   // not the draw rate. Compress only long, dropped frames to avoid sound lag.
   const impacts=[], pool=[]
@@ -137,67 +141,78 @@ export function createSparks(THREE) {
     event.tone=p.tone
     // Each hop already loses normal velocity to the surface. The cooling
     // ember loses a little more acoustic energy on every subsequent strike.
-    event.gain=p.alpha*(speed/16)*(.9**p.bounces)
+    event.gain=p.alpha*Math.min(1,speed/16)*(.9**p.bounces)
     impacts.push(event)
   }
   function reset() {
     impacts.length=0
     for(const p of embers)p.active=false
     root.visible = false
+    jetLeft=0
     cursor = geometry.instanceCount = remaining = carry = epoch.value = 0
   }
   reset()
 
-  function emit(angle, speed, power, age, isAR) {
+  function emit(angle, speed, power, age, isAR, drive) {
     const i = cursor
     cursor = (cursor + 1) % capacity
     geometry.instanceCount = Math.min(capacity, geometry.instanceCount + 1)
-    // Some particles cluster in rotating jets, others emerge between jets.
-    const azimuth = angle - age * speed + (random() < 0.56
-      ? Math.floor(random()*16) * tau/16 + (random()-0.5)*0.08
-      : random()*tau)
-    const x = Math.cos(azimuth), y = Math.sin(azimuth)
-    const radius = 0.509 + random() * 0.012
-    const dust = random() < 0.43
-    const star = !dust && random() < 0.075
-    const radial = (0.48 + random() * 1.16) * (dust ? 0.78 : 1) * (0.66 + 0.34 * power)
-    const tangent = (0.10 + random()*0.63) * Math.min(1, speed/10) + (random()-0.5)*0.34
-    const width = (star ? 0.0064 : dust ? 0.0023 : 0.0035) * (0.8 + random()*0.78)
+    // A jet lives briefly on the moving rim. Free sparks leave the spaces
+    // between jets. Back-date the azimuth to each particle's time of birth.
+    let azimuth=angle-age*speed
+    if(random()<.58){
+      if(!jetLeft){
+        jetAngle=random()*tau
+        jetLeft=3+Math.floor(random()*10)
+      }
+      jetLeft--
+      azimuth+=jetAngle+(random()-random())*.09
+    }else azimuth+=random()*tau
+    const x=Math.cos(azimuth), y=Math.sin(azimuth)
+    const dust=random()<.43, star=!dust && random()<.075
+    const grain=random()
+    const width=star?.0056+.003*grain:dust?.00155+.00145*grain:.0027+.0031*grain*grain
+    // Sample the curved surface. A few embers peel off the lower lip and
+    // stay near the book even at high RPM. Faster jets reach the table.
+    const slow=random()<.24
+    const phi=slow?-.78-random()*.58:(random()-.55)*.79
+    const radius=.395+tubeRadius*Math.cos(phi), z=ringMid+tubeRadius*Math.sin(phi)
+    const kick=slow?.12+random()*.21:.53+random()*.93
+    const radial=kick*(.42+random()*.91)*(.56+1.14*drive)
+    // Inherit part of the rim velocity, omega × radius, in the same CCW
+    // direction as the letters. Once detached there is no force from the rim.
+    const tangent=speed*radius*kick*(.132+random()*.126+.045*grain)
+    const vx=x*radial-y*tangent, vy=y*radial+x*tangent
     const bucket = Math.floor(((angle - azimuth) / tau % 1 + 1.25) % 1 * 6)
     const color = palette[random()<0.24 ? bucket : 6 + Math.floor(random()*4)]
     tint.setXYZ(i, color.r, color.g, color.b)
     const p=embers[i]
     if(!isAR) {
-      // Desktop showcase has no measured floor. Keep its long radial tails.
+      // The desktop showcase has no measured floor. Keep its shorter range.
       p.active=false
       const lifespan = 0.21 + random() * (dust ? 0.44 : 0.32)
-      origin.setXYZW(i, x * radius, y * radius, ringMid + random()*0.065, epoch.value - age)
-      velocity.setXYZW(i, x*radial - y*tangent, y*radial + x*tangent,
-        (random()-0.14)*1.05, lifespan)
+      origin.setXYZW(i, x * radius, y * radius, z, epoch.value - age)
+      velocity.setXYZW(i, .62*vx, .62*vy, (random()-0.14)*1.05, lifespan)
       const exposure = dust ? random()*0.011 : 0.022 + random()*0.082
       shape.setXYZW(i, width, exposure, Number(star), (0.65 + power*0.35) * (dust ? 0.86 : 1))
       remaining=Math.max(remaining,lifespan-age)
       return
     }
-    // Every AR spark, including the fine dust, hits the same physical plane.
-    // Gliding embers leave the lower rim; brighter jets fly beyond the book.
-    const slow=random()<.24
-    const r=slow?.452+random()*.046:radius
-    const z=ringMid+(slow?-.11:(random()-.5)*.085)
-    const drift=radial*(slow?.22:1.83)
-    const spin=tangent*(slow?.66:1.45)
-    const rise=slow?-.45-random()*1.7:random()*6.4-1.25
+    const rise=slow?-1.2-random()*1.7+1.5*drive:
+      random()*(4.7+1.8*drive)-1.8+1.4*drive
     const exposure=dust?.005+random()*.009:.018+random()*.042
-    const brightness=(.76+.24*power)*(dust?.64:1)
+    const brightness=(.76+.24*power)*(dust?.47+.31*grain:.76+.24*grain)
     // Keep the fall and collision in book units so pinching cannot move the floor.
-    launch(p,x*r*zoom,y*r*zoom,ringMid+(z-ringMid)*zoom,
-      (x*drift-y*spin)*zoom,(y*drift+x*spin)*zoom,rise,brightness,random,plan,exposure)
+    launch(p,x*radius*zoom,y*radius*zoom,ringMid+(z-ringMid)*zoom,
+      vx*zoom,vy*zoom,rise,brightness,random,plan,exposure,drive)
+    // Fine dust sheds more horizontal speed than large glowing fragments.
+    p.drag=1.34+.0022/width
     p.tone=i%5
     p.birth=epoch.value-age
     p.width=width*1.16
     p.star=star
     p.light=dust?.16:star?.85:.42
-    remaining=Math.max(remaining,1.08)
+    remaining=Math.max(remaining,lifetime)
   }
 
   function integrate(dt) {
@@ -209,8 +224,8 @@ export function createSparks(THREE) {
       advance(p,Math.min(dt,epoch.value-p.birth),contact)
       const impact=(p.contact/flashTime)**2
       origin.setXYZW(i,p.x/zoom,p.y/zoom,ringMid+(p.z-ringMid)/zoom,p.birth)
-      velocity.setXYZW(i,p.tailX/zoom,p.tailY/zoom,ringMid+(p.tailZ-ringMid)/zoom,p.active?1.08:0)
-      shape.setXYZW(i,p.width*(.94+.65*impact),-1,
+      velocity.setXYZW(i,p.tailX/zoom,p.tailY/zoom,ringMid+(p.tailZ-ringMid)/zoom,p.active?lifetime:0)
+      shape.setXYZW(i,p.width*(.98-.07*p.bounces+.58*impact),-1,
         Number(p.star||impact>.76),Math.min(1,p.power*(1+impact*.98)))
       touched=true
     }
@@ -229,7 +244,11 @@ export function createSparks(THREE) {
     const count = Math.floor(carry)
     carry -= count
     if (count > 0) {
-      for (let j=0;j<count;j++) emit(angle, Math.max(0,speed), power, dt * (j + random()) / count,isAR)
+      // Heat saturates near 141 RPM. Use actual angular speed for distance
+      // and rebounds all the way up to the fastest swipe, and sample only
+      // at birth so a sudden brake cannot change a spark already in flight.
+      const drive=Math.min(1,Math.max(0,(speed-sparkStart)/(maxGestureSpeed-sparkStart)))
+      for (let j=0;j<count;j++) emit(angle,Math.max(0,speed),power,dt*(j+random())/count,isAR,drive)
       origin.needsUpdate = velocity.needsUpdate = shape.needsUpdate = tint.needsUpdate = true
       root.visible = true
     } else if (remaining <= 0 && power <= 0) {
