@@ -315,7 +315,11 @@ export function createRing(T) {
       return
     }
     const step=elapsed*letters.length/passSeconds
-    const index=Math.min(Math.floor(step),letters.length-1),u=step-index
+    // A late camera frame can miss an entire hop. Show that letter at
+    // its peak for one frame and catch up without moving the deadline.
+    const next=hop.value.x<0?0:hop.value.x+Number(hop.value.y>0)
+    const index=Math.min(Math.floor(step),next,letters.length-1)
+    const u=step-index>=1?.5:step-index
     const height=(reduce?.020:.080)*4*u*(1-u)
     hop.value.set(index,height)
     hopShadow.value.set(letters[index].x,letters[index].y,height)
