@@ -5,7 +5,7 @@ import {createFollower} from './follow.js?v=4f0e2a4801d06c10'
 import {createVisibility} from './visibility.js?v=90237963ff08f653'
 import {createTurn} from './orientation.js?v=872685e57140cac7'
 import {Wheel} from './motion.js?v=a1b849944488c95e'
-import {createRing} from './ring.js?v=208d8262d302628a'
+import {createRing} from './ring.js?v=ac74e960933ecc6f'
 import {createSurfaceLight} from './light.js?v=27a7ac7210ba5190'
 
 const el=id=>document.getElementById(id)
@@ -348,12 +348,17 @@ export function createView(report,cameraBrightness=1) {
     wheel.move(e.key==='ArrowRight'?-.7:.61,t)
     wheel.up(t)
   })
+  document.addEventListener('visibilitychange',ring.cancelIdle)
   function draw(ms) {
     requestAnimationFrame(draw)
     const t=ms*.001
-    if(document.hidden || !el('display').hidden || el('sheet').open || !el('busy').hidden) {last=t;return}
-    // Keep every display refresh available to the live video and 3D scene.
-    if(!isAR && !wheel.displaySpeed && !gesture && !wheel.spring && t-last<.031)return
+    if(document.hidden || !el('display').hidden || el('sheet').open || !el('busy').hidden) {
+      ring.cancelIdle()
+      last=t
+      return
+    }
+    // Let the short letter hops use every refresh in the preview, too.
+    if(!isAR && !wheel.displaySpeed && !gesture && !wheel.spring && !ring.hopping(t) && t-last<.031)return
     const dt=Math.min(.08,t-last)
     last=t
     wheel.step(dt,t)

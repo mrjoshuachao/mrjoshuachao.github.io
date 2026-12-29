@@ -1,7 +1,7 @@
 import {arc,sampleArc} from './pigment.js?v=20d805b7752564a1'
 import {tubeRadius,ringMid,ringRadius} from './pose.js?v=0ef9379de238a103'
 import {createSparks,sparkStart} from './sparks.js?v=8f91834b356da9a8'
-import {createLettering} from './lettering.js?v=c444fb946505e03d'
+import {createLettering} from './lettering.js?v=72ddc8589284c4d0'
 import {maxGestureSpeed} from './motion.js?v=a1b849944488c95e'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -52,8 +52,9 @@ function cappedTube(T) {
 export function createRing(T) {
   const root=new T.Group(),rotor=new T.Group()
   const sparks=createSparks(T)
-  const {labels,mark,shade,trim,strokes,trails}=createLettering(T)
-  const {opacity,wave}=labels.material.uniforms
+  const {labels,letters,mark,shade,trim,strokes,trails}=createLettering(T)
+  const {opacity,wave,hop}=labels.material.uniforms
+  const hopShadow={value:new T.Vector3()}
   const shutter={value:0},waveRate={value:0}
   // Sample the same rigid glyph at its previous angle AND height. A flat
   // shutter plane would leave an unrelated halo below the crests.
@@ -107,7 +108,7 @@ export function createRing(T) {
   ramp.needsUpdate=true
   root.add(rotor,mark)
   const cameraMode={value:0}
-  const uniforms={shade:{value:shade},shutter,wave,ramp:{value:ramp},cameraMode,energy:{value:0},heat:{value:0}}
+  const uniforms={shade:{value:shade},shutter,wave,hopShadow,ramp:{value:ramp},cameraMode,energy:{value:0},heat:{value:0}}
   const vert=`
     varying vec2 coord;
     varying vec3 eye,norm;
@@ -140,7 +141,7 @@ export function createRing(T) {
       varying float turn;
       uniform sampler2D shade,ramp;
       uniform float shutter;
-      uniform vec3 wave;
+      uniform vec3 wave,hopShadow;
       vec3 sampleInk(float at){
         return texture2D(ramp,vec2((max(0.,at)*24.+.5)/25.,.5)).rgb;
       }
@@ -173,6 +174,10 @@ export function createRing(T) {
         vec2 d=normalize(local.xy);
         vec2 crest=d*(4.*d*d-3.)*vec2(1.,-1.);
         float lift=wave.z+dot(wave.xy,crest);
+        if(hopShadow.z>0.){
+          vec2 offset=local.xy+vec2(-.10,.145)*(.181-local.z)-hopShadow.xy;
+          lift+=hopShadow.z*(1.-smoothstep(.023,.043,length(offset)));
+        }
         vec2 projected=local.xy+vec2(-.10,.145)*(.181+lift-local.z);
         float shadow=texture2D(shade,projected+.5).a;
         if(shutter>0.){
@@ -281,6 +286,40 @@ export function createRing(T) {
     const amplitude=.061*waveStrength
     wave.value.set(amplitude*Math.cos(travel),-amplitude*Math.sin(travel),.024*waveStrength)
   }
+  // Time one complete pass from a shared clock. Each letter owns exactly
+  // one non-overlapping interval, regardless of the screen refresh rate.
+  const restSeconds=7,passSeconds=3
+  let stillSince=null
+  function cancelIdle(){
+    stillSince=null
+    hop.value.set(-1,0)
+    hopShadow.value.set(0,0,0)
+  }
+  function idleTime(t){
+    return stillSince===null?-1:(t-stillSince)%(restSeconds+passSeconds)-restSeconds
+  }
+  function hopping(t){
+    // Also draw the landing frame before the desktop preview slows down.
+    return hop.value.x>=0 || idleTime(t)>=0
+  }
+  function idleLetters(t,wheel,reduce){
+    if(wheel.displaySpeed || wheel.pressed || wheel.reverse || wheel.spring || wheel.springVelocity){
+      cancelIdle()
+      return
+    }
+    stillSince??=t
+    const elapsed=idleTime(t)
+    if(elapsed<0){
+      hop.value.set(-1,0)
+      hopShadow.value.set(0,0,0)
+      return
+    }
+    const step=elapsed*letters.length/passSeconds
+    const index=Math.min(Math.floor(step),letters.length-1),u=step-index
+    const height=(reduce?.020:.080)*4*u*(1-u)
+    hop.value.set(index,height)
+    hopShadow.value.set(letters[index].x,letters[index].y,height)
+  }
   let level=0,heat=0,phase=0
   function setExposure(speed,reduce){
     // A fixed virtual exposure time avoids longer trails on dropped frames.
@@ -294,6 +333,7 @@ export function createRing(T) {
   }
   function reset(){
     level=heat=phase=rise=travel=waveStrength=0
+    cancelIdle()
     wave.value.set(0,0,0)
     mark.position.z=restHeight
     setExposure(0,false)
@@ -315,10 +355,11 @@ export function createRing(T) {
     cameraMode.value=isAR?1:0
     liftTitle(speed,dt,isAR,reduce)
     rollLetters(speed,dt,reduce)
+    idleLetters(t,wheel,reduce)
     trim.visible=isAR
     ticks.visible=!isAR
     const impacts=sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR,zoom)
     return {level,heat,full,impacts}
   }
-  return {root,mark,update,reset,colors:arc,sampleLights:sparks.sampleLights}
+  return {root,mark,update,reset,cancelIdle,hopping,colors:arc,sampleLights:sparks.sampleLights}
 }

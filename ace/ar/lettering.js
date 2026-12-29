@@ -23,7 +23,16 @@ function glyphLayout(){
     return glyph
   })
   parts.forEach((g,i)=>g.parts.push(words[i]))
-  return {glyphs,parts}
+  // Source contour IDs in reading order. Only the alphabet takes a turn
+  // in the idle sequence. Badges and arrows still join the spinning wave.
+  const letters=[
+    24,17,8,35,4,16,19,       // CURIOUS
+    11,21,6,37,23,            // REMIX
+    22,7,12,15,34,13,36,26,20,// EMPATHIZE
+    18,33,5,9,28,25,10,14,27,32 // STORYCRAFT
+  ].map(i=>parts[i])
+  letters.forEach((g,i)=>g.idleIndex=i)
+  return {glyphs,parts,letters}
 }
 
 // Stamp one small quad per glyph at each exposure time. All the stamps
@@ -67,13 +76,15 @@ function makeTrails(T,glyphs){
 
 // Build true solids with cut-through counters, including the numbered badges.
 export function createLettering(T) {
-  const {glyphs,parts}=glyphLayout()
+  const {glyphs,parts,letters}=glyphLayout()
   const material=new T.ShaderMaterial({
     uniforms:{opacity:{value:1}},
     vertexShader:`
       #ifdef OUTER_WAVE
         attribute vec2 wavePhase;
+        attribute float idleIndex;
         uniform vec3 wave;
+        uniform vec2 hop;
       #endif
       varying vec3 N;
       varying float top;
@@ -83,6 +94,7 @@ export function createLettering(T) {
         vec3 p=position;
         #ifdef OUTER_WAVE
           p.z+=wave.z+dot(wave.xy,wavePhase);
+          if(idleIndex==hop.x)p.z+=hop.y;
         #endif
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }`,
@@ -120,11 +132,14 @@ export function createLettering(T) {
       // ExtrudeGeometry emits caps then walls for each shape. Give every
       // vertex of both groups the same phase so the letter never flexes.
       const phase=new T.BufferAttribute(new Float32Array(geometry.attributes.position.count*2),2)
+      const order=new Int8Array(geometry.attributes.position.count)
       for(const [i,part] of parts.entries()){
         const face=geometry.groups[2*i],walls=geometry.groups[2*i+1]
+        order.fill(part.idleIndex??-1,face.start,walls.start+walls.count)
         for(let j=face.start;j<walls.start+walls.count;j++)phase.setXY(j,part.c,part.s)
       }
       geometry.setAttribute('wavePhase',phase)
+      geometry.setAttribute('idleIndex',new T.BufferAttribute(order,1))
     }
     geometry.clearGroups()
     const mesh=new T.Mesh(geometry,material)
@@ -138,6 +153,7 @@ export function createLettering(T) {
   labels.material=material.clone()
   labels.material.defines.OUTER_WAVE=1
   labels.material.uniforms.wave={value:new T.Vector3()}
+  labels.material.uniforms.hop={value:new T.Vector2(-1,0)}
   labels.frustumCulled=false
   labels.renderOrder=2
   const mark=solid(title,.000270,.005,.00036,.220)
@@ -175,5 +191,5 @@ export function createLettering(T) {
     ctx.fill('evenodd')
     return new T.CanvasTexture(mask)
   }
-  return {labels,mark,shade:silhouette(),trim,...makeTrails(T,glyphs)}
+  return {labels,letters,mark,shade:silhouette(),trim,...makeTrails(T,glyphs)}
 }
