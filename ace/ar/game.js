@@ -1,4 +1,4 @@
-import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=glide1'
+import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=feed1'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible
@@ -8,8 +8,8 @@ const cardOnly=new URLSearchParams(location.search).has('card')
 // iPadOS can identify as a Mac when requesting a desktop website.
 const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints>1 && /Macintosh|MacIntel/.test(navigator.userAgent+' '+navigator.platform))
-// The raw video stays available to the tracker. Apply the same brightness
-// to the scanner preview and the opaque WebGL background that replaces it.
+// One WebGL background handles both scanning and play. Leave the camera
+// input untouched for the tracker.
 const cameraBrightness=appleMobile ? .85 : 1
 let mode='boot',current=sample,aspect=1.5,task=0,scanTimer,view,lastRpm=-1,lastStatus=''
 function report(speed,blocked,heat) {
@@ -84,7 +84,6 @@ function setMode(next) {
   clearTimeout(scanTimer)
   stop()
   mode=document.body.dataset.mode=next
-  el('feed').style.filter=mode==='ar' && cameraBrightness<1 ? `brightness(${cameraBrightness})` : ''
   document.body.classList.toggle('scanning',mode==='ar')
   if (modal.open) modal.close()
   show('busy',false)
@@ -131,7 +130,6 @@ function launch(shooting=false) {
       show('busy',false)
       show('finder')
       el('scanHelp').querySelector('span').textContent='正在尋找畫面中的'+(current===sample?'書封':'卡片')
-      resize()
     },
     onReady(){
       show('busy',false)
@@ -241,7 +239,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=keep1').then(({createView})=>{
+    viewReady=import('./view.js?v=feed1').then(({createView})=>{
       view=createView(report,cameraBrightness)
       view.setMode(mode)
       return view

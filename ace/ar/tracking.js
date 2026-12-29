@@ -155,6 +155,11 @@ export async function startCamera({target,viewReady,onLive,onReady,onFound,onErr
   }
   if (!target) { onReady(); return }
   try {
+    // Paint a camera frame before dismissing the loading screen. Scan and
+    // play share one canvas even while the detector is still loading.
+    const view=await deadline(viewReady,40,'載入逾時')
+    if(!active() || !view)return
+    view.startPreview()
     onLive()
     if (!target.bytes && !standard) {
       // The matching template uses the printed typography alone. Ignore
@@ -164,7 +169,7 @@ export async function startCamera({target,viewReady,onLive,onReady,onFound,onErr
         return r.arrayBuffer()
       }).catch(err=>{standard=undefined;throw err})
     }
-    const [{Controller},bytes,view]=await deadline(Promise.all([ar(),target.bytes||standard,viewReady]),40,'載入逾時')
+    const [{Controller},bytes]=await deadline(Promise.all([ar(),target.bytes||standard]),40,'載入逾時')
     if (!active()) return
     let found=false,lastSeen=0
     let lastUpdate=performance.now()

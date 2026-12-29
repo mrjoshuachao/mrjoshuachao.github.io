@@ -142,6 +142,12 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
         #endif
       }
       void main(){
+        // During acquisition use the very same full-screen UVs, with the
+        // original image sharp and no light projected onto an unknown plane.
+        if(ground==0. && blurStep.x==0.){
+          gl_FragColor=vec4(sampleAt(vec2(0.))*cameraBrightness,1.);
+          return;
+        }
         vec3 raw=.25*(sampleAt(vec2(.86,.48))+sampleAt(vec2(-.86,-.48))
                      +sampleAt(vec2(-.48,.86))+sampleAt(vec2(.48,-.86)));
         vec3 frame=raw*cameraBrightness;
@@ -177,17 +183,27 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
     u.blurStep.value.set(0,0)
     u.lensLevel.value=0
   }
+  function frame(width,height){
+    const w=video.videoWidth,h=video.videoHeight
+    if(video.readyState<2 || !w || !h || !width || !height)return 0
+    mesh.visible=true
+    const cover=Math.max(width/w,height/h)
+    u.crop.value.set(width/(w*cover),height/(h*cover))
+    return cover
+  }
+  function preview(width,height){
+    u.ground.value=0
+    frame(width,height)
+  }
   function update(book,camera,fx,angle,width,height,dt=1/60,ground=1){
-    mesh.visible=video.readyState>=2 && video.videoHeight>0
-    if(!mesh.visible)return
+    const cover=frame(width,height)
+    if(!cover)return
     // Project onto the measured surface even if the ring is being kept
     // inside the frame. Fade reflections when that surface is no longer known.
     u.ground.value=ground
     inv.copy(book).invert()
     u.eye.value.setFromMatrixPosition(inv)
     u.viewToBook.value.multiplyMatrices(inv,camera.projectionMatrixInverse)
-    const cover=Math.max(width/video.videoWidth,height/video.videoHeight)
-    u.crop.value.set(width/(video.videoWidth*cover),height/(video.videoHeight*cover))
     // Ease in while the ring is visible. Keep the footprint circular
     // after object-fit cropping, and bound the spacing on high-DPI feeds.
     focus=Math.min(1,focus+dt/.26)
@@ -210,5 +226,5 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
   }
   function start(){refocus();resetExposure();cameraImage.needsUpdate=true}
   function stop(){refocus();resetExposure();mesh.visible=false;cameraImage.dispose()}
-  return {mesh,update,start,stop,exposure,resetExposure,refocus}
+  return {mesh,preview,update,start,stop,exposure,resetExposure,refocus}
 }

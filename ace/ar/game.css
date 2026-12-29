@@ -18,8 +18,9 @@ body:not([data-mode=home]) :is(#sky,.spectrum,h1){display:none}
 body:is([data-mode=ar],[data-mode=capture]) #feed{display:block}
 #world{pointer-events:auto;touch-action:none;cursor:grab;outline:none}
 #world:active{cursor:grabbing}
-/* Keep the video unobstructed until the first tracked frame is ready. */
-body.scanning #world,body[data-mode=capture] #world{visibility:hidden}
+/* Scan and play use the same visible WebGL video layer. */
+body.scanning #world{pointer-events:none}
+body[data-mode=capture] #world{visibility:hidden}
 #playArea{position:absolute;inset:calc(var(--top) + 40px) 0 calc(var(--bottom) + 122px);pointer-events:none}
 header{position:absolute;top:var(--top);left:var(--left);right:var(--right);height:46px;display:flex;align-items:center;justify-content:space-between;pointer-events:none}
 h1{margin:0}

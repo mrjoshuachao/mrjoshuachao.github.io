@@ -4,7 +4,7 @@ import {createFollower} from './follow.js?v=glide1'
 import {createVisibility} from './visibility.js?v=keep1'
 import {Wheel} from './motion.js'
 import {createRing} from './ring.js?v=flat2'
-import {createSurfaceLight} from './light.js?v=keep1'
+import {createSurfaceLight} from './light.js?v=feed1'
 
 const el=id=>document.getElementById(id)
 export function createView(report,cameraBrightness=1) {
@@ -27,8 +27,12 @@ export function createView(report,cameraBrightness=1) {
     if(!width||!height)return
     // Leave headroom for simultaneous tracking and particle rendering on iPad.
     const limit=isAR?Math.min(1.7,Math.sqrt(2300000/(width*height))):2
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,limit))
-    renderer.setSize(width,height,false)
+    // Reassigning the drawing-buffer size clears the current video frame.
+    // Tracker startup and visualViewport often report the same dimensions.
+    const ratio=Math.min(devicePixelRatio||1,limit)
+    if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
+    if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))
+      renderer.setSize(width,height,false)
     camera.clearViewOffset()
     camera.aspect=width/height
     if(isAR) {
@@ -80,12 +84,21 @@ export function createView(report,cameraBrightness=1) {
     resize()
     renderer.clear()
   }
-  function setTracking(controller,w,h){
+  function preview(){
+    surface.preview(width,height)
+    renderer.render(scene,camera)
+  }
+  function startPreview(){
     if(!surface) {
       surface=createSurfaceLight(T,video,ring,cameraBrightness)
-      anchor.add(surface.mesh)
+      // The full-screen video must survive hiding or resetting the ring.
+      scene.add(surface.mesh)
     }
     surface.start()
+    resize()
+    preview()
+  }
+  function setTracking(controller,w,h){
     follower=createFollower(w,h)
     arFocal=controller.getProjectionMatrix()[5]*controller.inputHeight*.5
     resize()
@@ -112,7 +125,7 @@ export function createView(report,cameraBrightness=1) {
     surface.refocus()
     surface.resetExposure()
     reset()
-    renderer.clear()
+    preview()
   }
   // Unproject into the current ring plane. Both touch samples use the same
   // current pose, so movement of the phone alone cannot add angular momentum.
@@ -173,22 +186,19 @@ export function createView(report,cameraBrightness=1) {
     requestAnimationFrame(draw)
     const t=ms*.001
     if(document.hidden || !el('display').hidden || el('sheet').open || !el('busy').hidden) {last=t;return}
-    const moving=wheel.displaySpeed||gesture||wheel.spring||isAR
+    const moving=wheel.displaySpeed||gesture||wheel.spring||(isAR&&anchor.visible)
     if(t-last<(moving ? .011 : .031))return
     const dt=Math.min(.08,t-last)
     last=t
     wheel.step(dt,t)
-    if(isAR && surface) {
-      const brightness=surface.exposure(wheel.displaySpeed,dt)
-      // The video element shows through only while the WebGL layer is absent.
-      if(!anchor.visible) {
-        const css=brightness<1 ? 'brightness('+Number(brightness.toFixed(3))+')' : ''
-        if(video.style.filter!==css)video.style.filter=css
-      }
+    if(!width || !height)return
+    if(!anchor.visible){
+      if(isAR && surface)preview()
+      return
     }
-    if(!anchor.visible || !width || !height)return
     let light=1
     if(isAR) {
+      surface.exposure(wheel.displaySpeed,dt)
       follower.draw(book,now(),dt)
       const focal=height*camera.projectionMatrix.elements[5]*.5
       light=visibility.draw(anchor.matrix,book,focal,width,height,dt,lost)
@@ -201,5 +211,5 @@ export function createView(report,cameraBrightness=1) {
   }
   setMode('home')
   requestAnimationFrame(draw)
-  return {resize,setMode,setTracking,track,reset,rescan,get pinned(){return lost}}
+  return {resize,setMode,startPreview,setTracking,track,reset,rescan,get pinned(){return lost}}
 }
