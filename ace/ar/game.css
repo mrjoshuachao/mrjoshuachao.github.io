@@ -176,3 +176,5 @@ li::before{position:absolute;left:0;top:0;counter-increment:step;content:counter
  #scanHelp img{height:28px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+#update{position:fixed;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;gap:1rem;padding:8vw;text-align:center;background:#f8faf9;color:#151b1b}

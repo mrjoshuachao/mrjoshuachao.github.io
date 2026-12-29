@@ -1,4 +1,4 @@
-import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=steady4'
+import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=8d4f4114d8f6b83a'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible
@@ -238,7 +238,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=steady1').then(({createView})=>{
+    viewReady=import('./view.js?v=46a460bd7c311b05').then(({createView})=>{
       view=createView(report,cameraBrightness)
       view.setMode(mode)
       return view

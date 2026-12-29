@@ -1,4 +1,4 @@
-import {createTracker} from './recognition.js?v=steady4'
+import {createTracker} from './recognition.js?v=0bb4ccdfcefcad0f'
 
 // The bundled controller requests a 2D input canvas from the DOM. In
 // this worker that canvas and the GPU detector both run off the UI thread.
@@ -22,7 +22,7 @@ function sameImage(frame,reference){
 self.onmessage=async ({data:{config,frame,now,layout,reference}})=>{
   try {
     if(config){
-      const {C:Controller}=await import('./vendor/controller-mGt1s8dJ.js')
+      const {C:Controller}=await import('./vendor/controller-mGt1s8dJ.js?v=98a90806c01077a4')
       tracker=createTracker(Controller,config)
       self.postMessage(tracker.info)
     }else {

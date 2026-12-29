@@ -1,5 +1,5 @@
-import {launch,advance} from './bounce.js?v=flat1'
-import {ringMid,ringLift} from './pose.js?v=flat1'
+import {launch,advance} from './bounce.js?v=01197420ec178a44'
+import {ringMid,ringLift} from './pose.js?v=3d34745437d8611f'
 
 // The ring lies in XY, one card-width per unit. Each instance carries its
 // launch state; the GPU draws both the hot tip and its short exposure trail.

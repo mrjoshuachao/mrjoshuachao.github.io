@@ -1,16 +1,16 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-release="a02fb79c53ebc18c">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080a0f">
   <title>ACE Learning Cycle ｜ BEYOND REASONING</title>
   <meta name="description" content="以《BEYOND REASONING》書封喚出 ACE 學習循環。在螢幕上逆時針撥動 3D 圓環，讓火花綻放。">
-  <link rel="stylesheet" href="game.css?v=pose2">
-  <link rel="icon" href="dial.svg">
-  <link rel="modulepreload" href="./tracking.js?v=steady4">
-  <link rel="modulepreload" href="./view.js?v=steady1">
-  <link rel="modulepreload" href="./vendor/three.module.min.js">
+  <link rel="stylesheet" href="game.css?v=45d82c11a83bb88d">
+  <link rel="icon" href="dial.svg?v=94a39f9ef36d5966">
+  <link rel="modulepreload" href="./game.js?v=f872e9bc1501dbba">
+  <link rel="modulepreload" href="./view.js?v=46a460bd7c311b05">
+  <link rel="modulepreload" href="./vendor/three.module.min.js?v=3e690ac7d180b0aa">
 </head>
 <body data-mode="boot">
   <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -32,7 +32,7 @@
     <canvas id="world" tabindex="0" aria-label="ACE Learning Cycle 立體圓環。逆時針撥動加速，也可按空白鍵。"></canvas>
     <span id="fps" hidden></span>
     <header id="tools" hidden>
-      <h1><img src="ace.svg" alt="Applied Creativity Engine"></h1>
+      <h1><img src="ace.svg?v=c64bb31994618c8c" alt="Applied Creativity Engine"></h1>
       <button id="leave" class="icon" hidden aria-label="返回 3D 模式"><svg><use href="#cross"/></svg></button>
       <div id="meter"><output id="rpm">0</output><span>RPM</span></div>
       <nav>
@@ -48,13 +48,13 @@
       <p id="tip"><svg><use href="#ccw"/></svg><span>逆時針撥動圓環，讓火花綻放</span></p>
       <div id="actions">
         <button class="action accent" id="start"><svg><use href="#camera"/></svg>開始 AR</button>
-        <button class="action" id="cards"><img class="current thumb" src="card.webp?v=br2" alt="">AR 書封</button>
+        <button class="action" id="cards"><img class="current thumb" src="card.webp?v=05218c2146e1b31f" alt="">AR 書封</button>
       </div>
     </footer>
     <div class="spectrum" aria-hidden="true"></div>
     <div id="finder" hidden>
       <button class="small" id="changeCard">更換卡片</button>
-      <div id="scanHelp" class="caption"><img class="current" src="card.webp?v=br2" alt="目標圖案"><span>把卡片放在畫面任一處</span></div>
+      <div id="scanHelp" class="caption"><img class="current" src="card.webp?v=05218c2146e1b31f" alt="目標圖案"><span>把卡片放在畫面任一處</span></div>
     </div>
     <section id="capture" hidden>
       <div id="frame"><i></i><i></i><i></i><i></i></div>
@@ -66,10 +66,10 @@
       </div>
     </section>
     <section id="entry" hidden>
-      <img class="brand" src="ace.svg" alt="Applied Creativity Engine">
+      <img class="brand" src="ace.svg?v=c64bb31994618c8c" alt="Applied Creativity Engine">
       <div class="bookFinder">
         <i></i><i></i><i></i><i></i>
-        <div class="book"><img class="current" src="card.webp?v=br2" alt="AR 辨識書封"></div>
+        <div class="book"><img class="current" src="card.webp?v=05218c2146e1b31f" alt="AR 辨識書封"></div>
       </div>
       <div class="invitation">
         <button id="enableCamera"><svg aria-hidden="true"><use href="#camera"/></svg>啟用相機以體驗 AR 小遊戲</button>
@@ -78,12 +78,12 @@
     </section>
     <section id="busy" hidden>
       <svg class="opening" aria-hidden="true"><use href="#camera"/></svg>
-      <div class="loader"><img src="dial.svg" alt=""></div>
+      <div class="loader"><img src="dial.svg?v=94a39f9ef36d5966" alt=""></div>
       <strong id="progress" role="status"></strong><p id="busyInfo"></p>
       <button id="cancel" class="small">取消</button>
     </section>
     <section id="display" hidden>
-      <img class="current" alt="顯示給另一台裝置掃描的卡片圖案" src="card.webp?v=br2">
+      <img class="current" alt="顯示給另一台裝置掃描的卡片圖案" src="card.webp?v=05218c2146e1b31f">
       <button id="stopDisplay" class="icon right" aria-label="關閉卡片"><svg><use href="#cross"/></svg></button>
     </section>
   </main>
@@ -91,10 +91,10 @@
     <button id="close" class="icon" aria-label="關閉"><svg><use href="#cross"/></svg></button>
     <h2 id="sheetTitle"></h2>
     <div id="cardPanel" hidden>
-      <button id="large" aria-label="放大顯示卡片"><img class="current" alt="目前辨識的圖案" src="card.webp?v=br2"><svg><use href="#expand"/></svg></button>
+      <button id="large" aria-label="放大顯示卡片"><img class="current" alt="目前辨識的圖案" src="card.webp?v=05218c2146e1b31f"><svg><use href="#expand"/></svg></button>
       <div class="links">
         <button id="show"><svg><use href="#expand"/></svg>顯示卡片</button>
-        <a id="printCard" href="print.pdf?v=br2" target="_blank" rel="noopener"><svg><use href="#print"/></svg>列印書封</a>
+        <a id="printCard" href="print.pdf?v=1a09ce068793bffd" target="_blank" rel="noopener"><svg><use href="#print"/></svg>列印書封</a>
         <button id="restore" hidden><svg><use href="#again"/></svg>換回書封</button>
       </div>
       <p id="cardHelp"></p>
@@ -122,5 +122,9 @@
     </div>
   </dialog>
   <input hidden type="file" accept="image/*" id="file">
-  <script type="module" src="game.js?v=steady4"></script>
+  <section id="update" role="status" hidden>
+    <p id="updateStatus"></p>
+    <button class="action accent" id="retryUpdate" hidden>重新載入</button>
+  </section>
+  <script type="module" src="./boot.js?v=f6a613c41b892231"></script>
 </body></html>

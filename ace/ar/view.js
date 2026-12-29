@@ -1,11 +1,11 @@
-import * as T from './vendor/three.module.min.js'
-import {placeRing,ringMid} from './pose.js?v=flat1'
-import {createFollower} from './follow.js?v=steady1'
-import {createVisibility} from './visibility.js?v=steady1'
-import {createTurn} from './orientation.js?v=pose2'
-import {Wheel} from './motion.js'
-import {createRing} from './ring.js?v=fps1'
-import {createSurfaceLight} from './light.js?v=fps1'
+import * as T from './vendor/three.module.min.js?v=3e690ac7d180b0aa'
+import {placeRing,ringMid} from './pose.js?v=3d34745437d8611f'
+import {createFollower} from './follow.js?v=1a52c80bc0e01b8a'
+import {createVisibility} from './visibility.js?v=92a61046c23db841'
+import {createTurn} from './orientation.js?v=872685e57140cac7'
+import {Wheel} from './motion.js?v=f2c948e3a8b141ff'
+import {createRing} from './ring.js?v=2f5208c220d868ad'
+import {createSurfaceLight} from './light.js?v=1359b013fa2515c7'
 
 const el=id=>document.getElementById(id)
 export function createView(report,cameraBrightness=1) {

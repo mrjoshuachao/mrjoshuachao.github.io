@@ -1,13 +1,13 @@
-import {createTracker} from './recognition.js?v=steady4'
-import {listenForOrientation} from './orientation.js?v=pose2'
+import {createTracker} from './recognition.js?v=0bb4ccdfcefcad0f'
+import {listenForOrientation} from './orientation.js?v=872685e57140cac7'
 
 // No camera frame or user-provided image is sent over the network.
-const ar = ()=>import('./vendor/mindar-image.prod.js')
+const ar = ()=>import('./vendor/mindar-image.prod.js?v=a21eef9a98ed73ae')
 const video = document.getElementById('feed')
 const frame = document.getElementById('frame')
 let cancelTracking, stream, orientation, generation = 0, failSession
 let standard
-export const sample = {src:'card.webp?v=br2',aspect:105/148}
+export const sample = {src:'card.webp?v=05218c2146e1b31f',aspect:105/148}
 const poor = '這張圖案的明暗變化太少。請換一張有清楚輪廓、細節分布均勻的照片或插畫，避開反光和重複花紋。'
 
 export function stop() {
@@ -50,7 +50,7 @@ export function fitCapture(aspect) {
 // The worker receives one transferable picture at a time. If offscreen
 // WebGL or nested workers are unavailable, run the same tracker locally.
 function remoteTracker(layoutKey) {
-  const worker=new Worker(new URL('./recognition-worker.js?v=steady4',import.meta.url),{type:'module'})
+  const worker=new Worker(new URL('./recognition-worker.js?v=9200a3f2fab57585',import.meta.url),{type:'module'})
   let pending,warmed=false
   let upright,probe,verified,retryAt=0,closed=false
   let direct=typeof VideoFrame==='function'
@@ -285,7 +285,7 @@ export async function startCamera({target,viewReady,onLive,onReady,onFound,onErr
     if (!target.bytes && !standard) {
       // The matching template uses the printed typography alone. Ignore
       // the accent bar so colour and monochrome prints share one target.
-      standard = fetch('./isle.mind?v=text2').then(r=>{
+      standard = fetch('./isle.mind?v=280d901e0a94bb6f').then(r=>{
         if (!r.ok) throw new Error('範例卡無法載入')
         return r.arrayBuffer()
       }).catch(err=>{standard=undefined;throw err})

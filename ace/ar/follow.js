@@ -1,4 +1,4 @@
-import {Matrix4,Quaternion,Vector3} from './vendor/three.module.min.js'
+import {Matrix4,Quaternion,Vector3} from './vendor/three.module.min.js?v=3e690ac7d180b0aa'
 
 // Units: centre in cover widths, time in seconds. A noisy plane normal
 // moves an object 10 cm above the page much more than the page itself.

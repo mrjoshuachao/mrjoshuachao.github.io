@@ -1,4 +1,4 @@
-import {pageFit} from './page.js?v=steady4'
+import {pageFit} from './page.js?v=0bdc498c57e473f4'
 
 // The bundled moving crop only scans the middle of the video. Run its
 // feature detector on the complete input tensor, in camera coordinates.

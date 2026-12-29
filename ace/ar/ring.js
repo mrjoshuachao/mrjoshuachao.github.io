@@ -1,6 +1,6 @@
-import {tubeRadius,ringMid} from './pose.js?v=flat1'
-import {createSparks} from './sparks.js?v=side1'
-import {createLettering} from './lettering.js?v=fps1'
+import {tubeRadius,ringMid} from './pose.js?v=3d34745437d8611f'
+import {createSparks} from './sparks.js?v=fc71887bb3166012'
+import {createLettering} from './lettering.js?v=639d2ecb46e6df3d'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
 

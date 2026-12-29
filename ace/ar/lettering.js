@@ -1,4 +1,4 @@
-import {words,title} from './outlines.js'
+import {words,title} from './outlines.js?v=4a2f7c2ea7e83e88'
 
 // Build true solids from the outlines in the artwork. All front faces are
 // coplanar. Counters, including the numbers in the badges, are cut through.
