@@ -29,7 +29,7 @@ function deadline(promise, seconds, message) {
 
 function cameraError(e) {
   if (e.name==='NotAllowedError' || e.name==='SecurityError')
-    return '請用 Safari 或 Chrome 直接開啟遊戲，在網址列的網站設定中允許使用相機，再試一次。'
+    return '請點「開啟相機」並選擇「允許」。若已拒絕，請在瀏覽器的網站設定中允許使用相機。'
   if (e.name==='NotFoundError' || e.name==='OverconstrainedError')
     return '找不到可用的相機。請改用有相機的裝置，或先用 3D 試玩。'
   return '無法啟動相機。請關閉其他使用相機的分頁，回到瀏覽器再試一次。'
@@ -64,8 +64,8 @@ function requirePageCoverage(controller,w,h) {
   }
 }
 
-// Start getUserMedia directly inside the player's button gesture.
-export async function startCamera({target,view,progress,onReady,onFound,onError}) {
+// Request directly from the camera button or the retry tap.
+export async function startCamera({target,viewReady,onLive,onReady,onFound,onError}) {
   stop()
   const id = generation
   const active = ()=>generation===id
@@ -98,7 +98,7 @@ export async function startCamera({target,view,progress,onReady,onFound,onError}
   }
   if (!target) { onReady(); return }
   try {
-    progress('準備辨識卡片','將圖案平放在光線均勻的桌面')
+    onLive()
     if (!target.bytes && !standard) {
       // The matching template uses the printed typography alone. Ignore
       // the accent bar so colour and monochrome prints share one target.
@@ -107,7 +107,7 @@ export async function startCamera({target,view,progress,onReady,onFound,onError}
         return r.arrayBuffer()
       }).catch(err=>{standard=undefined;throw err})
     }
-    const [{Controller},bytes]=await deadline(Promise.all([ar(),target.bytes||standard]),40,'載入逾時')
+    const [{Controller},bytes,view]=await deadline(Promise.all([ar(),target.bytes||standard,viewReady]),40,'載入逾時')
     if (!active()) return
     let found=false
     let lastUpdate=performance.now()

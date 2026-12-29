@@ -69,6 +69,50 @@ body[data-mode=capture] #frame div,body[data-mode=capture] #scanHelp,body[data-m
 #ratios button[aria-pressed=true]{background:var(--accent);color:#0b1715}
 #snap{width:66px;height:66px;border:4px solid white;background:white;border-radius:50%;box-shadow:0 4px 9px #0004,inset 0 0 0 4px #153950}
 #busy,#display{pointer-events:auto;background:#060911ee;color:#fff;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:6vw}
+body[data-mode=entry] #world{display:none}
+#entry{
+  position:absolute;inset:0;display:flex;align-items:center;flex-direction:column;justify-content:space-evenly;
+  padding:var(--top) var(--right) var(--bottom) var(--left);color:#151817;
+  background:radial-gradient(ellipse at 48% 37%,#fff 0%,#f7f7f4 70%,#f1f2ee);
+}
+.brand{width:clamp(72px,17vmin,105px);filter:brightness(.12)}
+.bookFinder{
+  position:relative;width:min(59vw,33vh,340px);aspect-ratio:4/5;display:grid;place-items:center;
+}
+.bookFinder i{
+  position:absolute;inset:0 auto auto 0;width:14%;aspect-ratio:1;border:clamp(3px,.75vmin,5px) solid;
+  border-width:clamp(3px,.75vmin,5px) 0 0 clamp(3px,.75vmin,5px);
+  border-radius:34% 0 0 0;color:#00cc8c
+}
+.bookFinder i:nth-child(2){inset:0 0 auto auto;transform:rotate(90deg);color:#8dda0a}
+.bookFinder i:nth-child(3){inset:auto 0 0 auto;transform:rotate(180deg);color:#ff9200}
+.bookFinder i:nth-child(4){inset:auto auto 0 0;transform:rotate(-90deg);color:#f63551}
+.book{width:72%;aspect-ratio:105/148;position:relative;transform:rotate(-6deg);background:#fff;border-radius:2px;
+  box-shadow:0 1px 3px #0002,0 2px #ddd,0 4px #fff,0 5px 3px #0002,0 12px 18px -7px #26221938,0 24px 44px -16px #42371a38}
+.book img{width:100%;height:100%;display:block;object-fit:contain;border-radius:inherit}
+.book:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0001,transparent 2%,#0000000c 3%,transparent 5%)}
+.invitation{width:min(100%,390px);text-align:center}
+#enableCamera{
+  width:100%;padding:0 10px;min-height:clamp(54px,7.6vh,68px);border-radius:99px;
+  background:#141716;color:white;font-size:clamp(16px,4.4vw,20px);font-weight:650;
+  box-shadow:0 5px 12px #13181218;letter-spacing:.015em
+}
+#enableCamera svg{color:var(--accent)}
+#enableCamera:active{background:#26332d}
+.invitation p{font-size:clamp(13px,3.4vw,16px);color:#585b59;margin:17px 0 0}
+@media(orientation:landscape) and (max-height:850px){
+  #entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:1fr 1fr;column-gap:4vw;row-gap:6vh;justify-items:center}
+  .bookFinder{grid-column:1;grid-row:1/3;width:min(32vw,55vh)}
+  .brand{grid-area:1/2;align-self:end}
+  .invitation{grid-area:2/2;align-self:start}
+  #enableCamera{font-size:clamp(14px,2.35vw,20px)}
+  .invitation p{font-size:clamp(12px,1.8vw,16px);margin-top:12px}
+}
+.opening,body[data-mode=ar] #busy .loader{display:none}
+body:is([data-mode=boot],[data-mode=waiting]) main,body[data-mode=ar] #busy{background:#f8faf9;color:#151b1b}
+body[data-mode=ar] #busy{z-index:2}
+body[data-mode=ar] #busy .opening{display:block;color:#008660;width:46px;height:46px;margin-bottom:20px}
+body[data-mode=ar] #cancel{border-color:#151b1b33}
 #busy strong{font-size:22px;letter-spacing:.04em}
 #busy p{margin:.5em 0 1.8em}
 .small{min-height:44px;padding:0 24px}

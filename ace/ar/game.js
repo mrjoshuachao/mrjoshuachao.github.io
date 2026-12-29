@@ -1,11 +1,14 @@
-import {createView} from './view.js?v=stand1'
-import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=stand2'
+import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=camera1'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible
 const click = (id,fn)=>el(id).onclick=fn
 const text = (id,string)=>el(id).textContent=string
-let mode='home',current=sample,aspect=1.5,task=0,scanTimer,view,lastRpm=-1,lastStatus=''
+const cardOnly=new URLSearchParams(location.search).has('card')
+// iPadOS can identify as a Mac when requesting a desktop website.
+const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints>1 && /Macintosh|MacIntel/.test(navigator.userAgent+' '+navigator.platform))
+let mode='boot',current=sample,aspect=1.5,task=0,scanTimer,view,lastRpm=-1,lastStatus=''
 function report(speed,blocked,heat,framing='') {
   const rpm=Math.round(speed*30/Math.PI)
   if(rpm!==lastRpm) {
@@ -35,6 +38,7 @@ function sheet(which,title) {
 }
 function dismiss() {
   if (modal.open) modal.close()
+  if (mode==='waiting') home()
 }
 function notice(title,message,primary,action,secondary,extra) {
   text('message',message)
@@ -59,12 +63,12 @@ function useCard(card) {
 function displayCard() {
   dismiss()
   show('display')
-  el('tools').inert=el('control').inert=true
+  el('entry').inert=el('tools').inert=el('control').inert=true
   el('stopDisplay').focus()
 }
 function hideCard() {
   show('display',false)
-  el('tools').inert=el('control').inert=false
+  el('entry').inert=el('tools').inert=el('control').inert=false
   cards()
 }
 function progress(message,info) {
@@ -80,21 +84,20 @@ function setMode(next) {
   document.body.classList.toggle('scanning',mode==='ar')
   if (modal.open) modal.close()
   show('busy',false)
+  show('entry',mode==='entry')
   show('control',mode==='home')
-  show('tools',mode!=='capture')
+  show('tools',mode==='home'||mode==='ar')
   show('actions',mode==='home')
   show('leave',mode==='ar')
   show('finder',false)
   show('capture',false)
   view?.setMode(mode)
 }
-function home() {setMode('home')}
-function check3D() {
-  if(view) return true
+function home() {setMode(appleMobile?'entry':'home')}
+function noRenderer() {
+  setMode('waiting')
   notice('無法啟動 3D','請在支援 WebGL 的 Safari 或 Chrome 開啟遊戲。你也可以先在這台裝置上顯示卡片。','顯示卡片',displayCard,'重新載入',()=>location.reload())
-  return false
 }
-function demo() {home()}
 function resize() {
   view?.resize()
   if (mode==='ar'||mode==='capture') fitFrame(mode==='ar'?current.aspect:aspect,mode==='capture')
@@ -111,11 +114,17 @@ function scanState(found) {
   }
 }
 function launch(shooting=false) {
-  if (!check3D()) return
+  if (viewFailed && !shooting) return noRenderer()
   setMode(shooting?'capture':'ar')
-  progress('正在開啟相機','請允許相機使用權限')
+  progress('正在開啟相機','請允許使用相機，並將書封平放在桌上')
   startCamera({
-    target:shooting?null:current,view,progress,
+    target:shooting?null:current,viewReady:shooting?null:loadView(),
+    onLive(){
+      show('busy',false)
+      show('finder')
+      el('scanHelp').querySelector('span').textContent='正在準備辨識，請對準整張'+(current===sample?'書封':'卡片')
+      resize()
+    },
     onReady(){
       show('busy',false)
       if(shooting){show('finder');show('capture')}
@@ -124,8 +133,9 @@ function launch(shooting=false) {
     },
     onFound:scanState,
     onError:msg=>{
-      home()
-      notice('相機模式無法啟動',msg,'再試一次',()=>launch(shooting),shooting?'從相簿選取':'3D 試玩',shooting?()=>el('file').click():demo)
+      if(viewFailed && !shooting)return noRenderer()
+      setMode('waiting')
+      notice('無法開啟相機',msg,'開啟相機',()=>launch(shooting),shooting?'從相簿選取':'查看書封',shooting?()=>el('file').click():cards)
     }
   })
 }
@@ -150,7 +160,7 @@ async function prepare(source) {
 function cancelTask() {
   const previous=mode
   home()
-  if(previous==='capture'||previous==='home') cards()
+  if(previous!=='ar')cards()
 }
 
 click('cards',cards)
@@ -191,6 +201,7 @@ click('snap',()=>{
   }
 })
 click('cancel',cancelTask)
+click('enableCamera',()=>launch())
 click('start',()=>launch())
 click('use',()=>launch())
 click('reset',()=>view?.reset())
@@ -201,6 +212,7 @@ document.addEventListener('keydown',e=>{
   else if(!el('busy').hidden) cancelTask()
   else if(mode!=='home') home()
 })
+// Navigation and the back-forward cache must never reopen the camera.
 window.addEventListener('pagehide',home)
 window.addEventListener('resize',resize)
 window.addEventListener('pageshow',resize)
@@ -211,5 +223,25 @@ el('world').addEventListener('webglcontextlost',e=>{
   home()
   notice('3D 畫面中斷','請重新開啟遊戲，或先在此裝置顯示卡片。','重新開啟',()=>location.reload(),'顯示卡片',displayCard)
 })
-try {view=createView(report)} catch(e){console.warn('WebGL',e);if(!location.search.includes('card')) check3D()}
-if(new URLSearchParams(location.search).has('card')) displayCard()
+// On Apple mobile devices the entry button works before Three.js loads.
+// Keep getUserMedia in the tap handler, with no await before the request.
+let viewFailed=false,viewReady
+function loadView() {
+  if(!viewReady) {
+    viewReady=import('./view.js?v=stand1').then(({createView})=>{
+      view=createView(report)
+      view.setMode(mode)
+      return view
+    }).catch(e=>{
+      console.warn('WebGL',e)
+      viewFailed=true
+      if(mode==='ar'||(mode==='home'&&el('display').hidden))noRenderer()
+      return null
+    })
+  }
+  return viewReady
+}
+if(appleMobile)el('leave').setAttribute('aria-label','關閉相機')
+home()
+if(cardOnly)displayCard()
+if(!appleMobile)loadView()

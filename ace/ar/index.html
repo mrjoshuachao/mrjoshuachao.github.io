@@ -6,11 +6,13 @@
   <meta name="theme-color" content="#080a0f">
   <title>ACE Learning Cycle ｜ BEYOND REASONING</title>
   <meta name="description" content="以《BEYOND REASONING》書封喚出 ACE 學習循環。在螢幕上逆時針撥動 3D 圓環，讓火花綻放。">
-  <link rel="stylesheet" href="game.css?v=stand1">
+  <link rel="stylesheet" href="game.css?v=camera1">
   <link rel="icon" href="dial.svg">
+  <link rel="modulepreload" href="./tracking.js?v=camera1">
+  <link rel="modulepreload" href="./view.js?v=stand1">
   <link rel="modulepreload" href="./vendor/three.module.min.js">
 </head>
-<body data-mode="home">
+<body data-mode="boot">
   <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="camera" viewBox="0 0 24 24"><path d="M3 6.8h3l1.5-2.3Q8 4 8.6 4h6.8q.7 0 1.1.5L18 6.8h3q1 0 1 1.6V19q0 1-1.5 1h-17Q2 20 2 18.6V8.4q0-1.6 1-1.6Z"/><circle cx="12" cy="13" r="4"/><path d="M18.7 10h.1"/></symbol>
     <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.1 9.4a3 3 0 1 1 4.2 2.5C12.5 12.4 12 13 12 14m0 3h.01"/></symbol>
@@ -28,7 +30,7 @@
     <video id="feed" autoplay muted playsinline></video>
     <div id="playArea"></div>
     <canvas id="world" tabindex="0" aria-label="ACE Learning Cycle 立體圓環。逆時針撥動加速，也可按空白鍵。"></canvas>
-    <header id="tools">
+    <header id="tools" hidden>
       <h1><img src="ace.svg" alt="Applied Creativity Engine"></h1>
       <button id="leave" class="icon" hidden aria-label="返回 3D 模式"><svg><use href="#cross"/></svg></button>
       <div id="meter"><output id="rpm">0</output><span>RPM</span></div>
@@ -37,7 +39,7 @@
         <button id="instructions" class="icon" aria-label="怎麼玩" title="怎麼玩"><svg><use href="#help"/></svg></button>
       </nav>
     </header>
-    <footer id="control">
+    <footer id="control" hidden>
       <p id="tip"><svg><use href="#ccw"/></svg><span>逆時針撥動圓環，讓火花綻放</span></p>
       <div id="actions">
         <button class="action accent" id="start"><svg><use href="#camera"/></svg>開始 AR</button>
@@ -58,7 +60,19 @@
         <button id="snap" aria-label="拍攝並使用框內圖案"></button>
       </div>
     </section>
+    <section id="entry" hidden>
+      <img class="brand" src="ace.svg" alt="Applied Creativity Engine">
+      <div class="bookFinder">
+        <i></i><i></i><i></i><i></i>
+        <div class="book"><img class="current" src="card.webp?v=br2" alt="AR 辨識書封"></div>
+      </div>
+      <div class="invitation">
+        <button id="enableCamera"><svg aria-hidden="true"><use href="#camera"/></svg>啟用相機以體驗 AR 小遊戲</button>
+        <p>將書封平放在桌上，從下緣約 45° 斜拍。</p>
+      </div>
+    </section>
     <section id="busy" hidden>
+      <svg class="opening" aria-hidden="true"><use href="#camera"/></svg>
       <div class="loader"><img src="dial.svg" alt=""></div>
       <strong id="progress" role="status"></strong><p id="busyInfo"></p>
       <button id="cancel" class="small">取消</button>
@@ -90,7 +104,7 @@
       <ol>
         <li><b>用手指逆時針撥動</b>在螢幕上沿圓環滑動後放手。順時針撥動有阻力，放手就會回彈。</li>
         <li><b>連續撥動加速</b>圓環會逐漸亮起、閃爍。加速到每分鐘 115 轉左右，整圈就會持續發光、噴出火花。</li>
-        <li><b>讓圓環浮在書封上</b>將 A6 書封平放在桌上。按「開始 AR」並允許相機，從書封下緣約 45° 斜拍，讓整張書封在畫面下半部。圓環會直立懸浮，底部離書封 10 公分。</li>
+        <li><b>讓圓環浮在書封上</b>將 A6 書封平放在桌上。允許相機後，從書封下緣約 45° 斜拍，讓整張書封在畫面下半部。圓環會直立懸浮，底部離書封 10 公分。</li>
       </ol>
       <button id="goCards" class="action accent">查看 AR 書封</button>
     </div>
@@ -101,5 +115,5 @@
     </div>
   </dialog>
   <input hidden type="file" accept="image/*" id="file">
-  <script type="module" src="game.js?v=stand2"></script>
+  <script type="module" src="game.js?v=camera1"></script>
 </body></html>
