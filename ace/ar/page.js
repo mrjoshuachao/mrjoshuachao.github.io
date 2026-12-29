@@ -4,20 +4,21 @@
 // Coordinates here are camera pixels (Y down), prior to the WebGL transform.
 const N=384, half=N/2, samples=23
 
-// Solve six normal equations with partial pivoting. Columns 0..2 are
-// translation in cover widths, 3..5 rotate about the centre of the page.
+// Normal equations for a six-parameter rigid pose or an eight-parameter
+// image homography. Reject singular steps instead of extrapolating a tilt.
 function solve(rows) {
-  for(let j=0;j<6;j++){
+  const n=rows.length
+  for(let j=0;j<n;j++){
     let best=j
-    for(let k=j+1;k<6;k++)if(Math.abs(rows[k][j])>Math.abs(rows[best][j]))best=k
+    for(let k=j+1;k<n;k++)if(Math.abs(rows[k][j])>Math.abs(rows[best][j]))best=k
     const pivot=rows[best]
     if(Math.abs(pivot[j])<1e-8)return false
     rows[best]=rows[j];rows[j]=pivot
     const scale=pivot[j]
-    for(let k=j;k<7;k++)pivot[k]/=scale
-    for(let k=0;k<6;k++)if(k!==j){
+    for(let k=j;k<=n;k++)pivot[k]/=scale
+    for(let k=0;k<n;k++)if(k!==j){
       const row=rows[k],w=row[j]
-      for(let i=j;i<7;i++)row[i]-=pivot[i]*w
+      for(let i=j;i<=n;i++)row[i]-=pivot[i]*w
     }
   }
   return true
@@ -34,55 +35,101 @@ function turn(v,x,y,z) {
   v[2]=c*k+d*z+s*(x*j-y*i)
 }
 
-// Fit four independent straight lines to actual edge samples. Fitting a
-// homography to corners projected by the pose itself would just reproduce
-// the focal length assumed by that pose.
-function measureLens(hits,outline,cx,cy,ratio) {
-  const lines=[]
-  for(let i=0;i<4;i++){
-    const [x,y]=outline[i],[u,v]=outline[(i+1)%4]
-    const length=Math.hypot(u-x,v-y)
-    if(length<56)return 0
-    const a=(u-x)/length,b=(v-y)/length
+// Estimate each edge from *observed* transitions, before assuming a camera
+// focal length. Work in the tangent/normal basis of the predicted side.
+// A spaced-pair consensus rejects fingers, text and the edge of a display.
+function edgeLine(points,a,b,cx,cy) {
+  const dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)
+  if(points.length<13||len<27)return null
+  const u=dx/len,v=dy/len
+  for(const p of points){
+    p.s=(p.x-a[0])*u+(p.y-a[1])*v
+    p.t=(p.y-a[1])*u-(p.x-a[0])*v
+  }
+  let slope=0,base=0,best=0
+  for(let j=0;j<points.length-6;j+=3){
+    const l=points[j]
+    for(let k=points.length-1;k>j+5;k-=3){
+      const r=points[k],m=(r.t-l.t)/(r.s-l.s),q=l.t-l.s*m
+      if(Math.abs(m)>.45)continue
+      let votes=0
+      for(const p of points)votes+=Math.max(0,1-Math.abs(p.t-p.s*m-q)*.65)
+      if(votes>best){slope=m;base=q;best=votes}
+    }
+  }
+  if(best<10)return null
+  for(let pass=0;pass<2;pass++){
     let n=0,s=0,t=0,ss=0,st=0
-    for(const p of hits){
-      if(p.side!==i)continue
-      const dx=p.x-x,dy=p.y-y
-      const along=a*dx+b*dy,off=a*dy-b*dx
-      if(Math.abs(off)>1.55)continue
-      n++;s+=along;t+=off;ss+=along*along;st+=along*off
+    for(const p of points){
+      if(Math.abs(p.t-slope*p.s-base)>(pass?.77:1.45))continue
+      n++;s+=p.s;t+=p.t;ss+=p.s*p.s;st+=p.s*p.t
     }
     const scatter=ss-s*s/n
-    if(n<15||scatter<n*length*length*.027)return 0
-    const slope=(st-s*t/n)/scatter
-    const nx=-b-a*slope,ny=a-b*slope
-    lines.push([nx,ny,nx*(x-cx)+ny*(y-cy)+(t-slope*s)/n])
+    if(n<13||scatter<n*len*len*.023)return null
+    slope=(st-s*t/n)/scatter
+    base=(t-slope*s)/n
   }
+  const nx=-v-u*slope,ny=u-v*slope
+  return [nx,ny,nx*(a[0]-cx)+ny*(a[1]-cy)+base]
+}
+
+// Return a homography from physical page coordinates (one width per unit)
+// to pixels relative to the principal point. Its denominator is 1 at the
+// book centre. A perspective quadrilateral need not have right image angles.
+function fromOutline(lines,ratio) {
+  if(lines.some(l=>!l))return null
   const corners=[]
   for(let i=0;i<4;i++){
     const [a,b,c]=lines[i],[d,e,f]=lines[(i+3)%4],k=a*e-b*d
-    if(Math.abs(k)<.4)return 0
+    if(!(k<-.20))return null
     corners.push([(c*e-f*b)/k,(a*f-d*c)/k])
   }
   const [[x,y],[u,v],[r,s],[p,q]]=corners
   const a=u-r,b=p-r,c=v-s,d=q-s,det=a*d-b*c
-  if(Math.abs(det)<1)return 0
+  if(Math.abs(det)<1)return null
   const ex=x-u+r-p,ey=y-v+s-q
   const g=(ex*d-ey*b)/det,h=(a*ey-c*ex)/det
-  // The two physical axes of the A6 cover must be perpendicular with
-  // equal scale per mm. Solve both constraints for the same f squared.
   const ax=u*(1+g)-x,ay=v*(1+g)-y
-  const bx=(p*(1+h)-x)/ratio,by=(q*(1+h)-y)/ratio,bz=h/ratio
-  const m=g*g-bz*bz,n=2*g*bz
-  const l=ax*ax+ay*ay-bx*bx-by*by,k=2*(ax*bx+ay*by)
+  const bx=p*(1+h)-x,by=q*(1+h)-y
+  const z=1+.5*(g+h)
+  return [ax,ay,bx/ratio,by/ratio,x+.5*(ax+bx),y+.5*(ay+by),g,h/ratio].map(n=>n/z)
+}
+
+function fitLens(H,nominal){
+  if(!H)return 0
+  const [a,b,c,d,,,g,h]=H
+  // Orthogonality and equal physical scale of the two page axes give
+  // independent constraints on the same squared focal length.
+  const l=a*a+b*b-c*c-d*d,k=2*(a*c+b*d)
+  const m=g*g-h*h,n=2*g*h
   const f2=-(l*m+k*n)/(m*m+n*n)
-  if(!(f2>0))return 0
-  const norm=ax*ax+ay*ay+f2*g*g
-  const tilt=f2*(g*g+bz*bz)/norm
-  // Nearly parallel views have no reliable perspective baseline. Extreme
-  // edge-on views amplify subpixel noise. Keep the existing lens in both.
-  if(tilt<.14 || tilt>.82 || Math.hypot(l+m*f2,k+n*f2)>.023*norm)return 0
-  return Math.sqrt(f2)
+  const f=Math.sqrt(f2)
+  if(!(f>.56*nominal && f<1.70*nominal))return 0
+  const norm=a*a+b*b+f2*g*g
+  const tilt=f2*(g*g+h*h)/norm
+  // A face-on view carries no focal information. Near grazing incidence
+  // reject ill-conditioned intersections, but still use a calibrated lens.
+  if(tilt<.065||tilt>.96||Math.hypot(l+m*f2,k+n*f2)>.028*norm)return 0
+  return f
+}
+
+// Recover a right-handed Euclidean frame, correcting both plane axes
+// symmetrically. This also resolves a mirrored tilt from a weak initial fit.
+function seedPose(H,f,C,R){
+  const [a,b,c,d,x,y,g,h]=H
+  const u=[a,b,g*f],v=[c,d,h*f]
+  const dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2]
+  const cross=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]]
+  const length=p=>Math.sqrt(dot(p,p))
+  const normalize=p=>{const n=length(p);return p.map(e=>e/n)}
+  const z=normalize(cross(u,v)),w=cross(v,z)
+  const main=u.map((t,i)=>t+w[i])
+  const unit=length(main)*.5,first=normalize(main)
+  const centre=[x/unit,y/unit,f/unit]
+  if(!(centre[2]>1.16 && centre[2]<27 && dot(z,centre)>.12 && dot(z,R[2])>.50))return false
+  for(let i=0;i<3;i++)C[i]=centre[i]
+  R[0]=first;R[1]=cross(z,first);R[2]=z
+  return true
 }
 
 // Track the actual book typography when a white cover has little contrast
@@ -90,6 +137,8 @@ function measureLens(hits,outline,cx,cy,ratio) {
 // The grayscale reference comes from the same .mind file as acquisition.
 function printTracker(ref,ratio,grey){
   const {width:w,height:h,data}=ref
+  const warp=Array.from({length:8},()=>new Float64Array(9))
+  const derivatives=new Float64Array(8)
   const half=new Float32Array(N*N/4),quarter=new Float32Array(N*N/16)
   const rows=Array.from({length:6},()=>new Float64Array(7))
   const J=new Float64Array(6)
@@ -102,7 +151,7 @@ function printTracker(ref,ratio,grey){
   function pattern(step,r){
     const points=[]
     for(let y=r+3;y<h-r-3;y+=step){
-      const v=(y+.5)/h
+      const v=(y+.5)/(w*ratio)
       // Exclude the colour bar and the large blank spaces.
       if(v<.045 || v>.94 || (v>.455&&v<.6))continue
       for(let x=r+4;x<w-r-4;x+=step){
@@ -115,12 +164,13 @@ function printTracker(ref,ratio,grey){
     return points
   }
   const coarse=pattern(11,4),fine=pattern(6,2)
+  const detailed=pattern(4,1)
   const sparse=coarse.filter((_,i)=>i%5===0)
   function light(src,n,x,y){
     const i=x|0,j=y|0,t=j*n+i,u=x-i,v=y-j
     return (src[t]*(1-u)+src[t+1]*u)*(1-v)+(src[t+n]*(1-u)+src[t+n+1]*u)*v
   }
-  return function track(C,R,cx,cy,f,span,verifyOnly=false,recover=false){
+  return function track(C,R,cx,cy,f,span,verifyOnly=false,recover=false,measure=null){
     if(!(span>72 && span<280))return false
     down(grey,half,N)
     function project(points,s){
@@ -153,6 +203,57 @@ function printTracker(ref,ratio,grey){
       gain=Math.sqrt(variance/reference)
       bias=(b-gain*a)/count
       return (ab-a*b/count)/Math.sqrt(variance*reference)
+    }
+    // When the white page blends into the desk, measure the lens using
+    // the typography. Fit the type with eight free projective parameters,
+    // including two perspective terms that the six-axis pose cannot supply.
+    function printLens(){
+      const k=f/C[2]
+      const H=[k*R[0][0],k*R[0][1],k*R[1][0],k*R[1][1],k*C[0],k*C[1],R[0][2]/C[2],R[1][2]/C[2]]
+      let peak=.65,solution=null
+      for(let pass=0;pass<7;pass++){
+        const full=pass>=3 && span>120
+        const points=full?detailed:fine,n=full?N:N/2,src=full?grey:half,step=full?1:2
+        if(pass===3 && full)peak=.56
+        for(const p of points){
+          const d=1/(1+H[6]*p.x+H[7]*p.y)
+          p.px=(cx+.5+(H[0]*p.x+H[2]*p.y+H[4])*d)/step-.5
+          p.py=(cy+.5+(H[1]*p.x+H[3]*p.y+H[5])*d)/step-.5
+          p.a=d
+        }
+        const scoreHere=score(points,src,n,0,0)
+        if(scoreHere<peak-.018)return solution
+        if(pass>0 && scoreHere>peak){
+          peak=scoreHere
+          solution=H.slice()
+        }
+        if(pass===6)break
+        for(const row of warp)row.fill(0)
+        for(const p of points){
+          if(p.live<8)continue
+          const {x,y,px:u,py:v}=p
+          const err=(p.live-bias-gain*p.ref)/40
+          const gx=(light(src,n,u+1,v)-light(src,n,u-1,v))*p.a/(80*step)
+          const gy=(light(src,n,u,v+1)-light(src,n,u,v-1))*p.a/(80*step)
+          const z=-(gx*(step*(u+.5)-.5-cx)+gy*(step*(v+.5)-.5-cy))
+          const D=derivatives
+          D[0]=x*gx;D[1]=x*gy;D[2]=y*gx;D[3]=y*gy
+          D[4]=gx;D[5]=gy;D[6]=x*z;D[7]=y*z
+          const wt=1/(1+err*err*.36)
+          for(let j=0;j<8;j++){
+            const m=warp[j],w=wt*D[j]
+            for(let i=j;i<8;i++)m[i]+=w*D[i]
+            m[8]-=w*err
+          }
+        }
+        for(let j=0;j<8;j++){
+          for(let i=0;i<j;i++)warp[j][i]=warp[i][j]
+          warp[j][j]+=j<6?.004:40
+        }
+        if(!solve(warp))return solution
+        for(let i=0;i<8;i++)H[i]+=.74*warp[i][8]
+      }
+      return solution
     }
     if(verifyOnly){
       project(fine,2)
@@ -215,7 +316,10 @@ function printTracker(ref,ratio,grey){
       project(points,s)
       const match=score(points,src,n,0,0)
       if(match<.27)return false
-      if(pass===coarsePasses+4)return match
+      if(pass===coarsePasses+4){
+        if(measure && match>.65 && span>106 && Math.abs(R[2][2])<.988)measure(printLens())
+        return match
+      }
       for(const row of rows)row.fill(0)
       for(const p of points){
         if(p.live<8)continue
@@ -252,7 +356,26 @@ export function pageFit(controller,width,height) {
   const lens=controller.projectionTransform[0][0]
   const ratio=height/width
   const lenses=[]
-  let estimate=0
+  let inkFrame=0,accepted=0
+  let estimate=0,proposed=lens,learned=false
+  // Only observations accepted by recognition are committed. Use a median
+  // across reliable views and ignore noisy or nearly frontal measurements.
+  // Re-solve the pose with the proposed focal length on this very frame.
+  function propose(value){
+    if(!(value>0))return refine.focal
+    estimate=value
+    const sorted=[...lenses,value].sort((a,b)=>a-b)
+    const n=sorted.length
+    if(n<2)return refine.focal
+    const mid=(sorted[(n-1)>>1]+sorted[n>>1])*.5
+    if(sorted[Math.floor(.75*n)]-sorted[Math.floor(.25*n)]>mid*.083)return refine.focal
+    // While acquiring, converge before the first visible pose. If the first
+    // useful tilt comes later, ease into it rather than popping in depth.
+    if(!learned && accepted<4)return mid
+    const error=mid-refine.focal
+    if(Math.abs(error)<mid*.003)return refine.focal
+    return refine.focal+Math.max(-.021*lens,Math.min(.021*lens,error*.30))
+  }
   const canvas=document.createElement('canvas')
   canvas.width=canvas.height=N
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -304,6 +427,7 @@ export function pageFit(controller,width,height) {
   // boundary. In that case use the ordinary image-feature pose.
   function refine(prior,source=src,rotated=false,verify=false,recover=false) {
     estimate=0
+    proposed=refine.focal
     refine.verified=refine.strong=refine.matches=false
     const R=[0,1,2].map(i=>prior.map(row=>row[i]))
     const C=prior.map(row=>row[3]/width+.5*(row[0]+row[1]*ratio))
@@ -320,7 +444,8 @@ export function pageFit(controller,width,height) {
     const scale=1/d
     const ox=Math.round((src.width*.5+span*C[0])*scale)/scale
     const oy=Math.round((src.height*.5+span*C[1])*scale)/scale
-    const f=refine.focal*scale,cx=half-.5+(src.width*.5-ox)*scale,cy=half-.5+(src.height*.5-oy)*scale
+    let f=refine.focal*scale
+    const cx=half-.5+(src.width*.5-ox)*scale,cy=half-.5+(src.height*.5-oy)*scale
     const project=([x,y])=>{
       const k=f/(C[2]+R[0][2]*x+R[1][2]*y)
       return [cx+k*(C[0]+R[0][0]*x+R[1][0]*y),cy+k*(C[1]+R[0][1]*x+R[1][1]*y)]
@@ -345,6 +470,7 @@ export function pageFit(controller,width,height) {
     function edges(){
       hits.length=0
       let clipped=-1
+      const lines=[]
       for(let side=0;side<4;side++){
         const end=(side+1)%4
         const [ax,ay]=outline[side],[bx,by]=outline[end]
@@ -353,6 +479,7 @@ export function pageFit(controller,width,height) {
         // Keep enough image evidence for every edge and the same inlier tests.
         if(!(len>18))return false
         const nx=(by-ay)/len,ny=(ax-bx)/len
+        const start=hits.length
         let count=0
         for(let j=0;j<samples;j++){
           const t=.08+.84*(j+.5)/samples
@@ -377,12 +504,21 @@ export function pageFit(controller,width,height) {
           count++
           hits.push({side,x:x+nx*edge,y:y+ny*edge})
         }
+        lines.push(edgeLine(hits.slice(start),outline[side],outline[end],cx,cy))
         if(count<samples*.55){
           // Continue across one clipped border only with three strong edges
           // and an independent match of the remaining printed text.
           if(!calibrated || clipped!==-1 || inFrame((ax+bx)*.5,(ay+by)*.5))return false
           clipped=side
         }
+      }
+      const H=fromOutline(lines,ratio)
+      const measured=fitLens(H,lens*scale)
+      if(measured){
+        proposed=propose(measured/scale)
+        C[2]*=proposed/refine.focal
+        f=proposed*scale
+        seedPose(H,f,C,R)
       }
       // Minimise point-to-line reprojection distance on the rigid rectangle.
       // Use a robust loss to ignore fingers, print and nearby background edges.
@@ -397,7 +533,12 @@ export function pageFit(controller,width,height) {
           const err=(x-ax)*nx+(y-ay)*ny
           if(Math.abs(err)<1.65)votes[side]++
           if(pass===5)continue
-          const t=((x-ax)*(-ny)+(y-ay)*nx)/len
+          // The location along a projected segment is not its physical
+          // fraction. Interpolate inverse depth before differentiating.
+          const q=((x-ax)*(-ny)+(y-ay)*nx)/len
+          const za=C[2]+R[0][2]*corners[side][0]+R[1][2]*corners[side][1]
+          const zb=C[2]+R[0][2]*corners[end][0]+R[1][2]*corners[end][1]
+          const t=q*za/((1-q)*zb+q*za)
           const u=corners[side][0]*(1-t)+corners[end][0]*t
           const v=corners[side][1]*(1-t)+corners[end][1]*t
           const a=u*R[0][0]+v*R[1][0],b=u*R[0][1]+v*R[1][1],c=u*R[0][2]+v*R[1][2]
@@ -425,10 +566,16 @@ export function pageFit(controller,width,height) {
       refine.matches=samePrint(project,inFrame)
       if(clipped>=0 && !refine.matches)return false
       refine.strong=clipped<0
-      if(refine.strong && refine.matches)estimate=measureLens(hits,corners.map(project),cx,cy,ratio)/scale
       return true
     }
-    if(!edges() || (recover && !refine.matches)){
+    const contour=edges()
+    // Check the absolute title and subtitle placement, not just the white
+    // outline. A desk edge or wide printer margins can look rectangular.
+    if(contour && (verify || !refine.matches)){
+      refine.verified=ink(C,R,cx,cy,f,span*scale,true)>.68
+    }
+    if(!contour || (recover && !refine.matches) ||
+        (!refine.verified && !refine.matches && Math.abs(R[2][2])>.45 && span*scale>105)){
       // A failed edge solve may already have taken partial steps. Restart
       // from the last accepted pose in exactly the same sampling window.
       for(let i=0;i<3;i++){
@@ -437,36 +584,48 @@ export function pageFit(controller,width,height) {
       }
       C[2]*=correction
       refine.strong=false
-      const support=ink(C,R,cx,cy,f,span*scale,false,recover)
+      proposed=refine.focal
+      f=refine.focal*scale
+      // Keep this independent pass off the hot path once calibrated.
+      // Do not calibrate from a rejected contour. A matching title can
+      // still provide independent support on the very same video frame.
+      estimate=0
+      let Hprint
+      const sampleLens=!recover && (++inkFrame<=3 || inkFrame%(learned?8:2)===0)
+      const support=ink(C,R,cx,cy,f,span*scale,false,recover,sampleLens?H=>{
+        const measured=fitLens(H,lens*scale)
+        if(measured){estimate=measured/scale;Hprint=H}
+      }:null)
+      if(estimate && support>.65){
+        proposed=propose(estimate)
+        C[2]*=proposed/refine.focal
+        if(Math.abs(proposed/refine.focal-1)>.035)seedPose(Hprint,proposed*scale,C,R)
+      }
       if(!(support>.64))return null
       refine.verified=refine.matches=true
       // A short baseline makes a near-frontal normal ambiguous even
       // when every letter matches. Keep the conservative tilt filter.
       refine.strong=support>.76 && span>160
-    }else if(verify){
-      // After an interruption the sparse tracker sometimes gets most of
-      // its points in just the title. Check the whole printed template at
-      // the fitted position before discarding an otherwise valid match.
-      refine.verified=ink(C,R,cx,cy,f,span*scale,true)>.68
     }
     divisor=d
     // MindAR's templates retain their original intrinsics. Keep the
     // transported depth in that basis until exporting the display pose.
-    C[2]/=correction
+    C[2]*=lens/proposed
     return C.map((v,i)=>[R[0][i],R[1][i],R[2][i],width*(v-.5*(R[0][i]+ratio*R[1][i]))])
   }
   refine.focal=lens
   refine.calibrate=()=>{
-    if(!(estimate>lens*.74 && estimate<lens*1.42))return
+    accepted++
+    if(!estimate)return
+    if(proposed!==refine.focal && Math.abs(proposed/estimate-1)<.045)learned=true
+    refine.focal=proposed
     lenses.push(estimate)
-    if(lenses.length>19)lenses.shift()
-    if(lenses.length<8)return
-    const sorted=lenses.slice().sort((a,b)=>a-b)
-    const mid=sorted[sorted.length>>1]
-    if(sorted[Math.floor(.75*sorted.length)]-sorted[Math.floor(.25*sorted.length)]>.08*mid)return
-    const error=mid-refine.focal
-    if(Math.abs(error)>.012*mid)refine.focal+=Math.max(-.0035*lens,Math.min(.0035*lens,error*.1))
+    if(lenses.length>13)lenses.shift()
   }
-  refine.reset=()=>{calibrated=false;divisor=0}
+  refine.reset=()=>{
+    calibrated=false
+    divisor=inkFrame=0
+    if(!learned){accepted=0;lenses.length=0}
+  }
   return refine
 }

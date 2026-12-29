@@ -51,7 +51,7 @@ export function createFollower(width,height){
   const rotation=q(),target=q(),shown=q(),previous=q(),check=q()
   const scratch=v(),step=q(),increment=q(),spin=v(),leadTurn=q()
   const display=v(),predicted=v(),orientation=q(),raw=q()
-  let painting=false
+  let painting=false,lensScale=1
   const pan=channel(),depthAxis=channel(),tilt=channel(),roll=channel()
   let valid=false,time=0,pending=0,period=1/60,good=false
   function brake(){
@@ -59,7 +59,7 @@ export function createFollower(width,height){
     pan.clear();depthAxis.clear();tilt.clear();roll.clear()
   }
 
-  function observe(matrix,now,precise=false){
+  function observe(matrix,now,precise=false,focalRatio=1){
     if(!matrix||matrix.length!==16||!matrix.every(Number.isFinite))return false
     measured.fromArray(matrix).multiply(offset)
     measured.decompose(sample,rotation,scratch)
@@ -69,9 +69,13 @@ export function createFollower(width,height){
     if(depth<1.16||depth>50||Math.abs(sample.x)>depth*1.8||Math.abs(sample.y)>depth*1.8||
       scratch.x<.85*width||scratch.y<.85*width||scratch.z<.85*width)return false
     if(scratch.set(0,0,1).applyQuaternion(rotation).dot(sample)>-.15)return false
-    // Log depth is independent of viewing distance; X/Y are image rays.
-    sample.set(sample.x/depth,sample.y/depth,Math.log(depth))
+    // Filter in a common image basis. When the lens estimate changes,
+    // the book should not seem to pan or pull away from the camera.
+    if(!(focalRatio>0 && Number.isFinite(focalRatio)))return false
+    const z=depth/focalRatio
+    sample.set(sample.x/z,sample.y/z,Math.log(z))
     if(!valid||now-time>.58){
+      lensScale=focalRatio
       centre.copy(sample);last.copy(sample)
       target.copy(rotation);previous.copy(rotation)
       brake();pending=0;good=precise;painting=false;period=1/60
@@ -81,24 +85,25 @@ export function createFollower(width,height){
     }
     if(now<=time)return false
     const dt=Math.max(.004,Math.min(.15,now-time))
-    const jump=Math.hypot(sample.x-last.x,sample.y-last.y)*depth
+    const jump=Math.hypot(sample.x-last.x,sample.y-last.y)*z
     const turn=rotation.angleTo(previous)
     const cut=jump>Math.max(.14,dt*3.6) || Math.abs(sample.z-last.z)>Math.max(.075,dt*1.5) ||
       turn>Math.max(.105,dt*2.35)
     // An implausible pose still needs independent confirmation. A consistent
     // four-edge measurement recovers sooner than a noisy template match.
     if(cut){
-      if(pending && (sample.distanceTo(probe)*depth>.42||check.angleTo(rotation)>.25))pending=0
+      if(pending && (sample.distanceTo(probe)*z>.42||check.angleTo(rotation)>.25))pending=0
       probe.copy(sample);check.copy(rotation)
       if(++pending<(precise?2:3))return false
     }
+    lensScale=focalRatio
     pending=0
     const interrupted=cut || now-time>.145
     if(interrupted)brake()
     good=precise
     delta.subVectors(sample,centre)
-    const xy=pan.update(delta.x*depth,delta.y*depth,
-      (sample.x-last.x)*depth,(sample.y-last.y)*depth,dt,precise?.005:.009,precise,.077)
+    const xy=pan.update(delta.x*z,delta.y*z,
+      (sample.x-last.x)*z,(sample.y-last.y)*z,dt,precise?.005:.009,precise,.077)
     const dz=depthAxis.update(delta.z,0,sample.z-last.z,0,dt,precise?.006:.013,precise)
     centre.x+=delta.x*xy
     centre.y+=delta.y*xy
@@ -122,7 +127,7 @@ export function createFollower(width,height){
       // between two raw normals. Never project an unverified reversal.
       delta.set(xy*delta.x/dt,xy*delta.y/dt,dz*delta.z/dt)
       delta.z=Math.max(-.8,Math.min(.8,delta.z))
-      const limit=Math.max(1,Math.hypot(delta.x,delta.y)*depth/2.8)
+      const limit=Math.max(1,Math.hypot(delta.x,delta.y)*z/2.8)
       delta.x/=limit;delta.y/=limit
       if(delta.x*velocity.x+delta.y*velocity.y<=0)pan.lead=0
       if(delta.z*velocity.z<=0)depthAxis.lead=0
@@ -160,7 +165,7 @@ export function createFollower(width,height){
     shown.slerp(orientation,mix)
     painting=true
     const distance=width*Math.exp(display.z)
-    scratch.set(display.x*distance,display.y*distance,-distance)
+    scratch.set(display.x*distance,display.y*distance,-distance*lensScale)
     out.compose(scratch,shown,scale)
   }
   return {observe,draw,clear(){valid=false}}

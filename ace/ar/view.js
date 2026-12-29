@@ -1,8 +1,8 @@
 import {createFocus} from './focus.js?v=09c23d824ed453b4'
 import * as T from './vendor/three.module.min.js?v=3e690ac7d180b0aa'
 import {placeRing,ringMid} from './pose.js?v=0ef9379de238a103'
-import {createFollower} from './follow.js?v=8a14885f98f37364'
-import {createVisibility} from './visibility.js?v=01acbb9a99f0b820'
+import {createFollower} from './follow.js?v=4f0e2a4801d06c10'
+import {createVisibility} from './visibility.js?v=90237963ff08f653'
 import {createTurn} from './orientation.js?v=872685e57140cac7'
 import {Wheel} from './motion.js?v=a1b849944488c95e'
 import {createRing} from './ring.js?v=64f86627943fbfcc'
@@ -23,7 +23,7 @@ export function createView(report,cameraBrightness=1) {
   anchor.matrixAutoUpdate=false
   anchor.add(ring.root)
   scene.add(anchor)
-  let mode, width, height, arFocal, gesture, last=0
+  let mode, width, height, arFocal, initialFocal, gesture, last=0
   const visibility=createVisibility(),book=new T.Matrix4()
   let isAR=false,surface,follower,turn,lost=false
   const stats=new URLSearchParams(location.search).has('fps')?el('fps'):null
@@ -67,6 +67,10 @@ export function createView(report,cameraBrightness=1) {
   const fingers=new Map(),inspection=new T.Quaternion(),identity=new T.Quaternion()
   const drag=new T.Quaternion(),axis=new T.Vector3()
   let pair=null,zoom=1,finishZoom=false
+  function projectCamera(cover){
+    camera.fov=2*Math.atan(height/(2*arFocal*cover))*180/Math.PI
+    camera.updateProjectionMatrix()
+  }
   function resize() {
     width=canvas.clientWidth
     height=canvas.clientHeight
@@ -100,9 +104,10 @@ export function createView(report,cameraBrightness=1) {
       if(!arFocal)return
       camera.near=10
       camera.far=100000
-      camera.fov=2*Math.atan(height/(2*arFocal*cover))*180/Math.PI
+      projectCamera(cover)
       camera.position.set(0,0,0)
       camera.quaternion.identity()
+      return
     } else {
       camera.near=.025
       camera.far=50
@@ -179,7 +184,7 @@ export function createView(report,cameraBrightness=1) {
   function setTracking(focal,w,h,orientation){
     follower=createFollower(w,h)
     turn=createTurn(T,orientation)
-    arFocal=focal
+    initialFocal=arFocal=focal
     resize()
   }
   function reorient(){
@@ -195,14 +200,17 @@ export function createView(report,cameraBrightness=1) {
       return false
     }
     if(lost)follower.clear()
-    if(!follower.observe(matrix,captured,precise))return false
+    if(!follower.observe(matrix,captured,precise,focal/initialFocal))return false
     // A slow detector can return a pose after a gap without sending a
     // single "lost" event. Use the same recovery as an explicit loss.
     if(!lost && lastAccepted && captured-lastAccepted>.275)visibility.resume()
     lastAccepted=captured
     if(focal!==arFocal){
       arFocal=focal
-      resize()
+      // A new focal estimate only changes the projection. Never resize or
+      // re-crop the live video while its calibration is settling.
+      if(video.videoWidth && video.videoHeight && height)
+        projectCamera(Math.max(width/video.videoWidth,height/video.videoHeight))
     }
     turn.align()
     lost=false

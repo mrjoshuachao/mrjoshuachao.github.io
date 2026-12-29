@@ -1,57 +1,37 @@
 import {Quaternion,Vector3} from './vendor/three.module.min.js?v=3e690ac7d180b0aa'
 import {centreHeight} from './pose.js?v=0ef9379de238a103'
 
-// The tube and separate letters fit in this sphere, in cover widths.
-// For a sphere to stay inside a frustum plane its centre must remain at
-// least one radius away from that plane, including at oblique angles.
-const radius=.52
-const bound=(x,limit)=>Math.sign(x)*Math.min(Math.abs(x),Math.max(0,limit))
+// The sphere encloses the tube and floating letters in cover-width units.
+// Reserve one extra tracker unit beyond the camera's near plane (10).
+const radius=.52,near=11
+const bound=(x,limit)=>Math.max(-limit,Math.min(limit,x))
 const ease=t=>t*t*(3-2*t)
 
 export function createVisibility(){
   const centre=new Vector3(),scale=new Vector3(),screen=new Vector3()
   const held=new Vector3(),heldRotation=new Quaternion()
-  const rotation=new Quaternion(),display=new Quaternion(),correction=new Quaternion()
+  const rotation=new Quaternion(),display=new Quaternion()
   const lastLock=new Quaternion(),target=new Quaternion()
-  const originalRay=new Vector3(),displayRay=new Vector3(),normal=new Vector3()
-  const modelScale=new Vector3()
+  const normal=new Vector3(),modelScale=new Vector3()
   let ready=false,pinned=false,progress=1,light=1,zoomFactor=1
-  let fit=1,duration=.1
+  let duration=.1
 
   function draw(out,source,focal,width,height,dt,lost,turn=null,inspection=null,requestedZoom=1){
-    const short=Math.min(width,height)
-    const right=width*.5-Math.min(12,short*.024)
-    const top=height*.5-Math.min(92,height*.18)
-    const rx=radius*Math.hypot(1,right/focal),ry=radius*Math.hypot(1,top/focal)
-    const maxZoom=Math.min(right/rx,top/ry)
-
-    // Store the projected centre and scale, not the book origin. The 10 cm
-    // lift can put the ring well outside the frame even with the book centred.
+    // Use the projection of the physical centre 100 mm plus a tube radius
+    // above the paper. Allow the rim to run off the edge like a real object.
+    // Only pin the centre itself if it would leave the picture. Retain the
+    // measured rotation and depth, even when a steep view shows the underside.
+    const right=width*.5,top=height*.5
     if(!lost || !ready){
       source.decompose(centre,rotation,scale)
       centre.set(0,0,centreHeight).applyMatrix4(source).divideScalar(scale.x)
-      const zoom=focal/Math.max(.01,-centre.z)
-      const x=centre.x*zoom,y=centre.y*zoom
-      const natural=Math.min(maxZoom,Math.max(short*.24,zoom))
-      // Leave the centre attached for small excursions beyond the edge.
-      // Keep the projected centre on the cover for as long as the ring fits.
-      const room=Math.min((right-Math.abs(x))/rx,(top-Math.abs(y))/ry)
-      // A vibrating centre near the viewport margin must not repeatedly
-      // resize the ring. Ease only the automatic edge fit, never pinch zoom.
-      const desired=Math.max(.64,Math.min(1,room/natural))
-      fit=ready?fit+(desired-fit)*(1-Math.exp(-dt/.041)):desired
-      const size=natural*fit
-      screen.set(bound(x,right-rx*size),bound(y,top-ry*size),size)
-      // Fitting an off-screen centre changes the eye ray. Rotate the whole
-      // object by that SAME ray change, preserving the local view exactly.
-      // Never bias the normal towards the camera, even on the underside.
-      originalRay.copy(centre).normalize()
-      displayRay.set(screen.x,screen.y,-focal).normalize()
-      rotation.premultiply(correction.setFromUnitVectors(originalRay,displayRay))
+      const pixels=focal/Math.max(-centre.z,radius+near/scale.x)
+      screen.set(bound(centre.x*pixels,right),bound(centre.y*pixels,top),pixels)
       if(pinned){
         progress=0
         // Keep routine reacquisition short, but do not teleport across
         // the screen if the camera moved a long way during a dropout.
+        const short=Math.min(width,height)
         duration=.085+Math.min(.255,.50*screen.distanceTo(held)/short+.094*rotation.angleTo(heldRotation))
       }
       if(progress<1){
@@ -65,9 +45,9 @@ export function createVisibility(){
     }
     // Also fit the last displayed pose if the viewport rotates mid-loss.
     if(lost || progress<1){
-      screen.z=Math.min(screen.z,maxZoom)
-      screen.x=bound(screen.x,right-rx*screen.z)
-      screen.y=bound(screen.y,top-ry*screen.z)
+      screen.z=Math.min(screen.z,focal/(radius+near/scale.x))
+      screen.x=bound(screen.x,right)
+      screen.y=bound(screen.y,top)
     }
 
     if(lost){
@@ -86,14 +66,10 @@ export function createVisibility(){
     display.copy(rotation)
     // Zoom the whole rigid model around its centre, not the book origin.
     // Retain the unscaled pose across loss/relock so zoom never compounds.
-    zoomFactor=Math.min(maxZoom/screen.z,Math.max(.4,Math.min(4,requestedZoom)))
-    const size=screen.z*zoomFactor
-    centre.set(bound(screen.x,right-rx*size),bound(screen.y,top-ry*size),-focal)
-    if(zoomFactor>1){
-      originalRay.set(screen.x,screen.y,-focal).normalize()
-      displayRay.copy(centre).normalize()
-      display.premultiply(correction.setFromUnitVectors(originalRay,displayRay))
-    }
+    const depth=focal/screen.z
+    const maxZoom=Math.max(1,(depth-near/scale.x)/radius)
+    zoomFactor=Math.min(maxZoom,Math.max(.4,Math.min(4,requestedZoom)))
+    centre.set(screen.x,screen.y,-focal)
     if(inspection)display.premultiply(inspection)
     modelScale.copy(scale).multiplyScalar(zoomFactor)
     centre.multiplyScalar(scale.x/screen.z)

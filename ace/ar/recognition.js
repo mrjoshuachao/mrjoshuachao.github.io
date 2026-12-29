@@ -1,4 +1,4 @@
-import {pageFit} from './page.js?v=847e7075f7cc4077'
+import {pageFit} from './page.js?v=e4be92e61ddb8dcd'
 
 // The bundled moving crop only scans the middle of the video. Run its
 // feature detector on the complete input tensor, in camera coordinates.
@@ -159,12 +159,14 @@ export function createTracker(Controller,{inputWidth,inputHeight,bytes,book}) {
     retries=0
     if(!prior)page?.refine.reset()
     hits=prior?hits+1:0
+    // The first verified observation can already contribute to calibration.
+    // Wait for the second observation before showing anything.
+    if(prior && page && precise)page.refine.calibrate()
     let matrix=null
     if(hits>=2){
       lastMatch=now
       matrix=controller.getWorldMatrix(prior,0)
       if(page){
-        if(precise)page.refine.calibrate()
         const z=matrix[14]+.5*(w*matrix[2]+h*matrix[6])
         matrix[14]+=z*(page.refine.focal/focal-1)
       }

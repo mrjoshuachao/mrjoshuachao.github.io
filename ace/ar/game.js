@@ -1,5 +1,5 @@
 import {createSpinSound} from './sound.js?v=77f0bb35439ef4a8'
-import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=350e8e6bb91ed05a'
+import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=100e98289ff46af4'
 
 const el = id=>document.getElementById(id)
 const sound=createSpinSound(el('sound'),el('world'))
@@ -244,7 +244,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=f0d7d79a0c6088b4').then(({createView})=>{
+    viewReady=import('./view.js?v=de0c952b5f365372').then(({createView})=>{
       view=createView(report,cameraBrightness)
       view.setMode(mode)
       return view
