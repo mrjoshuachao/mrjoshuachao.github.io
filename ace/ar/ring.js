@@ -1,4 +1,4 @@
-import {createSparks} from './sparks.js?v=light1'
+import {createSparks} from './sparks.js?v=stand1'
 import {createLettering} from './lettering.js'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -132,8 +132,7 @@ export function createRing(T) {
         varying vec2 coord;
         uniform float energy,heat;
         uniform float cameraMode;
-        // The tail transmits light to the book. Its shadow and cast glow
-        // soften as well, except directly under the solid green cap.
+        // Soften the bloom over the translucent end of the tube.
         float coverage(vec2 p) {
           if(p.x>=0. || p.y<=0.)return 1.;
           float a=atan(-p.x,p.y);
@@ -156,8 +155,7 @@ export function createRing(T) {
     root.add(m)
     return m
   }
-  // Only the optical bloom stays at ring height. Reflected light and
-  // shadows are evaluated against the live camera in light.js.
+  // The bloom stays at ring height. The pool below it is in light.js.
   const aura=plane(2.05,.158,`
     vec2 p=(coord-.5)*2.05;
     float l=length(p);
@@ -195,9 +193,12 @@ export function createRing(T) {
     uniforms.heat.value=heat
     rotor.rotation.z=aura.rotation.z=wheel.angle
     cameraMode.value=isAR?1:0
-    ticks.visible=mark.visible=!isAR
-    sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed)
+    // Keep the three-line title upright inside the centre opening.
+    // The front lettering and the tube rotate independently of the title.
+    mark.position.z=isAR?.16:.220
+    ticks.visible=!isAR
+    sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR)
     return {level,heat,full}
   }
-  return {root,update,reset,colors:arc,shade,sampleLights:sparks.sampleLights}
+  return {root,update,reset,colors:arc,sampleLights:sparks.sampleLights}
 }

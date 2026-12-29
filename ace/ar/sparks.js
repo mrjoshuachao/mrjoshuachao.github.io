@@ -1,3 +1,6 @@
+import {launch,advance} from './bounce.js'
+import {centreHeight} from './pose.js'
+
 // The ring lies in XY, one card-width per unit. Each instance carries its
 // launch state; the GPU draws both the hot tip and its short exposure trail.
 export function createSparks(THREE) {
@@ -20,8 +23,11 @@ export function createSparks(THREE) {
   const shape = attribute('shape', 4)
   const tint = attribute('tint', 3)
   const epoch = {value: 0}
+  const vertical = {value: false}
+  const centerHeight=centreHeight
+  const embers=Array.from({length:capacity},()=>({active:false}))
   const material = new THREE.ShaderMaterial({
-    uniforms: {now: epoch},
+    uniforms: {now: epoch, upright: vertical, centerHeight: {value: centerHeight}},
     transparent: true, depthWrite: false, depthTest: true, toneMapped: false,
     // Keep a pigmented edge against light camera footage while letting the
     // hot core and soft halo add energy to darker backgrounds.
@@ -29,6 +35,8 @@ export function createSparks(THREE) {
     blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
     vertexShader: `
       uniform float now;
+      uniform bool upright;
+      uniform float centerHeight;
       attribute vec4 launch, velocity, shape;
       attribute vec3 tint;
       varying vec4 vColor;
@@ -39,7 +47,9 @@ export function createSparks(THREE) {
         const float k = 1.85;
         float glide = (1.0 - exp(-k * age)) / k;
         vec3 p = launch.xyz + velocity.xyz * glide;
-        p.z -= 2.35 * (age - glide) / k;
+        float drop = 2.35 * (age - glide) / k;
+        if (upright) p.y -= drop;
+        else p.z -= drop;
         return p;
       }
 
@@ -50,9 +60,14 @@ export function createSparks(THREE) {
           return;
         }
         float phase = age / velocity.w;
-        vec3 p = trajectory(age);
+        // A negative shutter marks a falling ember. Its position, trail and
+        // impact illumination come from the same collision solver.
+        bool falling=shape.y<0.;
+        if(falling)phase=0.;
+        vec3 p=falling?launch.xyz:trajectory(age);
+        vec3 past=falling?velocity.xyz:trajectory(max(0.,age-shape.y));
         vec3 head = (modelViewMatrix * vec4(p, 1.0)).xyz;
-        vec3 tail = (modelViewMatrix * vec4(trajectory(max(0.0,age - shape.y)), 1.0)).xyz;
+        vec3 tail = (modelViewMatrix * vec4(past,1.)).xyz;
         // Work in the camera plane. The correction for perspective keeps
         // ribbons aligned at oblique angles and under MindAR's anchor scale.
         vec2 axis = head.xy - tail.xy * (head.z / min(tail.z, -0.0001));
@@ -66,8 +81,9 @@ export function createSparks(THREE) {
         head.xy += width * (dir * q.x + vec2(-dir.y, dir.x) * q.y);
         gl_Position = projectionMatrix * vec4(head, 1.0);
         float pulse = 0.84 + 0.16 * sin(age * 58.0 + launch.w * 257.0);
-        float fade = (1.0 - smoothstep(0.27, 1.0, phase)) * smoothstep(0.0,0.065,p.z);
-        vColor = vec4(tint, pulse * fade * shape.w);
+        float height = upright ? p.y + centerHeight : p.z;
+        float fade = (1.0 - smoothstep(0.27, 1.0, phase)) * smoothstep(0.0,0.065,height);
+        vColor = vec4(tint, (falling?1.:pulse*fade)*shape.w);
         vShape = vec4(q, trail, shape.z);
       }
     `,
@@ -110,6 +126,7 @@ export function createSparks(THREE) {
   const tau = Math.PI * 2
   let cursor, remaining, carry
   function reset() {
+    for(const p of embers)p.active=false
     root.visible = false
     cursor = geometry.instanceCount = remaining = carry = epoch.value = 0
   }
@@ -139,16 +156,44 @@ export function createSparks(THREE) {
     const bucket = Math.floor(((angle - azimuth) / tau % 1 + 1.25) % 1 * 6)
     const color = palette[random()<0.24 ? bucket : 6 + Math.floor(random()*4)]
     tint.setXYZ(i, color.r, color.g, color.b)
-    remaining = Math.max(remaining, lifespan - age)
+    const p=embers[i]
+    p.active=false
+    if(vertical.value && !dust && random()<.31) {
+      // A subset of bright jets survives the initial flare and falls.
+      launch(p,x*radius,y*radius,.16+(random()-.5)*.085,
+        x*radial*1.32-y*tangent*1.45,
+        y*radial*2.3+x*tangent+random()*2.9,
+        (random()-.5)*7.8,.85+.15*power)
+      p.birth=epoch.value-age
+      p.width=width*1.35
+      p.star=star
+      remaining=Math.max(remaining,1.58)
+    } else remaining = Math.max(remaining, lifespan - age)
   }
 
-  function update(t, dt, intensity, angle, speed) {
+  function integrate(dt) {
+    let touched=false
+    for(let i=0;i<geometry.instanceCount;i++){
+      const p=embers[i]
+      if(!p.active)continue
+      advance(p,Math.min(dt,epoch.value-p.birth))
+      const impact=p.contact/.062
+      origin.setXYZW(i,p.x,p.y,p.z,p.birth)
+      velocity.setXYZW(i,p.tailX,p.tailY,p.tailZ,p.active?1.6:0)
+      shape.setXYZW(i,p.width*(.94+.65*impact),-1,
+        Number(p.star||impact>.76),Math.min(1,p.power*(1+impact*.98)))
+      touched=true
+    }
+    if(touched)origin.needsUpdate=velocity.needsUpdate=shape.needsUpdate=true
+  }
+  function update(t, dt, intensity, angle, speed, upright=false) {
+    vertical.value = upright
     if (!root.visible && intensity <= 0) return
     dt = Math.min(0.08, Math.max(0, dt))
     epoch.value += dt
     remaining -= dt
     const power = Math.min(1, Math.max(0, intensity))
-    carry += dt * power * 1100
+    carry += dt * power * (upright?735:1100)
     const count = Math.floor(carry)
     carry -= count
     if (count > 0) {
@@ -158,25 +203,42 @@ export function createSparks(THREE) {
     } else if (remaining <= 0 && power <= 0) {
       reset()
     }
+    if(upright&&root.visible)integrate(dt)
   }
-  // Visit the live heads in anchor-local coordinates, once per spark.
-  // RGB is linear [0,1]. Energy is (0,2], with nominal peak weights
+  // Visit the live heads and their brief flashes at the point of impact.
+  // RGB is linear [0,1]. The heads have nominal peak weights
   // of 0.25 for dust, 1 for a streak and 2 for a four-ray star.
   function sampleLights(callback) {
     if (!root.visible) return 0
     const now = Math.fround(epoch.value)
+    const upright = vertical.value
     const p = origin.array, v = velocity.array, s = shape.array, rgb = tint.array
     let count = 0
     for (let i=0, j=0; i<geometry.instanceCount*4; i+=4, j+=3) {
       const birth = p[i+3], age = now - birth, life = v[i+3]
       if (age < 0 || age >= life) continue
+      if(s[i+1]<0){
+        const ember=embers[i/4]
+        if(!ember.active)continue
+        callback(ember.x,ember.y,ember.z,rgb[j],rgb[j+1],rgb[j+2],ember.power)
+        if(ember.contact>0){
+          callback(ember.hitX,-centreHeight,ember.hitZ,
+            1,.68,.22,ember.power*3.1*ember.contact/.062)
+          count++
+        }
+        count++
+        continue
+      }
       // Mirror trajectory(), pulse, fade and the fragment discard threshold.
       const glide = (1 - Math.exp(-1.85 * age)) / 1.85
-      const z = p[i+2] + v[i+2]*glide - 2.35*(age-glide)/1.85
-      if (z <= 0) continue
+      const drop = 2.35*(age-glide)/1.85
+      const y = p[i+1] + v[i+1]*glide - (upright ? drop : 0)
+      const z = p[i+2] + v[i+2]*glide - (upright ? 0 : drop)
+      const height = upright ? y+centerHeight : z
+      if (height <= 0) continue
       const phase = age / life
       const a = Math.max(0, (phase - 0.27) / 0.73)
-      const h = Math.min(1, z/0.065)
+      const h = Math.min(1, height/0.065)
       const fade = (1 - a*a*(3-2*a)) * h*h*(3-2*h)
       const pulse = 0.84 + 0.16 * Math.sin(age*58 + birth*257)
       const alpha = pulse * fade * s[i+3]
@@ -189,7 +251,7 @@ export function createSparks(THREE) {
       // Average the warm white tip and coloured trail using the fragment
       // shader's mix at a representative light level of 0.4.
       const hot = 0.4 * 0.4
-      callback(p[i]+v[i]*glide, p[i+1]+v[i+1]*glide, z,
+      callback(p[i]+v[i]*glide, y, z,
         rgb[j]*(1-hot)+hot, rgb[j+1]*(1-hot)+0.975*hot, rgb[j+2]*(1-hot)+0.84*hot, energy)
       count++
     }

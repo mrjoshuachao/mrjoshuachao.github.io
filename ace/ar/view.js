@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.min.js'
+import {placeRing,ringMid} from './pose.js'
 import {Wheel} from './motion.js'
-import {createRing} from './ring.js?v=light1'
-import {createSurfaceLight} from './light.js?v=light1'
+import {createRing} from './ring.js?v=stand1'
+import {createSurfaceLight} from './light.js?v=stand1'
 
 const el=id=>document.getElementById(id)
 export function createView(report) {
@@ -62,6 +63,7 @@ export function createView(report) {
     if(isAR)surface?.stop()
     mode=next
     isAR=mode==='ar'
+    placeRing(ring.root,isAR)
     arFocal=0
     anchor.visible=mode==='home'
     anchor.matrix.identity()
@@ -91,7 +93,7 @@ export function createView(report) {
       renderer.clear()
     }
   }
-  // Unproject into the tracked card plane. Both touch samples use the same
+  // Unproject into the current ring plane. Both touch samples use the same
   // current pose, so movement of the phone alone cannot add angular momentum.
   const ray=new T.Raycaster(),ndc=new T.Vector2(),inverse=new T.Matrix4()
   const plane=new T.Plane(new T.Vector3(0,0,1),-.263)
@@ -109,7 +111,7 @@ export function createView(report) {
   canvas.addEventListener('pointerdown',e=>{
     if(!anchor.visible||gesture||e.button!==0)return
     anchor.updateMatrixWorld(true)
-    inverse.copy(anchor.matrixWorld).invert()
+    inverse.copy(ring.root.matrixWorld).invert()
     if(angleAt(e.clientX,e.clientY,true)===null)return
     canvas.setPointerCapture(e.pointerId)
     gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
@@ -118,7 +120,7 @@ export function createView(report) {
   function move(e) {
     if(gesture?.id!==e.pointerId)return
     anchor.updateMatrixWorld(true)
-    inverse.copy(anchor.matrixWorld).invert()
+    inverse.copy(ring.root.matrixWorld).invert()
     const a=angleAt(gesture.x,gesture.y),b=angleAt(e.clientX,e.clientY)
     gesture.x=e.clientX;gesture.y=e.clientY
     if(a===null||b===null)return
@@ -141,6 +143,18 @@ export function createView(report) {
     wheel.move(e.key==='ArrowRight'?-.7:.61,t)
     wheel.up(t)
   })
+  const point=new T.Vector3(),eye=new T.Vector3()
+  function framing(){
+    if(!isAR)return ''
+    const matrix=ring.root.matrixWorld
+    eye.setFromMatrixPosition(inverse.copy(matrix).invert())
+    const direction=(eye.z-ringMid)/Math.max(.01,eye.length())
+    if(direction<.26)return '請從書封下緣斜拍，看見圓環正面'
+    point.set(0,0,ringMid).applyMatrix4(matrix).project(camera)
+    if(Math.abs(point.x)>.62||Math.abs(point.y)>.61)
+      return '稍微退後，讓書封在畫面下半部'
+    return ''
+  }
   function draw(ms) {
     requestAnimationFrame(draw)
     const t=ms*.001
@@ -154,7 +168,7 @@ export function createView(report) {
     const fx=ring.update(t,dt,wheel,isAR,reduce.matches)
     if(isAR)surface?.update(anchor,camera,fx,wheel.angle,width,height)
     renderer.render(scene,camera)
-    report(wheel.displaySpeed,wheel.reverse,fx.heat)
+    report(wheel.displaySpeed,wheel.reverse,fx.heat,framing())
   }
   setMode('home')
   requestAnimationFrame(draw)

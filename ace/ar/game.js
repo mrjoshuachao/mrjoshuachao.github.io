@@ -1,27 +1,28 @@
-import {createView} from './view.js?v=light1'
-import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=cycle3'
+import {createView} from './view.js?v=stand1'
+import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=stand1'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible
 const click = (id,fn)=>el(id).onclick=fn
 const text = (id,string)=>el(id).textContent=string
 let mode='home',current=sample,aspect=1.5,task=0,scanTimer,view,lastRpm=-1,lastStatus=''
-function report(speed,blocked,heat) {
+function report(speed,blocked,heat,framing='') {
   const rpm=Math.round(speed*30/Math.PI)
   if(rpm!==lastRpm) {
     lastRpm=rpm
     text('rpm',rpm)
   }
   const status=blocked?'reverse':heat>.15?'fire':rpm>22?'glow':'idle'
-  if(status===lastStatus)return
-  lastStatus=document.body.dataset.spin=status
+  if(status+framing===lastStatus)return
+  lastStatus=status+framing
+  document.body.dataset.spin=status
   const captions={
     reverse:'順時針會回彈，試試逆時針',
     idle:'逆時針撥動圓環，讓火花綻放',
     glow:'繼續逆時針撥動，加速到 115 RPM',
     fire:'火花綻放！保持轉速'
   }
-  el('tip').querySelector('span').textContent=captions[status]
+  el('tip').querySelector('span').textContent=framing||captions[status]
   el('tip').querySelector('use').setAttribute('href',status==='fire'?'#spark':'#ccw')
 }
 const modal = el('sheet')
@@ -47,7 +48,7 @@ function cards() {
   const isDefault=current===sample
   show('restore',!isDefault)
   show('printCard',isDefault)
-  text('cardHelp',isDefault?'列印 A6 書封，或在另一台螢幕上顯示。也可以改用自己的圖案。':current.weak?'圖案細節較少，可能不易辨識。可先試試看，或換成明暗對比更強的圖。':'已設定自己的圖案。開始 AR 後，請對準這張圖案的實體卡片或螢幕。')
+  text('cardHelp',isDefault?'A6 書封可用彩色或黑白列印，也可以在另一台螢幕上顯示。':current.weak?'圖案細節較少，可能不易辨識。可先試試看，或換成明暗對比更強的圖。':'已設定自己的圖案。開始 AR 後，請對準這張圖案的實體卡片或螢幕。')
   sheet('card',isDefault?'AR 書封':'我的 AR 卡片')
 }
 function useCard(card) {
@@ -105,7 +106,7 @@ function scanState(found) {
   document.body.classList.toggle('scanning',!found)
   if (!found) {
     const caption=el('scanHelp').querySelector('span')
-    caption.textContent=current===sample?'請對準整張書封':'請對準整張卡片'
+    caption.textContent=current===sample?'將書平放，從下緣斜拍整張書封':'請對準整張卡片'
     scanTimer=setTimeout(()=>caption.textContent='靠近一點，避開反光並保持穩定',6500)
   }
 }

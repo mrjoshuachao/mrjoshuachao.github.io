@@ -80,7 +80,9 @@ export async function startCamera({target,view,progress,onReady,onFound,onError}
   try {
     progress('準備辨識卡片','將圖案平放在光線均勻的桌面')
     if (!target.bytes && !standard) {
-      standard = fetch('./isle.mind?v=br2').then(r=>{
+      // The matching template uses the printed typography alone. Ignore
+      // the accent bar so colour and monochrome prints share one target.
+      standard = fetch('./isle.mind?v=text1').then(r=>{
         if (!r.ok) throw new Error('範例卡無法載入')
         return r.arrayBuffer()
       }).catch(err=>{standard=undefined;throw err})
