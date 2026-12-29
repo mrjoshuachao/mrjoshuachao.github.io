@@ -164,9 +164,21 @@ function printTracker(ref,ratio,grey){
       // A short translation search bridges a missed camera frame. Never
       // accept the result until the full 6-DOF fit agrees with the ink.
       const r=Math.min(7,Math.ceil(.12*span/4))
-      for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){
-        const q=score(coarse,quarter,N/4,i,j)-.002*(i*i+j*j)
+      function consider(i,j){
+        const q=score(coarse,quarter,N/4,i,j)-.004*(Math.abs(i)+Math.abs(j))
         if(q>best){best=q;bx=i;by=j}
+      }
+      for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++)consider(i,j)
+      // At low camera cadence a pan can travel much farther between two
+      // observations. Search the outer band at half resolution only when
+      // the neighbourhood is inconclusive, then refine the best offset.
+      if(best<.56 || Math.max(Math.abs(bx),Math.abs(by))===r){
+        // A small, distant cover can move just as many screen pixels.
+        const reach=Math.max(16,Math.min(20,2*Math.ceil(.33*span/8)))
+        for(let j=-reach;j<=reach;j+=2)for(let i=-reach;i<=reach;i+=2)
+          if(Math.abs(i)>r || Math.abs(j)>r)consider(i,j)
+        const x=bx,y=by
+        for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++)consider(i,j)
       }
       if(best<.32)return false
       C[0]+=4*bx*C[2]/f

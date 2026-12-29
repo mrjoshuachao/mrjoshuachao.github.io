@@ -1,4 +1,4 @@
-import {createTracker} from './recognition.js?v=steady2'
+import {createTracker} from './recognition.js?v=steady4'
 import {listenForOrientation} from './orientation.js?v=pose2'
 
 // No camera frame or user-provided image is sent over the network.
@@ -50,7 +50,7 @@ export function fitCapture(aspect) {
 // The worker receives one transferable picture at a time. If offscreen
 // WebGL or nested workers are unavailable, run the same tracker locally.
 function remoteTracker(layoutKey) {
-  const worker=new Worker(new URL('./recognition-worker.js?v=steady3',import.meta.url),{type:'module'})
+  const worker=new Worker(new URL('./recognition-worker.js?v=steady4',import.meta.url),{type:'module'})
   let pending,warmed=false
   let upright,probe,verified,retryAt=0,closed=false
   let direct=typeof VideoFrame==='function'
