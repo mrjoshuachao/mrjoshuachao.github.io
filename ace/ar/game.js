@@ -1,5 +1,5 @@
-import {createView} from './view.js?v=cycle2'
-import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=cycle1'
+import {createView} from './view.js?v=cycle3'
+import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=cycle3'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible

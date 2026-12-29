@@ -4,7 +4,7 @@ const video = document.getElementById('feed')
 const frame = document.getElementById('frame')
 let controller, stream, generation = 0, failSession
 let standard
-export const sample = {src:'card.webp?v=br1',aspect:105/148}
+export const sample = {src:'card.webp?v=br2',aspect:105/148}
 const poor = '這張圖案的明暗變化太少。請換一張有清楚輪廓、細節分布均勻的照片或插畫，避開反光和重複花紋。'
 
 export function stop() {
@@ -80,7 +80,7 @@ export async function startCamera({target,view,progress,onReady,onFound,onError}
   try {
     progress('準備辨識卡片','將圖案平放在光線均勻的桌面')
     if (!target.bytes && !standard) {
-      standard = fetch('./isle.mind?v=br1').then(r=>{
+      standard = fetch('./isle.mind?v=br2').then(r=>{
         if (!r.ok) throw new Error('範例卡無法載入')
         return r.arrayBuffer()
       }).catch(err=>{standard=undefined;throw err})

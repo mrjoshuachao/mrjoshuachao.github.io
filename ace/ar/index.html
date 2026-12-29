@@ -41,14 +41,14 @@
       <p id="tip"><svg><use href="#ccw"/></svg><span>逆時針撥動圓環，讓火花綻放</span></p>
       <div id="actions">
         <button class="action accent" id="start"><svg><use href="#camera"/></svg>開始 AR</button>
-        <button class="action" id="cards"><img class="current thumb" src="card.webp?v=br1" alt="">AR 書封</button>
+        <button class="action" id="cards"><img class="current thumb" src="card.webp?v=br2" alt="">AR 書封</button>
       </div>
     </footer>
     <div class="spectrum" aria-hidden="true"></div>
     <div id="finder" hidden>
       <button class="small" id="changeCard">更換卡片</button>
       <div id="frame"><i></i><i></i><i></i><i></i><div></div></div>
-      <div id="scanHelp" class="caption"><img class="current" src="card.webp?v=br1" alt="目標圖案"><span>請將整張卡片對準鏡頭</span></div>
+      <div id="scanHelp" class="caption"><img class="current" src="card.webp?v=br2" alt="目標圖案"><span>請將整張卡片對準鏡頭</span></div>
     </div>
     <section id="capture" hidden>
       <button id="stopCapture" class="icon left" aria-label="取消取圖"><svg><use href="#cross"/></svg></button>
@@ -64,7 +64,7 @@
       <button id="cancel" class="small">取消</button>
     </section>
     <section id="display" hidden>
-      <img class="current" alt="顯示給另一台裝置掃描的卡片圖案" src="card.webp?v=br1">
+      <img class="current" alt="顯示給另一台裝置掃描的卡片圖案" src="card.webp?v=br2">
       <button id="stopDisplay" class="icon right" aria-label="關閉卡片"><svg><use href="#cross"/></svg></button>
     </section>
   </main>
@@ -72,10 +72,10 @@
     <button id="close" class="icon" aria-label="關閉"><svg><use href="#cross"/></svg></button>
     <h2 id="sheetTitle"></h2>
     <div id="cardPanel" hidden>
-      <button id="large" aria-label="放大顯示卡片"><img class="current" alt="目前辨識的圖案" src="card.webp?v=br1"><svg><use href="#expand"/></svg></button>
+      <button id="large" aria-label="放大顯示卡片"><img class="current" alt="目前辨識的圖案" src="card.webp?v=br2"><svg><use href="#expand"/></svg></button>
       <div class="links">
         <button id="show"><svg><use href="#expand"/></svg>顯示卡片</button>
-        <a id="printCard" href="print.pdf?v=br1" target="_blank" rel="noopener"><svg><use href="#print"/></svg>列印書封</a>
+        <a id="printCard" href="print.pdf?v=br2" target="_blank" rel="noopener"><svg><use href="#print"/></svg>列印書封</a>
         <button id="restore" hidden><svg><use href="#again"/></svg>換回書封</button>
       </div>
       <p id="cardHelp"></p>
@@ -101,5 +101,5 @@
     </div>
   </dialog>
   <input hidden type="file" accept="image/*" id="file">
-  <script type="module" src="game.js?v=cycle2"></script>
+  <script type="module" src="game.js?v=cycle3"></script>
 </body></html>

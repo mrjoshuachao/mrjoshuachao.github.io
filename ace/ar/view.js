@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
 import {Wheel} from './motion.js'
-import {createRing} from './ring.js?v=cycle2'
+import {createRing} from './ring.js?v=cycle3'
 
 const el=id=>document.getElementById(id)
 export function createView(report) {
