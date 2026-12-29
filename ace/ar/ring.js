@@ -2,6 +2,7 @@ import {arc,sampleArc} from './pigment.js?v=20d805b7752564a1'
 import {tubeRadius,ringMid,ringRadius} from './pose.js?v=0ef9379de238a103'
 import {createSparks,sparkStart} from './sparks.js?v=8f91834b356da9a8'
 import {createLettering} from './lettering.js?v=9e6a32b0eef6fe1c'
+import {maxGestureSpeed} from './motion.js?v=a1b849944488c95e'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
 
@@ -241,6 +242,20 @@ export function createRing(T) {
     gl_FragColor=vec4(.75,.86,.95,(.38+.36*major)*g*(1.-.8*energy));
   `,1)
   root.add(sparks.root)
+  // The title and its outline share a fixed centre axis. Distances are
+  // in cover widths, so the rise follows the book normal and pinch zoom.
+  const previewHeight=mark.position.z,arHeight=(ringMid+labels.position.z)*.5
+  const maxRise=35/105
+  let restHeight=previewHeight,rise=0
+  function liftTitle(speed,dt,isAR,reduce){
+    restHeight=isAR?arHeight:previewHeight
+    const target=maxRise*clamp(speed/maxGestureSpeed)*(reduce?.5:1)
+    // Smooth short finger impulses and let the letters settle on braking.
+    const seconds=target>rise?.10:.16
+    rise+=(target-rise)*(1-Math.exp(-dt/seconds))
+    if(!target && rise<.00005)rise=0
+    mark.position.z=restHeight+rise
+  }
   let level=0,heat=0,phase=0
   function setExposure(speed,reduce){
     // A fixed virtual exposure time avoids longer trails on dropped frames.
@@ -252,7 +267,12 @@ export function createRing(T) {
     labels.material.transparent=exposure.visible
     opacity.value=exposure.visible?1-.64*blend:1
   }
-  function reset(){level=heat=phase=0;setExposure(0,false);sparks.reset()}
+  function reset(){
+    level=heat=phase=rise=0
+    mark.position.z=restHeight
+    setExposure(0,false)
+    sparks.reset()
+  }
   function update(t,dt,wheel,isAR,reduce,zoom=1){
     const speed=wheel.displaySpeed
     setExposure(speed,reduce)
@@ -267,11 +287,7 @@ export function createRing(T) {
     uniforms.heat.value=heat
     rotor.rotation.z=aura.rotation.z=wheel.angle
     cameraMode.value=isAR?1:0
-    // Keep the three-line title upright inside the centre opening.
-    // The front lettering and the tube rotate independently of the title.
-    // Lift it halfway to the orbiting labels so the near arc won't hide
-    // the last line when the player tilts the phone to see the air gap.
-    mark.position.z=isAR?(ringMid+labels.position.z)*.5:.220
+    liftTitle(speed,dt,isAR,reduce)
     trim.visible=isAR
     ticks.visible=!isAR
     const impacts=sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR,zoom)
