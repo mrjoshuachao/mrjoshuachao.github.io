@@ -6,7 +6,7 @@ self.document={createElement(type){
   if(type==='canvas')return new OffscreenCanvas(1,1)
   throw new Error('Unsupported worker element')
 }}
-let tracker,probe
+let tracker,probe,presented
 function sameImage(frame,reference){
   if(!probe)probe=new OffscreenCanvas(32,32).getContext('2d',{willReadFrequently:true})
   probe.drawImage(frame,0,0,32,32)
@@ -31,10 +31,16 @@ self.onmessage=async ({data:{config,frame,now,layout,reference}})=>{
           self.postMessage({mismatch:true})
           return
         }
-        frame.width=frame.displayWidth
-        frame.height=frame.displayHeight
+        // WebKit can draw a full VideoFrame correctly but sample the wrong
+        // rectangle when drawing a crop directly from that same frame.
+        // Resolve it once on the worker so the detector and the edge and
+        // text refinements all read identical, presentation-oriented pixels.
+        const w=frame.displayWidth,h=frame.displayHeight
+        if(!presented || presented.width!==w || presented.height!==h)
+          presented=new OffscreenCanvas(w,h)
+        presented.getContext('2d',{alpha:false}).drawImage(frame,0,0,w,h)
       }
-      self.postMessage(await tracker.step(frame,now,layout))
+      self.postMessage(await tracker.step(frame.displayWidth?presented:frame,now,layout))
     }
   }catch(e){
     self.postMessage({error:e.message||'Recognition failed'})
