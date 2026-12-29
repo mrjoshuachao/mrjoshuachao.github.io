@@ -1,4 +1,4 @@
-import {launch,advance,createBouncePlan,flashTime} from './bounce.js?v=5320ade1c7cc49be'
+import {launch,advance,createBouncePlan,flashTime} from './bounce.js?v=5d9765bb3271ce3f'
 import {ringMid,ringLift} from './pose.js?v=3d34745437d8611f'
 
 // The ring lies in XY, one card-width per unit. Each instance carries its
@@ -126,7 +126,22 @@ export function createSparks(THREE) {
   const random = Math.random
   const tau = Math.PI * 2
   let cursor, remaining, carry, zoom=1
+  // Reuse the batch and its records. Collision timing comes from the solver,
+  // not the draw rate. Compress only long, dropped frames to avoid sound lag.
+  const impacts=[], pool=[]
+  let frameTime=0
+  function contact(p,speed,remaining){
+    const event=pool[impacts.length] ??= {}
+    event.at=(frameTime-remaining)*Math.min(1,.018/frameTime)
+    event.paper=p.paper
+    event.tone=p.tone
+    // Each hop already loses normal velocity to the surface. The cooling
+    // ember loses a little more acoustic energy on every subsequent strike.
+    event.gain=p.alpha*(speed/16)*(.9**p.bounces)
+    impacts.push(event)
+  }
   function reset() {
+    impacts.length=0
     for(const p of embers)p.active=false
     root.visible = false
     cursor = geometry.instanceCount = remaining = carry = epoch.value = 0
@@ -177,6 +192,7 @@ export function createSparks(THREE) {
     // Keep the fall and collision in book units so pinching cannot move the floor.
     launch(p,x*r*zoom,y*r*zoom,ringMid+(z-ringMid)*zoom,
       (x*drift-y*spin)*zoom,(y*drift+x*spin)*zoom,rise,brightness,random,plan,exposure)
+    p.tone=i%5
     p.birth=epoch.value-age
     p.width=width*1.16
     p.star=star
@@ -185,11 +201,12 @@ export function createSparks(THREE) {
   }
 
   function integrate(dt) {
+    frameTime=dt
     let touched=false
     for(let i=0;i<geometry.instanceCount;i++){
       const p=embers[i]
       if(!p.active)continue
-      advance(p,Math.min(dt,epoch.value-p.birth))
+      advance(p,Math.min(dt,epoch.value-p.birth),contact)
       const impact=(p.contact/flashTime)**2
       origin.setXYZW(i,p.x/zoom,p.y/zoom,ringMid+(p.z-ringMid)/zoom,p.birth)
       velocity.setXYZW(i,p.tailX/zoom,p.tailY/zoom,ringMid+(p.tailZ-ringMid)/zoom,p.active?1.08:0)
@@ -200,6 +217,7 @@ export function createSparks(THREE) {
     if(touched)origin.needsUpdate=velocity.needsUpdate=shape.needsUpdate=true
   }
   function update(t, dt, intensity, angle, speed, isAR=false, magnification=1) {
+    impacts.length=0
     zoom=magnification
     lift.value = isAR ? (ringLift+ringMid)/zoom-ringMid : 0
     if (!root.visible && intensity <= 0) return
@@ -218,6 +236,7 @@ export function createSparks(THREE) {
       reset()
     }
     if(isAR&&root.visible)integrate(dt)
+    return impacts
   }
   // Visit the live heads and their brief flashes at the point of impact.
   // RGB is linear [0,1]. The heads have nominal peak weights

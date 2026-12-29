@@ -10,23 +10,35 @@ const weight=(dt,seconds)=>1-Math.exp(-dt/seconds)
 // Use the magnitude AND consistency of the motion. A single noisy reading
 // (particularly a plane normal estimated from small text) is not velocity.
 function channel(){
-  let px=0,py=0,speed=0
+  let px=0,py=0,ux=0,uy=0,path=0
   return {
     lead:0,
-    clear(){px=py=speed=this.lead=0},
-    update(x,y,dt,noise,precise,quiet=.125){
+    clear(){px=py=ux=uy=path=this.lead=0},
+    update(x,y,dx,dy,dt,noise,precise,quiet=.14){
       const length=Math.hypot(x,y),past=Math.hypot(px,py)
       const direction=(x*px+y*py)/Math.max(1e-9,past*length)
-      const agreement=ease((direction-.25)/.65)*ease(past/noise)
-      const movement=ease((length/noise-.65)/1.9)
-      // Fast movements with reliable edges can start within one image.
-      // Low-confidence measurements need a second consistent observation.
-      const single=precise?.78:.21
-      const strength=movement*(single+(1-single)*agreement)
-      speed=Math.max(strength,speed*Math.exp(-dt/.032)*agreement)
-      this.lead=speed*agreement
+      // A new position that persists is useful even if the subject has
+      // just stopped. Only project it if the *raw* movement also agrees.
+      const agreement=ease((direction-.18)/.75)*ease(past/noise)
+      const travel=(dx*x+dy*y)/Math.max(1e-9,length)
+      const movement=ease((length/noise-.55)/1.85)
+      const single=precise?.27:.12
+      // A sequence of small but aligned changes can also be a deliberate
+      // slow pan/tilt. Compare displacement with total path over ~75 ms.
+      const decay=Math.exp(-dt/.075)
+      ux=ux*decay+dx;uy=uy*decay+dy
+      path=path*decay+Math.hypot(dx,dy)
+      const net=Math.hypot(ux,uy)
+      const straight=ease((net/Math.max(1e-9,path)-.56)/.39)
+      const trend=straight*ease((net/noise-.4)/1.15)*
+        ease((direction-.28)/.65)*ease(past/(.5*noise))*ease(travel/(.25*noise))
+      const strength=Math.max(trend,movement*(single+(1-single)*agreement))
+      // Limit overshoot coming out of a slow solve, or on braking. The
+      // correction to the filter can exceed the motion of the actual book.
+      this.lead=Math.max(trend,strength*agreement*ease(travel/noise))*
+        clamp(1.6*travel/Math.max(1e-9,length))
       px=x;py=y
-      return weight(Math.min(dt,.05),(quiet+(precise?0:.045))*(1-speed)**2+.009)
+      return weight(Math.min(dt,.055),(quiet+(precise?0:.034))*(1-strength)**2+.012)
     }
   }
 }
@@ -38,6 +50,8 @@ export function createFollower(width,height){
   const sample=v(),centre=v(),last=v(),probe=v(),delta=v(),velocity=v()
   const rotation=q(),target=q(),shown=q(),previous=q(),check=q()
   const scratch=v(),step=q(),increment=q(),spin=v(),leadTurn=q()
+  const display=v(),predicted=v(),orientation=q(),raw=q()
+  let painting=false
   const pan=channel(),depthAxis=channel(),tilt=channel(),roll=channel()
   let valid=false,time=0,pending=0,period=1/60,good=false
   function brake(){
@@ -60,7 +74,7 @@ export function createFollower(width,height){
     if(!valid||now-time>.58){
       centre.copy(sample);last.copy(sample)
       target.copy(rotation);previous.copy(rotation)
-      brake();pending=0;good=precise
+      brake();pending=0;good=precise;painting=false;period=1/60
       time=now
       valid=true
       return true
@@ -69,7 +83,8 @@ export function createFollower(width,height){
     const dt=Math.max(.004,Math.min(.15,now-time))
     const jump=Math.hypot(sample.x-last.x,sample.y-last.y)*depth
     const turn=rotation.angleTo(previous)
-    const cut=jump>.23 || Math.abs(sample.z-last.z)>.11 || turn>.21
+    const cut=jump>Math.max(.14,dt*3.6) || Math.abs(sample.z-last.z)>Math.max(.075,dt*1.5) ||
+      turn>Math.max(.105,dt*2.35)
     // An implausible pose still needs independent confirmation. A consistent
     // four-edge measurement recovers sooner than a noisy template match.
     if(cut){
@@ -78,12 +93,13 @@ export function createFollower(width,height){
       if(++pending<(precise?2:3))return false
     }
     pending=0
-    const interrupted=cut || dt>.095 || good!==precise
+    const interrupted=cut || now-time>.145
     if(interrupted)brake()
     good=precise
     delta.subVectors(sample,centre)
-    const xy=pan.update(delta.x*depth,delta.y*depth,dt,precise?.0035:.007,precise,.086)
-    const dz=depthAxis.update(delta.z,0,dt,precise?.004:.009,precise)
+    const xy=pan.update(delta.x*depth,delta.y*depth,
+      (sample.x-last.x)*depth,(sample.y-last.y)*depth,dt,precise?.005:.009,precise,.077)
+    const dz=depthAxis.update(delta.z,0,sample.z-last.z,0,dt,precise?.006:.013,precise)
     centre.x+=delta.x*xy
     centre.y+=delta.y*xy
     centre.z+=delta.z*dz
@@ -92,8 +108,11 @@ export function createFollower(width,height){
     // axes which swing the elevated ring through a much larger arc.
     step.copy(target).invert().multiply(rotation).normalize()
     const sign=step.w<0?-1:1
-    const swing=tilt.update(2*sign*step.x,2*sign*step.y,dt,precise?.008:.054,precise,.148)
-    const twist=roll.update(2*sign*step.z,0,dt,precise?.0045:.012,precise)
+    raw.copy(previous).invert().multiply(rotation).normalize()
+    const k=raw.w<0?-2:2
+    const swing=tilt.update(2*sign*step.x,2*sign*step.y,k*raw.x,k*raw.y,dt,
+      precise?.023:.056,precise,.17)
+    const twist=roll.update(2*sign*step.z,0,k*raw.z,0,dt,precise?.006:.013,precise)
     increment.set(sign*step.x*swing,sign*step.y*swing,sign*step.z*twist,
       1-(1-Math.abs(step.w))*Math.max(swing,twist)).normalize()
     target.multiply(increment).normalize()
@@ -113,26 +132,35 @@ export function createFollower(width,height){
       if(scratch.z*spin.z<=0)roll.lead=0
       spin.lerp(scratch,weight(dt,.023))
     }
-    period=dt
+    period+=.32*(Math.min(.09,dt)-period)
     last.copy(sample)
     previous.copy(rotation)
     time=now
     return true
   }
-  function draw(out,pictureTime){
+  // Observations arrive irregularly. Render a continuous pose on the display
+  // clock, even between camera frames, without buffering another camera image.
+  function draw(out,pictureTime,dt=1/60,renderTime=pictureTime){
     if(!valid)return
-    // Predict only up to the latest camera image already on screen. Never
-    // move past a stopped video or coast indefinitely after covering the lens.
-    const age=Math.max(0,pictureTime-time)
-    // Saturate and hold. Reducing a prediction just because a frame is
-    // late used to move the ring backwards between two measurements.
-    const lead=Math.min(age,good?.026:.012,period)
-    const distance=width*Math.exp(centre.z+velocity.z*lead*depthAxis.lead)
-    scratch.set((centre.x+velocity.x*lead*pan.lead)*distance,
-                (centre.y+velocity.y*lead*pan.lead)*distance,-distance)
+    const age=Math.max(0,Math.min(renderTime,pictureTime+.033)-time)
+    const tau=.017+period*.39
+    // Fade velocity towards zero across a missed observation. Hold that
+    // endpoint when the camera stops rather than moving back to the sample.
+    const horizon=Math.min(.094,period*1.55+.018)
+    const beyond=Math.max(0,age-horizon)
+    const lead=(Math.min(age,horizon)+.016*weight(beyond,.016)+tau*.62)*(good?1:.76)
+    predicted.set(centre.x+velocity.x*lead*pan.lead,
+                  centre.y+velocity.y*lead*pan.lead,
+                  centre.z+velocity.z*lead*depthAxis.lead)
     leadTurn.set(spin.x*tilt.lead*lead*.5,spin.y*tilt.lead*lead*.5,
       spin.z*roll.lead*lead*.5,1).normalize()
-    shown.copy(target).multiply(leadTurn).normalize()
+    orientation.copy(target).multiply(leadTurn).normalize()
+    const mix=painting?weight(Math.max(0,Math.min(dt,.042)),tau):1
+    display.lerp(predicted,mix)
+    shown.slerp(orientation,mix)
+    painting=true
+    const distance=width*Math.exp(display.z)
+    scratch.set(display.x*distance,display.y*distance,-distance)
     out.compose(scratch,shown,scale)
   }
   return {observe,draw,clear(){valid=false}}

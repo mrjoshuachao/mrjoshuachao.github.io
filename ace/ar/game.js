@@ -1,5 +1,5 @@
-import {createSpinSound} from './sound.js?v=5f45906ed91a7d68'
-import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=8d4f4114d8f6b83a'
+import {createSpinSound} from './sound.js?v=77f0bb35439ef4a8'
+import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=350e8e6bb91ed05a'
 
 const el = id=>document.getElementById(id)
 const sound=createSpinSound(el('sound'),el('world'))
@@ -13,8 +13,8 @@ const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
 // The exposure layer dims the camera without changing the tracker's input.
 const cameraBrightness=appleMobile ? .85 : 1
 let mode='boot',current=sample,aspect=1.5,task=0,scanTimer,view,lastRpm=-1,lastStatus=''
-function report(speed,blocked,heat) {
-  sound.spin(speed,heat)
+function report(speed,blocked,heat,impacts) {
+  sound.spin(speed,heat,impacts)
   const rpm=Math.round(speed*30/Math.PI)
   if(rpm!==lastRpm) {
     lastRpm=rpm
@@ -244,7 +244,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=1772f72b849497a5').then(({createView})=>{
+    viewReady=import('./view.js?v=c6830bcb2728fbc5').then(({createView})=>{
       view=createView(report,cameraBrightness)
       view.setMode(mode)
       return view

@@ -1,5 +1,5 @@
 import {tubeRadius,ringMid} from './pose.js?v=3d34745437d8611f'
-import {createSparks} from './sparks.js?v=79bf1311880f39fe'
+import {createSparks} from './sparks.js?v=a5f3f11f570f170a'
 import {createLettering} from './lettering.js?v=2578b82ee851b5d7'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -202,8 +202,8 @@ export function createRing(T) {
     mark.position.z=isAR?(ringMid+labels.position.z)*.5:.220
     trim.visible=isAR
     ticks.visible=!isAR
-    sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR,zoom)
-    return {level,heat,full}
+    const impacts=sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR,zoom)
+    return {level,heat,full,impacts}
   }
   return {root,mark,update,reset,colors:arc,sampleLights:sparks.sampleLights}
 }

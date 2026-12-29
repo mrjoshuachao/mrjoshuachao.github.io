@@ -1,4 +1,4 @@
-import {createTracker} from './recognition.js?v=0bb4ccdfcefcad0f'
+import {createTracker} from './recognition.js?v=66a01a7ba2b21e64'
 
 // The bundled controller requests a 2D input canvas from the DOM. In
 // this worker that canvas and the GPU detector both run off the UI thread.

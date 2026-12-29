@@ -1,17 +1,19 @@
 import {createFocus} from './focus.js?v=09c23d824ed453b4'
 import * as T from './vendor/three.module.min.js?v=3e690ac7d180b0aa'
 import {placeRing,ringMid} from './pose.js?v=3d34745437d8611f'
-import {createFollower} from './follow.js?v=1a52c80bc0e01b8a'
-import {createVisibility} from './visibility.js?v=92a61046c23db841'
+import {createFollower} from './follow.js?v=8a14885f98f37364'
+import {createVisibility} from './visibility.js?v=2c84a4bc8398d73a'
 import {createTurn} from './orientation.js?v=872685e57140cac7'
 import {Wheel} from './motion.js?v=f2c948e3a8b141ff'
-import {createRing} from './ring.js?v=ebc6d24ec17a4f18'
-import {createSurfaceLight} from './light.js?v=27da0d7178a92f52'
+import {createRing} from './ring.js?v=0de9813654324ada'
+import {createSurfaceLight} from './light.js?v=ebb2aa18ab4c7753'
 
 const el=id=>document.getElementById(id)
 export function createView(report,cameraBrightness=1) {
   const canvas=el('world'),video=el('feed')
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
+  // The depth-of-field target already multisamples the model. The final
+  // full-screen composite needs no second multisampled drawing buffer.
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'high-performance'})
   renderer.outputColorSpace=T.SRGBColorSpace
   const scene=new T.Scene(),camera=new T.PerspectiveCamera()
   const anchor=new T.Group()
@@ -74,7 +76,10 @@ export function createView(report,cameraBrightness=1) {
     // Reassigning the drawing-buffer size clears the overlay.
     // Tracker startup and visualViewport often report the same dimensions.
     const native=Math.min(devicePixelRatio||1,limit)
-    const ratio=isAR?Math.min(native,Math.max(1,native*scale)):native
+    // Under sustained load a full CSS-pixel buffer on a large iPad can
+    // still exceed a million pixels. Keep smaller screens at native 1x.
+    const floor=Math.min(1,Math.sqrt(720000/(width*height)))
+    const ratio=isAR?Math.min(native,Math.max(floor,native*scale)):native
     if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
     if(canvas.width!==Math.floor(width*ratio)||canvas.height!==Math.floor(height*ratio))
       renderer.setSize(width,height,false)
@@ -158,7 +163,10 @@ export function createView(report,cameraBrightness=1) {
       // Exposure and light remain independent of ring visibility.
       scene.add(surface.mesh)
     }
-    scale=1
+    // Start large displays below the peak GPU budget while detection warms
+    // up. Let the measured frame rate determine subsequent resolution.
+    const native=Math.min(devicePixelRatio||1,1.7,Math.sqrt(2300000/(width*height)))
+    scale=Math.min(1,Math.sqrt(1300000/(width*height))/native)
     windowStart=0
     pictureTime=lastAccepted=0
     started=now()
@@ -190,7 +198,7 @@ export function createView(report,cameraBrightness=1) {
     if(!follower.observe(matrix,captured,precise))return false
     // A slow detector can return a pose after a gap without sending a
     // single "lost" event. Use the same recovery as an explicit loss.
-    if(!lost && lastAccepted && captured-lastAccepted>.19)visibility.resume()
+    if(!lost && lastAccepted && captured-lastAccepted>.275)visibility.resume()
     lastAccepted=captured
     if(focal!==arFocal){
       arFocal=focal
@@ -350,7 +358,7 @@ export function createView(report,cameraBrightness=1) {
     let light=1
     if(isAR) {
       surface.exposure(wheel.displaySpeed,dt)
-      follower.draw(book,pictureTime,dt)
+      follower.draw(book,pictureTime,dt,t)
       const focal=height*camera.projectionMatrix.elements[5]*.5
       if(pair)updatePair()
       else inspection.slerp(identity,1-Math.exp(-dt/.095))
@@ -364,10 +372,10 @@ export function createView(report,cameraBrightness=1) {
       anchor.matrixWorldNeedsUpdate=true
     }
     const fx=ring.update(t,dt,wheel,isAR,reduce.matches,isAR?visibility.zoom:1)
-    if(isAR)surface.update(book,camera,fx,wheel.angle,light)
+    if(isAR)surface.update(book,camera,fx,wheel.angle,light,scale<.73)
     focus.draw(scene,camera)
     if(isAR)countFrame(t)
-    report(wheel.displaySpeed,wheel.reverse,fx.heat)
+    report(wheel.displaySpeed,wheel.reverse,fx.heat,fx.impacts)
   }
   setMode('home')
   requestAnimationFrame(draw)

@@ -44,7 +44,7 @@ async function check(allowRefresh) {
       throw Error('Release not available yet')
     }
     if (!started) {
-      await import('./game.js?v=2c8066d3488e697d')
+      await import('./game.js?v=f547c320ffc12db5')
       started = true
     }
     panel.hidden = true

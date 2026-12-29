@@ -115,12 +115,13 @@ function printTracker(ref,ratio,grey){
     return points
   }
   const coarse=pattern(11,4),fine=pattern(6,2)
+  const sparse=coarse.filter((_,i)=>i%5===0)
   function light(src,n,x,y){
     const i=x|0,j=y|0,t=j*n+i,u=x-i,v=y-j
     return (src[t]*(1-u)+src[t+1]*u)*(1-v)+(src[t+n]*(1-u)+src[t+n+1]*u)*v
   }
-  return function track(C,R,cx,cy,f,span,verifyOnly=false){
-    if(!(span>78 && span<280))return false
+  return function track(C,R,cx,cy,f,span,verifyOnly=false,recover=false){
+    if(!(span>72 && span<280))return false
     down(grey,half,N)
     function project(points,s){
       for(const p of points){
@@ -180,6 +181,27 @@ function printTracker(ref,ratio,grey){
         const x=bx,y=by
         for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++)consider(i,j)
       }
+      // After losing the print, a pull-away can exceed the local depth
+      // solver's range. Rank a few nearby scales about the page centre
+      // with sparse samples, then check the denser pattern at each peak.
+      if(recover && best>-1 && best<.60){
+        const seed=C.slice()
+        let zoom=1
+        for(const factor of [.90,1.11,.80,1.23,.71,1.35]){
+          if(span*factor<70 || span*factor>260)continue
+          for(let i=0;i<3;i++)C[i]=seed[i]/factor
+          project(coarse,4)
+          let peak=-1,x=0,y=0
+          for(let j=-10;j<=10;j+=2)for(let i=-10;i<=10;i+=2){
+            const q=score(sparse,quarter,N/4,i,j)
+            if(q>peak){peak=q;x=i;y=j}
+          }
+          const old=best
+          for(let j=y-1;j<=y+1;j++)for(let i=x-1;i<=x+1;i++)consider(i,j)
+          if(best>old)zoom=factor
+        }
+        for(let i=0;i<3;i++)C[i]=seed[i]/zoom
+      }
       if(best<.32)return false
       C[0]+=4*bx*C[2]/f
       C[1]+=4*by*C[2]/f
@@ -187,12 +209,13 @@ function printTracker(ref,ratio,grey){
     // Coarse to fine photometric alignment on the rigid cover plane.
     // Normalize for exposure, then solve the same six pose parameters as
     // the edge fit. Robust weights keep highlights and fingertips local.
-    for(let pass=0;pass<8;pass++){
-      const s=pass<3?4:2,n=N/s,src=s===4?quarter:half,points=s===4?coarse:fine
+    const coarsePasses=recover?5:3
+    for(let pass=0;pass<coarsePasses+5;pass++){
+      const s=pass<coarsePasses?4:2,n=N/s,src=s===4?quarter:half,points=s===4?coarse:fine
       project(points,s)
       const match=score(points,src,n,0,0)
       if(match<.27)return false
-      if(pass===7)return match
+      if(pass===coarsePasses+4)return match
       for(const row of rows)row.fill(0)
       for(const p of points){
         if(p.live<8)continue
@@ -211,9 +234,10 @@ function printTracker(ref,ratio,grey){
           rows[j][6]-=v*err
         }
       }
-      // A front-on page offers very little leverage on the plane normal.
-      // Prefer the previous normal until both halves support the change.
-      for(let j=0;j<6;j++)rows[j][j]+=j===3||j===4?250:10
+      // A frontal view constrains tilt poorly. During recovery, resist
+      // changes to the normal until scale and translation have settled.
+      const damping=recover?(s===4?40000:6000):250
+      for(let j=0;j<6;j++)rows[j][j]+=j===3||j===4?damping:10
       if(!solve(rows))return false
       const [dx,dy,dz,rx,ry,rz]=rows.map(row=>row[6])
       if(Math.hypot(rx,ry,rz)>.19||Math.hypot(dx,dy)>.11||Math.abs(dz)>C[2]*.12)return false
@@ -278,7 +302,7 @@ export function pageFit(controller,width,height) {
   }
   // Return null when the surrounding surface and paper have no clear
   // boundary. In that case use the ordinary image-feature pose.
-  function refine(prior,source=src,rotated=false,verify=false) {
+  function refine(prior,source=src,rotated=false,verify=false,recover=false) {
     estimate=0
     refine.verified=refine.strong=refine.matches=false
     const R=[0,1,2].map(i=>prior.map(row=>row[i]))
@@ -404,7 +428,7 @@ export function pageFit(controller,width,height) {
       if(refine.strong && refine.matches)estimate=measureLens(hits,corners.map(project),cx,cy,ratio)/scale
       return true
     }
-    if(!edges()){
+    if(!edges() || (recover && !refine.matches)){
       // A failed edge solve may already have taken partial steps. Restart
       // from the last accepted pose in exactly the same sampling window.
       for(let i=0;i<3;i++){
@@ -413,7 +437,7 @@ export function pageFit(controller,width,height) {
       }
       C[2]*=correction
       refine.strong=false
-      const support=ink(C,R,cx,cy,f,span*scale)
+      const support=ink(C,R,cx,cy,f,span*scale,false,recover)
       if(!(support>.64))return null
       refine.verified=refine.matches=true
       // A short baseline makes a near-frontal normal ambiguous even

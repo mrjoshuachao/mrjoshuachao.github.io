@@ -54,8 +54,8 @@ export function bottomLight(colors,angle,out) {
 
 // Rasterize the small moving lights once per frame, instead of looping over
 // hundreds of sparks at every pixel of the iPad display.
-function makeSparkField(T) {
-  const n=128, scale=n/3.2, image=field(T,n)
+function makeSparkField(T,n) {
+  const scale=n/3.2, image=field(T,n)
   const data=image.image.data, values=new Float32Array(data.length)
   let lit=false
   function add(x,y,z,r,g,b,power){
@@ -97,7 +97,9 @@ function makeSparkField(T) {
 export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
   // Keep the live video on its native compositor layer. The transparent
   // WebGL layer dims it uniformly and adds the book-space reflections.
-  const sparks=makeSparkField(T)
+  // Only the soft pool of reflected light is sampled at lower resolution
+  // under load. The hot particles, collision times and audio are unchanged.
+  const sparks=makeSparkField(T,128),compact=makeSparkField(T,72)
   const u={
     ground:{value:1},cameraBrightness:{value:cameraBrightness},
     tint:{value:new T.Vector3()},
@@ -151,7 +153,7 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
     u.ground.value=0
     mesh.visible=true
   }
-  function update(book,camera,fx,angle,ground=1){
+  function update(book,camera,fx,angle,ground=1,underLoad=false){
     if(!video.classList.contains('focused'))video.classList.add('focused')
     // Project onto the measured surface even if the ring is being kept
     // inside the frame. Fade reflections when that surface is no longer known.
@@ -161,7 +163,9 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
     u.viewToBook.value.multiplyMatrices(inv,camera.projectionMatrixInverse)
     bottomLight(ring.colors,angle,u.tint.value)
     u.energy.value=fx.level;u.heat.value=fx.heat
-    sparks.update(ring.sampleLights)
+    const field=underLoad?compact:sparks
+    field.update(ring.sampleLights)
+    u.sparkField.value=field.image
   }
   function exposure(speed,dt) {
     const brightness=u.cameraBrightness

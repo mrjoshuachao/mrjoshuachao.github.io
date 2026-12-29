@@ -43,7 +43,7 @@ export function launch(p,x,y,z,vx,vy,vz,brightness,random=Math.random,plan=defau
 
 // Hit times are solved within each frame. A short hop can start and finish
 // in one frame without passing through the floor or losing a collision.
-export function advance(p,dt){
+export function advance(p,dt,onImpact){
   if(!p.active)return
   p.life+=dt
   let remaining=dt
@@ -67,6 +67,9 @@ export function advance(p,dt){
     p.contact=flashTime
     p.flight=0
     p.paper=Math.abs(p.x)<=.5 && Math.abs(p.y)<=74/105
+    // Fire once per actual contact (including the last landing), never
+    // once per frame of the longer visual flash.
+    onImpact?.(p,impactSpeed,remaining)
     if(p.bounces===p.limit){
       p.rest=0
       p.vz=0

@@ -52,7 +52,7 @@ export function createVisibility(){
         progress=0
         // Keep routine reacquisition short, but do not teleport across
         // the screen if the camera moved a long way during a dropout.
-        duration=.09+Math.min(.15,.27*screen.distanceTo(held)/short+.07*rotation.angleTo(heldRotation))
+        duration=.085+Math.min(.255,.50*screen.distanceTo(held)/short+.094*rotation.angleTo(heldRotation))
       }
       if(progress<1){
         // Blend from the frozen pose only on reacquisition. Normal tracking

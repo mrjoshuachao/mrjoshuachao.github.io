@@ -1,4 +1,4 @@
-import {pageFit} from './page.js?v=0bdc498c57e473f4'
+import {pageFit} from './page.js?v=847e7075f7cc4077'
 
 // The bundled moving crop only scans the middle of the video. Run its
 // feature detector on the complete input tensor, in camera coordinates.
@@ -85,7 +85,8 @@ export function createTracker(Controller,{inputWidth,inputHeight,bytes,book}) {
   const {dimensions:[[w,h]]}=controller.addImageTargetsFromBuffer(bytes)
   scanWholeImage(controller)
   const page=book?followBook(controller,w,h):null
-  let prior=null,hits=0,checked=0,closed=false,precise=false,lastMatch=-Infinity
+  const retryWindow=page?230:110,retryLimit=page?3:1
+  let prior=null,hits=0,retries=0,checked=0,closed=false,precise=false,lastMatch=-Infinity
 
   async function locate(source,now,rotated) {
     let image
@@ -96,7 +97,7 @@ export function createTracker(Controller,{inputWidth,inputHeight,bytes,book}) {
         if(closed || result.targetIndex===-1)return null
         prior=result.modelViewTransform
       }
-      const fit=page?.refine(prior,image?undefined:source,rotated,hits<2)
+      const fit=page?.refine(prior,image?undefined:source,rotated,hits<2,retries>0)
       if(fit && (page.refine.verified || (hits>=2 && (now-checked<125 || page.refine.matches)))){
         precise=true
         return fit
@@ -135,7 +136,8 @@ export function createTracker(Controller,{inputWidth,inputHeight,bytes,book}) {
     const rotated=source.width===inputHeight && source.height===inputWidth
     const changed=layout!==key
     const confirmed=changed && now-lastMatch<1100 && recheck(source,rotated)
-    if(changed && !confirmed){
+    if((changed && !confirmed) || (retries && page && now-lastMatch>=retryWindow)){
+      retries=0
       prior=null
       hits=0
       page?.refine.reset()
@@ -145,13 +147,16 @@ export function createTracker(Controller,{inputWidth,inputHeight,bytes,book}) {
     const previous=prior
     precise=!!confirmed
     prior=confirmed || await locate(source,now,rotated)
-    if(!prior && previous && hits>=2 && now-lastMatch<110){
-      // One blurred frame should not force a new full-image acquisition.
-      // Keep the verified pose for a single immediate retry.
+    if(!prior && previous && (hits>=2 || retries>0)
+      && retries<retryLimit && now-lastMatch<retryWindow){
+      // Keep a verified pose only as a search seed across a short blur.
+      // Never output it without fresh evidence from the current frame.
       prior=previous
       hits=1
+      retries++
       return {matrix:null,delay:0}
     }
+    retries=0
     if(!prior)page?.refine.reset()
     hits=prior?hits+1:0
     let matrix=null
