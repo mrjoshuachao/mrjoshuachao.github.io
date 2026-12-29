@@ -1,6 +1,7 @@
 // MindAR uses the width of the tracked A6 cover (105 mm) as one unit.
 // The local XY plane follows the cover. Its positive Z axis points up.
 export const ringMid=.16
+export const ringRadius=.395
 export const tubeRadius=.12
 export const clearance=100/105
 export const centreHeight=clearance+tubeRadius

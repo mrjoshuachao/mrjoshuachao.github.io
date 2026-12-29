@@ -1,12 +1,12 @@
 import {createFocus} from './focus.js?v=09c23d824ed453b4'
 import * as T from './vendor/three.module.min.js?v=3e690ac7d180b0aa'
-import {placeRing,ringMid} from './pose.js?v=3d34745437d8611f'
+import {placeRing,ringMid} from './pose.js?v=0ef9379de238a103'
 import {createFollower} from './follow.js?v=8a14885f98f37364'
-import {createVisibility} from './visibility.js?v=2c84a4bc8398d73a'
+import {createVisibility} from './visibility.js?v=01acbb9a99f0b820'
 import {createTurn} from './orientation.js?v=872685e57140cac7'
 import {Wheel} from './motion.js?v=a1b849944488c95e'
-import {createRing} from './ring.js?v=61e20ebfed645923'
-import {createSurfaceLight} from './light.js?v=ebb2aa18ab4c7753'
+import {createRing} from './ring.js?v=64f86627943fbfcc'
+import {createSurfaceLight} from './light.js?v=27a7ac7210ba5190'
 
 const el=id=>document.getElementById(id)
 export function createView(report,cameraBrightness=1) {

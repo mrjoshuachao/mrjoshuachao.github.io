@@ -1,4 +1,4 @@
-import {ringLift} from './pose.js?v=3d34745437d8611f'
+import {ringLift} from './pose.js?v=0ef9379de238a103'
 
 // Units are book widths. Camera pixels and lighting stay on the device.
 function field(T,size) {

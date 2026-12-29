@@ -1,6 +1,8 @@
+import {sampleArc} from './pigment.js?v=20d805b7752564a1'
+import {createLandings} from './landings.js?v=cde2a4e3403d9877'
 import {maxGestureSpeed} from './motion.js?v=a1b849944488c95e'
-import {launch,advance,createBouncePlan,flashTime} from './bounce.js?v=7e05c65856980d33'
-import {ringMid,ringLift,tubeRadius} from './pose.js?v=3d34745437d8611f'
+import {launch,advance,createBouncePlan,flashTime} from './bounce.js?v=8bd31e6699b877e6'
+import {ringMid,ringLift,ringRadius,tubeRadius} from './pose.js?v=0ef9379de238a103'
 
 export const sparkStart=11.8
 
@@ -113,11 +115,10 @@ export function createSparks(THREE) {
         float halo = max(haze, glow);
         float alpha = vColor.a * min(1.0, light * 1.4 + halo * 0.32);
         if (alpha < 0.008) discard;
-        vec3 rgb = mix(vColor.rgb, vec3(1.0,0.975,0.84), light * light);
-        gl_FragColor = vec4(rgb,alpha);
-        // The focus pass and direct canvas both composite in display space.
-        gl_FragColor = sRGBTransferOETF(gl_FragColor);
-        gl_FragColor.rgb *= alpha + vColor.a * (0.05 * light + 0.14 * halo);
+        // A hotter core increases radiance without replacing the source
+        // pigment with a uniform yellow-white flare.
+        float energy = alpha + vColor.a * (0.10 * light + 0.20 * halo);
+        gl_FragColor = vec4(vColor.rgb * energy,alpha);
       }
     `
   })
@@ -125,11 +126,24 @@ export function createSparks(THREE) {
   sparks.frustumCulled = false
   sparks.renderOrder = 20
   root.add(sparks)
-  const palette = [0x00f4a4,0x6aff14,0xeeb800,0xff850b,0xff392c,0xf20072,
-                   0xffa329,0xffcd55,0xffdc8b,0xffe7a2].map(c => new THREE.Color(c))
+  const ink=new Float32Array(3)
+  const landings=createLandings(THREE,epoch,lift)
+  root.add(landings.mesh)
   const random = Math.random
   const tau = Math.PI * 2
   let cursor, remaining, carry, zoom=1, jetAngle, jetLeft
+  // Shuffle the order within each pair. Even short bursts split equally
+  // between ordinary and extended flights, independent of the bounce plan.
+  let partner=null
+  function longFlight(){
+    if(partner===null){
+      partner=random()<.5
+      return !partner
+    }
+    const next=partner
+    partner=null
+    return next
+  }
   // Reuse the batch and its records. Collision timing comes from the solver,
   // not the draw rate. Compress only long, dropped frames to avoid sound lag.
   const impacts=[], pool=[]
@@ -142,6 +156,13 @@ export function createSparks(THREE) {
     // Each hop already loses normal velocity to the surface. The cooling
     // ember loses a little more acoustic energy on every subsequent strike.
     event.gain=p.alpha*Math.min(1,speed/16)*(.9**p.bounces)
+    // bounces is the number completed BEFORE this strike, including on
+    // the final landing. Each footprint is independent of the moving tip.
+    event.x=p.hitX;event.y=p.hitY
+    event.r=p.r;event.g=p.g;event.b=p.b
+    event.radius=(.078+8*p.width)*(.78**p.bounces)
+    event.brightness=(.29+.25*p.alpha)*(.58**p.bounces)
+    landings.add(event,remaining)
     impacts.push(event)
   }
   function reset() {
@@ -149,6 +170,8 @@ export function createSparks(THREE) {
     for(const p of embers)p.active=false
     root.visible = false
     jetLeft=0
+    partner=null
+    landings.reset()
     cursor = geometry.instanceCount = remaining = carry = epoch.value = 0
   }
   reset()
@@ -159,15 +182,23 @@ export function createSparks(THREE) {
     geometry.instanceCount = Math.min(capacity, geometry.instanceCount + 1)
     // A jet lives briefly on the moving rim. Free sparks leave the spaces
     // between jets. Back-date the azimuth to each particle's time of birth.
-    let azimuth=angle-age*speed
+    let local
     if(random()<.58){
       if(!jetLeft){
         jetAngle=random()*tau
         jetLeft=3+Math.floor(random()*10)
       }
       jetLeft--
-      azimuth+=jetAngle+(random()-random())*.09
-    }else azimuth+=random()*tau
+      local=jetAngle+(random()-random())*.09
+    }else local=random()*tau
+    const azimuth=angle-age*speed+local
+    // The ramp starts at twelve and runs clockwise. Read the unrotated
+    // emission point once, so the rim can spin underneath a detached spark.
+    let turn=.25-local/tau
+    turn-=Math.floor(turn)
+    const cap=turn>=.952
+    sampleArc(cap?0:turn,ink)
+    tint.setXYZ(i,ink[0],ink[1],ink[2])
     const x=Math.cos(azimuth), y=Math.sin(azimuth)
     const dust=random()<.43, star=!dust && random()<.075
     const grain=random()
@@ -175,17 +206,22 @@ export function createSparks(THREE) {
     // Sample the curved surface. A few embers peel off the lower lip and
     // stay near the book even at high RPM. Faster jets reach the table.
     const slow=random()<.24
-    const phi=slow?-.78-random()*.58:(random()-.55)*.79
-    const radius=.395+tubeRadius*Math.cos(phi), z=ringMid+tubeRadius*Math.sin(phi)
-    const kick=slow?.12+random()*.21:.53+random()*.93
+    const phi=(slow?-.78-random()*.58:(random()-.55)*.79)*(cap?.1:1)
+    const edge=tubeRadius*Math.cos(phi),z=ringMid+tubeRadius*Math.sin(phi)
+    // Where the red tail fades over the green hemisphere, start on the
+    // actual sphere, not on the invisible continuation of the red tube.
+    let radius=ringRadius+edge
+    if(cap){
+      const lateral=ringRadius*Math.cos(local)
+      radius=ringRadius*Math.sin(local)+Math.sqrt(Math.max(0,edge*edge-lateral*lateral))
+    }
+    const far=longFlight()
+    const kick=(slow?.12+random()*.21:.53+random()*.93)*(far?1.65:1)
     const radial=kick*(.42+random()*.91)*(.56+1.14*drive)
-    // Inherit part of the rim velocity, omega × radius, in the same CCW
-    // direction as the letters. Once detached there is no force from the rim.
-    const tangent=speed*radius*kick*(.132+random()*.126+.045*grain)
+    // Mirror the emission angle about the outward radius. Only the
+    // tangential component reverses; rotation, radial thrust and lift stay.
+    const tangent=-speed*radius*kick*(.132+random()*.126+.045*grain)
     const vx=x*radial-y*tangent, vy=y*radial+x*tangent
-    const bucket = Math.floor(((angle - azimuth) / tau % 1 + 1.25) % 1 * 6)
-    const color = palette[random()<0.24 ? bucket : 6 + Math.floor(random()*4)]
-    tint.setXYZ(i, color.r, color.g, color.b)
     const p=embers[i]
     if(!isAR) {
       // The desktop showcase has no measured floor. Keep its shorter range.
@@ -207,6 +243,8 @@ export function createSparks(THREE) {
       vx*zoom,vy*zoom,rise,brightness,random,plan,exposure,drive)
     // Fine dust sheds more horizontal speed than large glowing fragments.
     p.drag=1.34+.0022/width
+    p.far=far
+    p.r=ink[0];p.g=ink[1];p.b=ink[2]
     p.tone=i%5
     p.birth=epoch.value-age
     p.width=width*1.16
@@ -254,7 +292,10 @@ export function createSparks(THREE) {
     } else if (remaining <= 0 && power <= 0) {
       reset()
     }
-    if(isAR&&root.visible)integrate(dt)
+    if(isAR&&root.visible){
+      integrate(dt)
+      landings.update(zoom)
+    }
     return impacts
   }
   // Visit the live heads and their brief flashes at the point of impact.
@@ -271,12 +312,10 @@ export function createSparks(THREE) {
       if(s[i+1]<0){
         const ember=embers[i/4]
         if(!ember.active)continue
-        callback(ember.x,ember.y,ember.z,rgb[j],rgb[j+1],rgb[j+2],ember.power*ember.light)
-        if(ember.contact>0){
-          callback(ember.hitX,ember.hitY,-ringLift,
-            1,.68,.22,ember.power*ember.light*3.1*(ember.contact/flashTime)**2)
-          count++
-        }
+        // The soft moving reflection is distinct from a stationary hit.
+        // Keep it subordinate to the shrinking footprint near the floor.
+        callback(ember.x,ember.y,ember.z,rgb[j],rgb[j+1],rgb[j+2],
+          ember.power*ember.light*(.60**ember.bounces))
         count++
         continue
       }
@@ -299,11 +338,8 @@ export function createSparks(THREE) {
       const width = s[i] * (1 - 0.46 * phase)
       const nominal = star ? 0.0064 : dust ? 0.0023 : 0.0035
       const energy = alpha * Math.min(1,width/nominal) * (star ? 2 : dust ? 0.25 : 1)
-      // Average the warm white tip and coloured trail using the fragment
-      // shader's mix at a representative light level of 0.4.
-      const hot = 0.4 * 0.4
       callback((p[i]+v[i]*glide)*zoom, y*zoom, ringMid+(z-ringMid)*zoom,
-        rgb[j]*(1-hot)+hot, rgb[j+1]*(1-hot)+0.975*hot, rgb[j+2]*(1-hot)+0.84*hot, energy)
+        rgb[j],rgb[j+1],rgb[j+2],energy)
       count++
     }
     return count

@@ -1,27 +1,21 @@
-import {tubeRadius,ringMid} from './pose.js?v=3d34745437d8611f'
-import {createSparks,sparkStart} from './sparks.js?v=c0923e9af4797da4'
-import {createLettering} from './lettering.js?v=2578b82ee851b5d7'
+import {arc,sampleArc} from './pigment.js?v=20d805b7752564a1'
+import {tubeRadius,ringMid,ringRadius} from './pose.js?v=0ef9379de238a103'
+import {createSparks,sparkStart} from './sparks.js?v=8f91834b356da9a8'
+import {createLettering} from './lettering.js?v=9e6a32b0eef6fe1c'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
 
-// Colour samples from the supplied six-colour ACE arc. The curved surface
-// has vertex colours only. No letter or number is mapped onto the tube.
-const arc=[0x00f4a4,0x27f86e,0x45fb45,0x5afd28,0x66fe18,0x6afd14,
-  0x8bec0e,0x9be50c,0xc0d406,0xe2c101,0xf1b200,0xf5a403,0xf59f04,
-  0xf99805,0xff850b,0xff7a0f,0xff6518,0xff5320,0xff4c24,0xff392c,
-  0xfe372e,0xfd3036,0xfa2543,0xf61558,0xf20072]
-function channel(c,i){return ((c>>(16-8*i))&255)/255}
 // A single continuous sweep. The last latitude of the hemisphere IS the
 // first cross section of the green arc. They share vertices and normals.
 function cappedTube(T) {
-  const R=.395, r=tubeRadius, sides=40, cap=20, turns=216
-  const vertices=[],normals=[],colors=[],progress=[],indices=[]
+  const R=ringRadius, r=tubeRadius, sides=40, cap=20, turns=216
+  const ink=[],vertices=[],normals=[],colors=[],progress=[],indices=[]
   let fadeStart=0
   for(let row=-cap;row<=turns;row++) {
     const fraction=Math.max(0,row/turns)
     const theta=fraction*tau
     const beta=Math.min(0,row/cap)*Math.PI*.5
-    const t=fraction*(arc.length-1),k=Math.min(arc.length-2,Math.floor(t))
+    sampleArc(fraction,ink)
     if(row===turns*300/360) fadeStart=indices.length
     for(let j=0;j<sides;j++) {
       const phi=j*tau/sides
@@ -34,7 +28,7 @@ function cappedTube(T) {
       vertices.push(R*Math.sin(theta)+r*nx,R*Math.cos(theta)+r*ny,r*nz)
       normals.push(nx,ny,nz)
       progress.push(fraction)
-      for(let q=0;q<3;q++)colors.push(channel(arc[k],q)*(k+1-t)+channel(arc[k+1],q)*(t-k))
+      colors.push(ink[0],ink[1],ink[2])
       if(row<turns){
         const a=(row+cap)*sides+j,b=(row+cap)*sides+(j+1)%sides
         if(row!==-cap) indices.push(a,b,a+sides)
@@ -57,10 +51,59 @@ function cappedTube(T) {
 export function createRing(T) {
   const root=new T.Group(),rotor=new T.Group()
   const sparks=createSparks(T)
-  const {labels,mark,shade,trim}=createLettering(T)
+  const {labels,mark,shade,trim,strokes}=createLettering(T)
+  // Sweep the original glyph silhouettes through the same arc as the
+  // solid letters. Work in rotor space so the trails stay on the floating
+  // lettering plane at every viewing angle and never blur the camera feed.
+  const shutter={value:0},opacity=labels.material.uniforms.opacity
+  const exposure=new T.Mesh(new T.RingGeometry(.35,.436,144),new T.ShaderMaterial({
+    uniforms:{strokes:{value:strokes},shutter,opacity},
+    transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+    vertexShader:`
+      varying vec2 local;
+      void main(){
+        local=position.xy;
+        vec4 eye=modelViewMatrix*vec4(position,1.);
+        if(dot(normalMatrix*vec3(0.,0.,1.),eye.xyz)>0.)
+          eye=modelViewMatrix*vec4(position.xy,-.0146,1.);
+        gl_Position=projectionMatrix*eye;
+      }`,
+    fragmentShader:`
+      uniform sampler2D strokes;
+      uniform float shutter,opacity;
+      varying vec2 local;
+      void main(){
+        // Inverse rotation samples earlier positions of the rotor. The
+        // front edge is a little stronger than the end of the exposure.
+        float stepAngle=shutter/16.;
+        float s=sin(stepAngle), c=cos(stepAngle);
+        mat2 advance=mat2(c,s,-s,c);
+        vec2 p=local;
+        float coverage=0.;
+        for(int j=0;j<16;j++){
+          p=advance*p;
+          coverage+=texture2D(strokes,p+.5,.35).a*(1.375-.05*float(j));
+        }
+        float a=coverage*(1.-opacity)/16.;
+        if(a<.003)discard;
+        gl_FragColor=vec4(.99,.995,1.,a);
+      }`
+  }))
+  exposure.name='Rotational exposure'
+  exposure.position.z=labels.position.z+.0138
+  exposure.renderOrder=3
+  exposure.visible=false
+  rotor.add(exposure)
+
+  // Use the same display-space ramp as the tube and the emitted sparks.
+  const bytes=new Uint8Array(arc.length*4)
+  arc.forEach((c,i)=>bytes.set([c>>16,c>>8&255,c&255,255],4*i))
+  const ramp=new T.DataTexture(bytes,arc.length,1)
+  ramp.magFilter=ramp.minFilter=T.LinearFilter
+  ramp.needsUpdate=true
   root.add(rotor,mark)
   const cameraMode={value:0}
-  const uniforms={shade:{value:shade},cameraMode,energy:{value:0},heat:{value:0}}
+  const uniforms={shade:{value:shade},shutter,ramp:{value:ramp},cameraMode,energy:{value:0},heat:{value:0}}
   const vert=`
     varying vec2 coord;
     varying vec3 eye,norm;
@@ -91,7 +134,11 @@ export function createRing(T) {
       uniform float energy,heat;
       varying vec3 eye,norm,ink,local;
       varying float turn;
-      uniform sampler2D shade;
+      uniform sampler2D shade,ramp;
+      uniform float shutter;
+      vec3 sampleInk(float at){
+        return texture2D(ramp,vec2((max(0.,at)*24.+.5)/25.,.5)).rgb;
+      }
       float lobe(vec3 v,vec3 axis,float p){return pow(max(0.,dot(v,normalize(axis))),p);}
       void main(){
         vec3 N=normalize(norm), V=normalize(eye);
@@ -103,14 +150,28 @@ export function createRing(T) {
                    +lobe(R,vec3(.68,.58,.22),24.)*.22
                    +lobe(R,vec3(.85,-.35,-.64),7.)*.28;
         float strip=exp(-pow(abs((R.y-.71)*12.),2.))*.105*smoothstep(-.45,.6,R.z);
-        vec3 base=ink*(.62+.26*diffuse+.24*facing);
+        // Integrate the colour moving through this point. The torus is
+        // rotationally symmetric: lighting normals stay in camera space.
+        vec3 dye=ink;
+        if(shutter>0.){
+          float arc=shutter*.159154943;
+          dye=(ink+sampleInk(turn-.25*arc)+sampleInk(turn-.5*arc)
+            +sampleInk(turn-.75*arc)+sampleInk(turn-arc))*.2;
+        }
+        vec3 base=dye*(.62+.26*diffuse+.24*facing);
         base*=1.-.32*rim;
-        base+=vec3(1.,.96,.91)*(sheen+strip)*(.8+.2*ink);
+        base+=vec3(1.,.96,.91)*(sheen+strip)*(.8+.2*dye);
         base+=vec3(.3,.5,.75)*rim*.52;
 
-        base+=energy*(ink*.38+vec3(.125,.12,.08))+.12*heat*rim;
+        base+=energy*(dye*.38+vec3(.125,.12,.08))+.12*heat*rim;
         vec2 projected=local.xy+vec2(-.10,.145)*(.181-local.z);
         float shadow=texture2D(shade,projected+.5).a;
+        if(shutter>0.){
+          float c=cos(.5*shutter),s=sin(.5*shutter);
+          mat2 advance=mat2(c,s,-s,c);
+          vec2 q=advance*projected;
+          shadow=(shadow+texture2D(shade,q+.5).a+texture2D(shade,advance*q+.5).a)/3.;
+        }
         base*=1.-.21*shadow*smoothstep(.0,.07,local.z);
         float alpha=1.-smoothstep(300./360.,1.,turn);
         if(alpha<.005)discard;
@@ -181,9 +242,20 @@ export function createRing(T) {
   `,1)
   root.add(sparks.root)
   let level=0,heat=0,phase=0
-  function reset(){level=heat=phase=0;sparks.reset()}
+  function setExposure(speed,reduce){
+    // A fixed virtual exposure time avoids longer trails on dropped frames.
+    // Keep the bevels solid and the type crisp at low speeds.
+    const x=clamp((speed-8)/11)
+    const blend=x*x*(3-2*x)*(reduce?.32:1)
+    shutter.value=blend*speed*.0075
+    exposure.visible=shutter.value>.002
+    labels.material.transparent=exposure.visible
+    opacity.value=exposure.visible?1-.64*blend:1
+  }
+  function reset(){level=heat=phase=0;setExposure(0,false);sparks.reset()}
   function update(t,dt,wheel,isAR,reduce,zoom=1){
     const speed=wheel.displaySpeed
+    setExposure(speed,reduce)
     const strength=clamp((speed-2)/8.5)
     phase+=dt*(.95+strength*1.35)*tau
     const full=clamp((speed-10)/2)

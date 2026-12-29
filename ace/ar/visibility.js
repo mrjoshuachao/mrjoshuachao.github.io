@@ -1,5 +1,5 @@
 import {Quaternion,Vector3} from './vendor/three.module.min.js?v=3e690ac7d180b0aa'
-import {centreHeight} from './pose.js?v=3d34745437d8611f'
+import {centreHeight} from './pose.js?v=0ef9379de238a103'
 
 // The tube and separate letters fit in this sphere, in cover widths.
 // For a sphere to stay inside a frustum plane its centre must remain at

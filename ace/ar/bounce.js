@@ -1,4 +1,4 @@
-import {ringLift} from './pose.js?v=3d34745437d8611f'
+import {ringLift} from './pose.js?v=0ef9379de238a103'
 
 // The ring's local Z axis is the book's upward normal. The sheet of paper
 // and the surrounding table share a plane. Distances use units of 105 mm.
