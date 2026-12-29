@@ -1,5 +1,5 @@
-import {createTracker} from './recognition.js?v=fps1'
-import {listenForOrientation} from './orientation.js?v=side1'
+import {createTracker} from './recognition.js?v=pose2'
+import {listenForOrientation} from './orientation.js?v=pose2'
 
 // No camera frame or user-provided image is sent over the network.
 const ar = ()=>import('./vendor/mindar-image.prod.js')
@@ -49,9 +49,28 @@ export function fitCapture(aspect) {
 
 // The worker receives one transferable picture at a time. If offscreen
 // WebGL or nested workers are unavailable, run the same tracker locally.
-function remoteTracker() {
-  const worker=new Worker(new URL('./recognition-worker.js?v=fps1',import.meta.url),{type:'module'})
-  let pending,closed=false,fast=typeof VideoFrame==='function',warmed=false
+function remoteTracker(layoutKey) {
+  const worker=new Worker(new URL('./recognition-worker.js?v=pose2',import.meta.url),{type:'module'})
+  let pending,warmed=false
+  let upright,probe,verified,retryAt=0,closed=false
+  let direct=typeof VideoFrame==='function'
+  function thumbnail(){
+    if(!probe)probe=new OffscreenCanvas(32,32).getContext('2d',{willReadFrequently:true})
+    probe.drawImage(video,0,0,32,32)
+    return probe.getImageData(0,0,32,32).data
+  }
+  // A phone may expose the sensor's landscape pixel buffer to VideoFrame,
+  // even while its <video> is already oriented for portrait display. Bake
+  // in the browser's presentation transform before crossing the worker
+  // boundary. Never guess an angle from the orientation of the book.
+  function snapshot(){
+    const w=video.videoWidth,h=video.videoHeight
+    if(!upright || upright.width!==w || upright.height!==h){
+      upright=new OffscreenCanvas(w,h)
+    }
+    upright.getContext('2d',{alpha:false}).drawImage(video,0,0,w,h)
+    return upright.transferToImageBitmap()
+  }
   function fail(error){
     pending?.reject(error)
     pending=null
@@ -75,23 +94,34 @@ function remoteTracker() {
   }
   return {
     init:config=>send({config}),
-    async step(now){
-      if(fast){
-        // A transferable video frame can share the camera's pixel buffer,
-        // avoiding a main-thread RGBA copy. Some browsers only transfer bitmaps.
+    async step(now,layout){
+      // Use a shared pixel buffer only after checking the actual image seen
+      // by the worker. In particular, a half turn has identical dimensions.
+      if(verified && layout!==verified.layout){verified=null;retryAt=0}
+      if(direct && now>=retryAt){
         let picture
-        try {
+        try{
           picture=new VideoFrame(video,{timestamp:Math.round(now*1000)})
-          return await send({frame:picture,now},[picture])
+          if(picture.displayWidth===video.videoWidth && picture.displayHeight===video.videoHeight){
+            const transform=[picture.rotation,picture.flip,picture.codedWidth,picture.codedHeight].join('/')
+            const reference=verified?.transform===transform?null:thumbnail()
+            const result=await send({frame:picture,now,layout,reference},[picture])
+            if(!result.mismatch){
+              verified={layout,transform}
+              return result
+            }
+          }
+          verified=null
+          retryAt=now+650
         }catch(e){
-          picture?.close()
           if(closed || e.message==='Worker timeout')throw e
-          fast=false
-        }
+          direct=false
+        }finally{picture?.close()}
+        if(closed || layout!==layoutKey())
+          return {matrix:null,delay:0}
       }
-      const frame=await createImageBitmap(video)
-      if(closed){frame.close();return}
-      return send({frame,now},[frame])
+      const frame=snapshot()
+      return send({frame,now,layout},[frame])
     },
     stop(){closed=true;worker.terminate();fail(new Error('Stopped'))}
   }
@@ -99,7 +129,9 @@ function remoteTracker() {
 
 function runTracking(config,active,view,orientation,onReady,onFound,onError) {
   let engine,remote=false,busy=true,callback,raf,lastFrame=0,lastTime=-1,next=0
-  let found=false,lastSeen=0,ready=false
+  let found=false,lastSeen=0,ready=false,latest=0
+  const layoutKey=()=>[video.videoWidth,video.videoHeight,window.screen.orientation?.angle??window.orientation??0].join('/')
+  let lastLayout=layoutKey()
   function bind({w,h,focal}){
     if(!ready){
       view.setTracking(focal,w,h,orientation)
@@ -123,11 +155,18 @@ function runTracking(config,active,view,orientation,onReady,onFound,onError) {
   async function process(now) {
     busy=true
     try {
-      const result=remote?await engine.step(now):await deadline(engine.step(video,now),20,'Tracking timeout')
-      if(!active())return
+      const layout=layoutKey()
+      const result=remote?await engine.step(now,layout):await deadline(engine.step(video,now,layout),20,'Tracking timeout')
+      // Never apply coordinates estimated before a device turn to the new
+      // camera image. Keep the last safe display pose until the print agrees.
+      if(!active() || layout!==layoutKey())return
+      if(layout!==lastLayout){
+        view.reorient()
+        lastLayout=layout
+      }
       next=now+result.delay
       const t=performance.now()
-      if(result.matrix && view.track(result.matrix)){
+      if(result.matrix && view.track(result.matrix,now*.001,result.precise,result.focal)){
         lastSeen=t
         if(!found){found=true;onFound(true)}
       }else if(found && t-lastSeen>320){
@@ -139,11 +178,20 @@ function runTracking(config,active,view,orientation,onReady,onFound,onError) {
       if(!active())return
       if(remote)await local()
       else throw e
-    }finally{busy=false}
+    }finally{
+      busy=false
+      // A frame may have arrived just after the preceding job started.
+      // Immediately consume the newest live image without a frame queue.
+      if(active() && latest>now && latest>=next)sample(latest)
+    }
   }
   // Rendering never waits for a match. Ignore stale images when the
   // tracker is occupied, and resume at the newest available frame.
   function sample(now){
+    if(now>latest){
+      latest=now
+      view.cameraFrame(now*.001)
+    }
     if(busy||now<next||video.readyState<2||document.hidden)return
     process(now).catch(failed)
   }
@@ -152,7 +200,6 @@ function runTracking(config,active,view,orientation,onReady,onFound,onError) {
     callback=video.requestVideoFrameCallback(fresh)
     lastFrame=now
     lastTime=video.currentTime
-    view.cameraFrame()
     sample(now)
   }
   function fallback(now){
@@ -164,9 +211,9 @@ function runTracking(config,active,view,orientation,onReady,onFound,onError) {
     }
   }
   async function init(){
-    if(typeof OffscreenCanvas==='function' && typeof createImageBitmap==='function' && typeof Worker==='function'){
+    if(typeof OffscreenCanvas==='function' && OffscreenCanvas.prototype.transferToImageBitmap && typeof Worker==='function'){
       try{
-        engine=remoteTracker()
+        engine=remoteTracker(layoutKey)
         const info=await engine.init(config)
         if(!active())return
         bind(info)

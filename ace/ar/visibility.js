@@ -33,9 +33,9 @@ export function createVisibility(){
       const x=centre.x*zoom,y=centre.y*zoom
       const natural=Math.min(maxZoom,Math.max(short*.24,zoom))
       // Leave the centre attached for small excursions beyond the edge.
-      // Reduce size by at most 20% before limiting translation.
+      // Keep the projected centre on the cover for as long as the ring fits.
       const room=Math.min((right-Math.abs(x))/rx,(top-Math.abs(y))/ry)
-      const size=Math.min(natural,Math.max(natural*.8,room))
+      const size=Math.min(natural,Math.max(natural*.64,room))
       screen.set(bound(x,right-rx*size),bound(y,top-ry*size),size)
       // Fitting an off-screen centre changes the eye ray. Rotate the whole
       // object by that SAME ray change, preserving the local view exactly.
@@ -47,7 +47,7 @@ export function createVisibility(){
       if(progress<1){
         // Blend from the frozen pose only on reacquisition. Normal tracking
         // goes straight through, without a second low-pass filter.
-        progress=Math.min(1,progress+Math.min(dt,.045)/.42)
+        progress=Math.min(1,progress+Math.min(dt,.045)/.098)
         const remaining=1-ease(progress)
         screen.lerp(held,remaining)
         rotation.slerp(heldRotation,remaining)
@@ -66,7 +66,7 @@ export function createVisibility(){
       if(!pinned)lastLock.copy(rotation)
       if(turn){
         target.multiplyQuaternions(turn,lastLock)
-        rotation.slerp(target,1-Math.exp(-dt/.052))
+        rotation.slerp(target,1-Math.exp(-dt/.015))
       }
       held.copy(screen)
       heldRotation.copy(rotation)

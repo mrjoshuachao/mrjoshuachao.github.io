@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js'
 import {placeRing,ringMid} from './pose.js?v=flat1'
-import {createFollower} from './follow.js?v=glide1'
-import {createVisibility} from './visibility.js?v=side1'
-import {createTurn} from './orientation.js?v=side1'
+import {createFollower} from './follow.js?v=pose2'
+import {createVisibility} from './visibility.js?v=pose2'
+import {createTurn} from './orientation.js?v=pose2'
 import {Wheel} from './motion.js'
 import {createRing} from './ring.js?v=fps1'
 import {createSurfaceLight} from './light.js?v=fps1'
@@ -24,7 +24,8 @@ export function createView(report,cameraBrightness=1) {
   let isAR=false,surface,follower,turn,lost=false
   const stats=new URLSearchParams(location.search).has('fps')?el('fps'):null
   let frames=0,pictures=0,started=0
-  function cameraFrame(){if(stats)pictures++}
+  let pictureTime=0
+  function cameraFrame(t){pictureTime=t;if(stats)pictures++}
   function countFrame(t) {
     if(!stats)return
     frames++
@@ -78,10 +79,18 @@ export function createView(report,cameraBrightness=1) {
     camera.clearViewOffset()
     camera.aspect=width/height
     if(isAR) {
-      if(!arFocal||!video.videoWidth) return
+      if(!video.videoWidth||!video.videoHeight)return
       if(video.width!==video.videoWidth)video.width=video.videoWidth
       if(video.height!==video.videoHeight)video.height=video.videoHeight
       const cover=Math.max(width/video.videoWidth,height/video.videoHeight)
+      // Make the element itself fill the camera crop. On iOS the native
+      // video layer can initially ignore object-fit until a filter changes.
+      const w=video.videoWidth*cover,h=video.videoHeight*cover
+      video.style.width=w+'px'
+      video.style.height=h+'px'
+      video.style.left=(width-w)*.5+'px'
+      video.style.top=(height-h)*.5+'px'
+      if(!arFocal)return
       camera.near=10
       camera.far=100000
       camera.fov=2*Math.atan(height/(2*arFocal*cover))*180/Math.PI
@@ -116,7 +125,10 @@ export function createView(report,cameraBrightness=1) {
     report(0,false,0)
   }
   function setMode(next) {
-    if(isAR)surface?.stop()
+    if(isAR){
+      surface?.stop()
+      for(const name of ['width','height','left','top'])video.style.removeProperty(name)
+    }
     turn=null
     lost=false
     visibility.clear()
@@ -145,6 +157,7 @@ export function createView(report,cameraBrightness=1) {
     }
     scale=1
     windowStart=0
+    pictureTime=0
     started=now()
     frames=pictures=0
     surface.start()
@@ -158,7 +171,12 @@ export function createView(report,cameraBrightness=1) {
     arFocal=focal
     resize()
   }
-  function track(matrix){
+  function reorient(){
+    follower.clear()
+    turn.align()
+    resize()
+  }
+  function track(matrix,captured=now(),precise=false,focal=arFocal){
     // A missing frame is not an instruction to clear the scene. Leave the
     // camera running, keep the last display pose and preserve wheel momentum.
     if(!matrix){
@@ -166,7 +184,11 @@ export function createView(report,cameraBrightness=1) {
       return false
     }
     if(lost)follower.clear()
-    if(!follower.observe(matrix,now()))return false
+    if(!follower.observe(matrix,captured,precise))return false
+    if(focal!==arFocal){
+      arFocal=focal
+      resize()
+    }
     turn.align()
     lost=false
     anchor.visible=true
@@ -321,7 +343,7 @@ export function createView(report,cameraBrightness=1) {
     let light=1
     if(isAR) {
       surface.exposure(wheel.displaySpeed,dt)
-      follower.draw(book,now(),dt)
+      follower.draw(book,pictureTime,dt)
       const focal=height*camera.projectionMatrix.elements[5]*.5
       if(pair)updatePair()
       else inspection.slerp(identity,1-Math.exp(-dt/.095))
@@ -342,5 +364,5 @@ export function createView(report,cameraBrightness=1) {
   }
   setMode('home')
   requestAnimationFrame(draw)
-  return {resize,setMode,startPreview,setTracking,cameraFrame,track,reset,rescan,get pinned(){return lost}}
+  return {resize,setMode,startPreview,setTracking,cameraFrame,reorient,track,reset,rescan,get pinned(){return lost}}
 }

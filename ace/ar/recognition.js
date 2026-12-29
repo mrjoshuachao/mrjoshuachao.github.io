@@ -1,4 +1,4 @@
-import {pageFit} from './page.js?v=fps1'
+import {pageFit} from './page.js?v=pose2'
 
 // The bundled moving crop only scans the middle of the video. Run its
 // feature detector on the complete input tensor, in camera coordinates.
@@ -77,11 +77,15 @@ function followBook(controller,w,h) {
 // acquiring the print, checking its identity, or recovering a lost edge.
 export function createTracker(Controller,{inputWidth,inputHeight,bytes,book}) {
   const controller=new Controller({inputWidth,inputHeight,maxTrack:1})
+  // A device turn exchanges the image axes, not the focal length. Use
+  // the same short-axis FOV for matching, refinement and the 3D camera.
+  const focal=Math.min(inputWidth,inputHeight)*.5/Math.tan(Math.PI/8)
+  const K=controller.projectionTransform
+  K[0][0]=K[1][1]=focal
   const {dimensions:[[w,h]]}=controller.addImageTargetsFromBuffer(bytes)
   scanWholeImage(controller)
   const page=book?followBook(controller,w,h):null
-  const focal=controller.getProjectionMatrix()[5]*inputHeight*.5
-  let prior=null,hits=0,checked=0,closed=false,still=0
+  let prior=null,hits=0,checked=0,closed=false,precise=false,lastMatch=-Infinity
 
   async function locate(source,now,rotated) {
     let image
@@ -93,13 +97,16 @@ export function createTracker(Controller,{inputWidth,inputHeight,bytes,book}) {
         prior=result.modelViewTransform
       }
       const fit=page?.refine(prior,image?undefined:source,rotated)
-      if(fit && hits>=2 && (now-checked<170 || page.refine.matches))return fit
+      if(fit && hits>=2 && (now-checked<125 || page.refine.matches)){
+        precise=true
+        return fit
+      }
       if(!image)image=controller.inputLoader.loadInput(source)
       const pose=fit||prior
       const hit=controller.tracker.track(image,pose,0)
       if(page) {
         checked=now
-        if(fit && page.distributed(hit,fit))return fit
+        if(fit && page.distributed(hit,fit)){precise=true;return fit}
         // Highly foreshortened print can vanish while all four edges
         // remain reliable. Never let a rectangle alone start a track.
         if(fit && hits>=2 && page.oblique(prior) && page.oblique(fit))return fit
@@ -109,25 +116,56 @@ export function createTracker(Controller,{inputWidth,inputHeight,bytes,book}) {
     } finally {image?.dispose()}
   }
 
-  async function step(source,now) {
+  let layout,swapped=false
+  function recheck(source,rotated) {
+    // Device rotation can change the pixel axes, leave the page upright,
+    // or do both. Reuse a pose only when the *asymmetric print* confirms it.
+    if(!page || !prior || hits<2)return null
+    const [x,y,z]=prior
+    const minus=row=>row.map(v=>-v)
+    const alternatives=[prior,[minus(y),x,z],[minus(x),minus(y),z],[y,minus(x),z]]
+    const first=Number(rotated)-Number(swapped)
+    for(const i of [0,1,-1,2]){
+      const fit=page.refine(alternatives[(first+i+4)%4],source,rotated)
+      if(fit && page.refine.matches)return fit
+    }
+    return null
+  }
+  async function step(source,now,key) {
     const rotated=source.width===inputHeight && source.height===inputWidth
-    // Match the input loader's 90-degree turn on device rotation.
+    const changed=layout!==key
+    const confirmed=changed && now-lastMatch<1100 && recheck(source,rotated)
+    if(changed && !confirmed){
+      prior=null
+      hits=0
+      page?.refine.reset()
+    }
+    layout=key
+    swapped=rotated
     const previous=prior
-    prior=await locate(source,now,rotated)
-    // Save camera transfers for a nearly stationary page. A pan, zoom or
-    // tilt restores measurement on every available camera frame. The view
-    // still interpolates the rigid pose on every display refresh.
-    const steady=page && prior && previous && prior.every((row,i)=>
-      row.every((value,j)=>Math.abs(value-previous[i][j])<(j===3?w*.009:.012)))
-    still=steady?still+1:0
+    precise=!!confirmed
+    prior=confirmed || await locate(source,now,rotated)
+    if(!prior && previous && hits>=2 && now-lastMatch<110){
+      // One blurred frame should not force a new full-image acquisition.
+      // Keep the verified pose for a single immediate retry.
+      prior=previous
+      hits=1
+      return {matrix:null,delay:0}
+    }
     if(!prior)page?.refine.reset()
     hits=prior?hits+1:0
     let matrix=null
     if(hits>=2){
+      lastMatch=now
       matrix=controller.getWorldMatrix(prior,0)
+      if(page){
+        if(precise)page.refine.calibrate()
+        const z=matrix[14]+.5*(w*matrix[2]+h*matrix[6])
+        matrix[14]+=z*(page.refine.focal/focal-1)
+      }
       if(rotated)matrix=controller.getRotatedZ90Matrix(matrix)
     }
-    return {matrix,delay:!prior?150:!page?30:still>4?29:0}
+    return {matrix,precise,focal:page?.refine.focal||focal,delay:prior?0:now-lastMatch<600?20:115}
   }
   return {info:{w,h,focal},step,stop(){closed=true;controller.dispose()}}
 }

@@ -21,7 +21,7 @@ body:is([data-mode=ar],[data-mode=capture]) #feed{display:block}
 #world:active{cursor:grabbing}
 /* Keep one full-size video continuously visible from scan through play.
    Only the background softens. Its size and crop never animate. */
-body[data-mode=ar] #feed{transform:translateZ(0);transition:filter .26s ease}
+body[data-mode=ar] #feed{transform:translateZ(0);filter:blur(.01px);transition:filter .26s ease}
 body[data-mode=ar] #feed.focused{filter:blur(clamp(1.15px,.28vmin,1.65px))}
 body.scanning #world{pointer-events:none}
 body[data-mode=capture] #world{visibility:hidden}

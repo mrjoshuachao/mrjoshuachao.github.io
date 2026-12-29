@@ -32,7 +32,7 @@ export function createTurn(T,source){
   const rad=Math.PI/180,angles=new T.Euler()
   const z=new T.Vector3(0,0,1),layout=new T.Quaternion()
   const reference=new T.Quaternion(),result=new T.Quaternion()
-  let aligned=false
+  let aligned=false,referenceAngle
   function read(out){
     if(!source?.sample)return false
     const {alpha,beta,gamma,angle}=source.sample
@@ -40,10 +40,13 @@ export function createTurn(T,source){
     out.setFromEuler(angles).multiply(layout.setFromAxisAngle(z,-angle*rad))
     return true
   }
-  function align(){aligned=read(reference)}
+  function align(){
+    aligned=read(reference)
+    referenceAngle=source?.sample?.angle
+  }
   function delta(){
     if(!aligned)align()
-    if(!aligned || !read(result))return null
+    if(!aligned || source.sample?.angle!==referenceAngle || !read(result))return null
     return result.invert().multiply(reference)
   }
   return {align,delta}
