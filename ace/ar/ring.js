@@ -1,7 +1,7 @@
 import {arc,sampleArc} from './pigment.js?v=20d805b7752564a1'
 import {tubeRadius,ringMid,ringRadius} from './pose.js?v=0ef9379de238a103'
 import {createSparks,sparkStart} from './sparks.js?v=8f91834b356da9a8'
-import {createLettering} from './lettering.js?v=507bb8f3d158c222'
+import {createLettering} from './lettering.js?v=974ae58c29f295fe'
 import {maxGestureSpeed} from './motion.js?v=a1b849944488c95e'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -52,7 +52,7 @@ function cappedTube(T) {
 export function createRing(T) {
   const root=new T.Group(),rotor=new T.Group()
   const sparks=createSparks(T)
-  const {labels,letters,mark,shade,trim,strokes,trails}=createLettering(T)
+  const {labels,glyphs,mark,shade,trim,strokes,trails}=createLettering(T)
   const {opacity,hops}=labels.material.uniforms
   const shutter={value:0}
   // During rotation every trail stays on the same plane as its letter.
@@ -263,9 +263,9 @@ export function createRing(T) {
     if(!target && rise<.00005)rise=0
     mark.position.z=restHeight+rise
   }
-  // The crest travels one letter per beat. Each hop lasts three beats,
-  // including the lead-in and landing within the same three-second pass.
-  const restSeconds=7,passSeconds=3
+  // Each glyph rises and lands over three beats. Two extra beats let
+  // the first and last glyphs complete their arcs within the same pass.
+  const restSeconds=6,passSeconds=4
   let stillSince=null,lastCrest=null
   function clearHops(){
     if(lastCrest===null)return
@@ -283,7 +283,7 @@ export function createRing(T) {
     // Also draw the landing frame before the desktop preview slows down.
     return lastCrest!==null || idleTime(t)>=0
   }
-  function idleLetters(t,wheel,reduce){
+  function idleWave(t,wheel,reduce){
     if(wheel.displaySpeed || wheel.pressed || wheel.reverse || wheel.spring || wheel.springVelocity){
       cancelIdle()
       return
@@ -291,15 +291,15 @@ export function createRing(T) {
     stillSince??=t
     const elapsed=idleTime(t)
     if(elapsed<0)return clearHops()
-    let cursor=elapsed*(letters.length+2)/passSeconds-1.5
+    let cursor=elapsed*(glyphs.length+2)/passSeconds-1.5
     // Recover a missed beat on the next frame without extending the pass.
     const next=(lastCrest??-1)+1
     if(Math.round(cursor)>next)cursor=next
     lastCrest=Math.round(cursor)
     for(let i=0;i<3;i++){
-      const index=lastCrest+i-1,letter=letters[index]
+      const index=lastCrest+i-1,glyph=glyphs[index]
       const h=hops.value[i]
-      if(!letter){
+      if(!glyph){
         h.set(0,0,0,-1)
         continue
       }
@@ -307,7 +307,7 @@ export function createRing(T) {
       // At each peak the neighbours are about 45% up on opposite slopes.
       const q=Math.min(1,((cursor-index)/1.5)**2)
       const height=(reduce?.020:.080)*(1-q)*(1-q)*(1+q)
-      h.set(letter.x,letter.y,height,index)
+      h.set(glyph.x,glyph.y,height,index)
     }
   }
   let level=0,heat=0,phase=0
@@ -343,7 +343,7 @@ export function createRing(T) {
     rotor.rotation.z=aura.rotation.z=wheel.angle
     cameraMode.value=isAR?1:0
     liftTitle(speed,dt,isAR,reduce)
-    idleLetters(t,wheel,reduce)
+    idleWave(t,wheel,reduce)
     trim.visible=isAR
     ticks.visible=!isAR
     const impacts=sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR,zoom)

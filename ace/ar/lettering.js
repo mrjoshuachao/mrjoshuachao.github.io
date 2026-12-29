@@ -21,15 +21,13 @@ function glyphLayout(){
     return glyph
   })
   parts.forEach((g,i)=>g.parts.push(words[i]))
-  // Only letters hop at rest. The contour IDs follow reading order here.
-  const letters=[
-    24,17,8,35,4,16,19,       // CURIOUS
-    11,21,6,37,23,            // REMIX
-    22,7,12,15,34,13,36,26,20,// EMPATHIZE
-    18,33,5,9,28,25,10,14,27,32 // STORYCRAFT
-  ].map(i=>parts[i])
-  letters.forEach((g,i)=>g.idleIndex=i)
-  return {glyphs,parts,letters}
+  // Read clockwise from the gap at 11:30, just before the first badge.
+  // Sort whole glyphs so outlined numbers and arrows share the letter rhythm.
+  const turn=2*Math.PI
+  const angle=g=>(Math.atan2(g.x,g.y)+Math.PI/12+turn)%turn
+  glyphs.sort((a,b)=>angle(a)-angle(b))
+  glyphs.forEach((g,i)=>g.idleIndex=i)
+  return {glyphs,parts}
 }
 
 // Stamp one small quad per glyph at each exposure time. All the stamps
@@ -71,7 +69,7 @@ function makeTrails(T,glyphs){
 
 // Build true solids with cut-through counters, including the numbered badges.
 export function createLettering(T) {
-  const {glyphs,parts,letters}=glyphLayout()
+  const {glyphs,parts}=glyphLayout()
   const material=new T.ShaderMaterial({
     uniforms:{opacity:{value:1}},
     vertexShader:`
@@ -124,11 +122,11 @@ export function createLettering(T) {
     geometry.deleteAttribute('uv')
     if(data===words){
       // ExtrudeGeometry emits caps then walls for each shape. Give every
-      // vertex of both groups the same index so the letter hops as a unit.
+      // vertex of both groups the same index so the glyph hops as a unit.
       const order=new Int8Array(geometry.attributes.position.count)
       for(const [i,part] of parts.entries()){
         const face=geometry.groups[2*i],walls=geometry.groups[2*i+1]
-        order.fill(part.idleIndex??-1,face.start,walls.start+walls.count)
+        order.fill(part.idleIndex,face.start,walls.start+walls.count)
       }
       geometry.setAttribute('idleIndex',new T.BufferAttribute(order,1))
     }
@@ -182,5 +180,5 @@ export function createLettering(T) {
     ctx.fill('evenodd')
     return new T.CanvasTexture(mask)
   }
-  return {labels,letters,mark,shade:silhouette(),trim,...makeTrails(T,glyphs)}
+  return {labels,glyphs,mark,shade:silhouette(),trim,...makeTrails(T,glyphs)}
 }
