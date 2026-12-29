@@ -78,12 +78,13 @@ function makeSparkField(T) {
 }
 
 // Full-viewport pass. Transform the camera ray at every pixel into book
-// coordinates, then intersect it with z=0. Camera pixels outside the reach
-// of the light are passed through unchanged, including beyond the horizon.
-export function createSurfaceLight(T,video,ring) {
+// coordinates, then intersect it with z=0. Dim the camera background before
+// layering the light pool, sparks and 3D objects, even beyond the horizon.
+export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
   const cameraImage=new T.VideoTexture(video)
   const sparks=makeSparkField(T)
   const u={
+    cameraBrightness:{value:cameraBrightness},
     cameraImage:{value:cameraImage},tint:{value:new T.Vector3()},
     sparkField:{value:sparks.image},
     viewToBook:{value:new T.Matrix4()},eye:{value:new T.Vector3()},
@@ -107,11 +108,12 @@ export function createSurfaceLight(T,video,ring) {
     fragmentShader:`
       uniform sampler2D cameraImage,sparkField;
       uniform vec3 eye,tint;
-      uniform float energy,heat;
+      uniform float energy,heat,cameraBrightness;
       varying vec3 ray;
       varying vec2 videoUV;
       void main(){
-        vec3 frame=texture2D(cameraImage,videoUV).rgb;
+        vec3 raw=texture2D(cameraImage,videoUV).rgb;
+        vec3 frame=raw*cameraBrightness;
         gl_FragColor=vec4(frame,1.);
         if(ray.z>=-.00001||eye.z<=.001)return;
         vec2 p=eye.xy-eye.z*ray.xy/ray.z;
@@ -125,8 +127,8 @@ export function createSurfaceLight(T,video,ring) {
         vec3 fire=texture2D(sparkField,.5+p/3.2).rgb;
         fire*=1.-smoothstep(1.23,1.56,length(p));
         // Screen blend, with extra headroom on darker wood. Every channel
-        // is at least as bright as the live frame. Keep printed ink legible.
-        float luma=dot(frame,vec3(.21,.72,.07));
+        // adds to the dimmed base. Use original luminance for light response.
+        float luma=dot(raw,vec3(.21,.72,.07));
         vec3 light=glow*(.19+.81*smoothstep(.015,.56,luma))+fire*1.65;
         vec3 gain=1.-exp(-max(light,vec3(0.)));
         gl_FragColor=vec4(frame+(1.-frame)*gain,1.);

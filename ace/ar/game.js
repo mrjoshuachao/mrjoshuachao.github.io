@@ -8,6 +8,9 @@ const cardOnly=new URLSearchParams(location.search).has('card')
 // iPadOS can identify as a Mac when requesting a desktop website.
 const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (navigator.maxTouchPoints>1 && /Macintosh|MacIntel/.test(navigator.userAgent+' '+navigator.platform))
+// The raw video stays available to the tracker. Apply the same brightness
+// to the scanner preview and the opaque WebGL background that replaces it.
+const cameraBrightness=appleMobile ? .85 : 1
 let mode='boot',current=sample,aspect=1.5,task=0,scanTimer,view,lastRpm=-1,lastStatus=''
 function report(speed,blocked,heat,framing='') {
   const rpm=Math.round(speed*30/Math.PI)
@@ -81,6 +84,7 @@ function setMode(next) {
   clearTimeout(scanTimer)
   stop()
   mode=document.body.dataset.mode=next
+  el('feed').style.filter=mode==='ar' && cameraBrightness<1 ? `brightness(${cameraBrightness})` : ''
   document.body.classList.toggle('scanning',mode==='ar')
   if (modal.open) modal.close()
   show('busy',false)
@@ -228,8 +232,8 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=flat2').then(({createView})=>{
-      view=createView(report)
+    viewReady=import('./view.js?v=dim1').then(({createView})=>{
+      view=createView(report,cameraBrightness)
       view.setMode(mode)
       return view
     }).catch(e=>{

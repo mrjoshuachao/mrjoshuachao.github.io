@@ -2,10 +2,10 @@ import * as T from './vendor/three.module.min.js'
 import {placeRing,ringMid} from './pose.js?v=flat1'
 import {Wheel} from './motion.js'
 import {createRing} from './ring.js?v=flat2'
-import {createSurfaceLight} from './light.js?v=flat1'
+import {createSurfaceLight} from './light.js?v=dim1'
 
 const el=id=>document.getElementById(id)
-export function createView(report) {
+export function createView(report,cameraBrightness=1) {
   const canvas=el('world'),video=el('feed')
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'})
   renderer.outputColorSpace=T.SRGBColorSpace
@@ -75,7 +75,7 @@ export function createView(report) {
   }
   function setTracking(controller,w,h){
     if(!surface) {
-      surface=createSurfaceLight(T,video,ring)
+      surface=createSurfaceLight(T,video,ring,cameraBrightness)
       anchor.add(surface.mesh)
     }
     surface.start()
