@@ -39,12 +39,12 @@ export function fitFrame(aspect,shooting) {
   const w=video.clientWidth,h=video.clientHeight
   const landscape=h<550 && w>h
   const maxH=shooting?(landscape?h*.59:Math.max(100,h-335)):h*(landscape?.54:.48)
-  const width=Math.min(w*(shooting?(landscape?.60:.82):.67),maxH*aspect)
+  const width=Math.min(w*(shooting?(landscape?.60:.82):.60),maxH*aspect)
   frame.style.width=width+'px'
   frame.style.height=(width/aspect)+'px'
 }
 
-// With the ring standing far above the page, a fit to the title alone
+// With the ring floating above the page, a fit to the title alone
 // can put its centre well outside the book. Ask the bundled MindAR tracker
 // to reacquire when only a single band of print supports the pose.
 function requirePageCoverage(controller,w,h) {

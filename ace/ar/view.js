@@ -1,8 +1,8 @@
 import * as T from './vendor/three.module.min.js'
-import {placeRing,ringMid} from './pose.js'
+import {placeRing,ringMid} from './pose.js?v=flat1'
 import {Wheel} from './motion.js'
-import {createRing} from './ring.js?v=stand1'
-import {createSurfaceLight} from './light.js?v=stand1'
+import {createRing} from './ring.js?v=flat1'
+import {createSurfaceLight} from './light.js?v=flat1'
 
 const el=id=>document.getElementById(id)
 export function createView(report) {
@@ -64,6 +64,7 @@ export function createView(report) {
     mode=next
     isAR=mode==='ar'
     placeRing(ring.root,isAR)
+    plane.constant=isAR?-ringMid:-.263
     arFocal=0
     anchor.visible=mode==='home'
     anchor.matrix.identity()
@@ -96,7 +97,7 @@ export function createView(report) {
   // Unproject into the current ring plane. Both touch samples use the same
   // current pose, so movement of the phone alone cannot add angular momentum.
   const ray=new T.Raycaster(),ndc=new T.Vector2(),inverse=new T.Matrix4()
-  const plane=new T.Plane(new T.Vector3(0,0,1),-.263)
+  const plane=new T.Plane(new T.Vector3(0,0,1))
   const hit=new T.Vector3()
   function angleAt(x,y,start) {
     ndc.set(x*2/width-1,1-y*2/height)
@@ -148,11 +149,11 @@ export function createView(report) {
     if(!isAR)return ''
     const matrix=ring.root.matrixWorld
     eye.setFromMatrixPosition(inverse.copy(matrix).invert())
-    const direction=(eye.z-ringMid)/Math.max(.01,eye.length())
-    if(direction<.26)return '請從書封下緣斜拍，看見圓環正面'
+    eye.z-=ringMid
+    if(eye.z<.38*eye.length())return '請將鏡頭移到書封上方'
     point.set(0,0,ringMid).applyMatrix4(matrix).project(camera)
     if(Math.abs(point.x)>.62||Math.abs(point.y)>.61)
-      return '稍微退後，讓書封在畫面下半部'
+      return '稍微退後，讓整張書封入鏡'
     return ''
   }
   function draw(ms) {

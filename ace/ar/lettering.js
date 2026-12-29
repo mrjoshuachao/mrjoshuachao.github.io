@@ -48,6 +48,12 @@ export function createLettering(T) {
   // 105 mm cover: 1.4 mm lettering, 6.3 mm of air above the tube.
   const labels=solid(words,.395/1248,.013,.00070,.341)
   const mark=solid(title,.000270,.005,.00036,.220)
+  // The white title can sit directly over white paper in a top-down view.
+  // A thin bevel behind the face gives it contrast without shading the book.
+  const trim=solid(title,.000270,.002,.0036,-.002)
+  trim.material=new T.MeshBasicMaterial({color:0x34313d})
+  trim.visible=false
+  mark.add(trim)
   labels.name='Floating cycle lettering'
   mark.name='ACE Learning Cycle'
   // A soft, projected cast shadow makes the gap visible from directly above.
@@ -67,5 +73,5 @@ export function createLettering(T) {
   }
   ctx.fill('evenodd')
   const shade=new T.CanvasTexture(mask)
-  return {labels,mark,shade}
+  return {labels,mark,shade,trim}
 }

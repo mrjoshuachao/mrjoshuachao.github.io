@@ -1,4 +1,4 @@
-import {centreHeight,ringMid} from './pose.js'
+import {ringLift} from './pose.js?v=flat1'
 
 // Units are book widths. Camera pixels and lighting stay on the device.
 function field(T,size) {
@@ -9,7 +9,8 @@ function field(T,size) {
 }
 
 // The tube is parameterized clockwise from twelve, but rotated CCW.
-// Its point nearest the table therefore has source azimuth pi + angle.
+// The horizontal rim is equally high all around. Keep the pool changing
+// colour with the sector facing the foot of the book (pi + angle).
 // Average a narrow arc around that point, including the fading tail and
 // the green hemisphere visible just before the seam.
 const tau=Math.PI*2
@@ -46,8 +47,8 @@ function makeSparkField(T) {
   const data=image.image.data, values=new Float32Array(data.length)
   let lit=false
   function add(x,y,z,r,g,b,power){
-    const px=x*scale+n*.5-.5,py=(ringMid-z)*scale+n*.5-.5
-    const height=Math.max(0,y+centreHeight)
+    const px=x*scale+n*.5-.5,py=y*scale+n*.5-.5
+    const height=Math.max(0,z+ringLift)
     if(height>.6)return
     const h=.03+.46*height, reach=Math.min(.52,2.6*h)*scale
     const x0=Math.max(0,Math.ceil(px-reach)),x1=Math.min(n-1,Math.floor(px+reach))
@@ -114,8 +115,7 @@ export function createSurfaceLight(T,video,ring) {
         gl_FragColor=vec4(frame,1.);
         if(ray.z>=-.00001||eye.z<=.001)return;
         vec2 p=eye.xy-eye.z*ray.xy/ray.z;
-        // One filled, Gaussian pool on the cover plane. The band of
-        // nearest colours rotates, while the footprint stays in place.
+        // One filled Gaussian pool stays on the cover as the colours rotate.
         vec2 q=p/vec2(1.02,.56);
         float d2=dot(q,q);
         if(d2>10.)return;

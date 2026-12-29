@@ -1,12 +1,15 @@
-// The physical reference is the 105 mm side of the A6 cover. The torus
-// centreline is at radius .395 and the tube radius is .12 in these units.
+// MindAR uses the width of the tracked A6 cover (105 mm) as one unit.
+// The local XY plane follows the cover. Its positive Z axis points up.
 export const ringMid=.16
+export const tubeRadius=.12
 export const clearance=100/105
-export const centreHeight=clearance+.395+.12
+export const centreHeight=clearance+tubeRadius
+export const ringLift=centreHeight-ringMid
 
-export function placeRing(root,upright) {
-  // Positive local Y now points up, local Z points to the foot of the book.
-  root.rotation.x=upright?Math.PI/2:0
-  root.position.set(0,upright?ringMid:0,upright?centreHeight:0)
+export function placeRing(root,isAR) {
+  // The bottom of the tube, including the green cap, clears the cover by
+  // 100 mm. Use the book's normal rather than the camera's viewing angle.
+  root.rotation.set(0,0,0)
+  root.position.set(0,0,isAR?ringLift:0)
   root.updateMatrixWorld(true)
 }

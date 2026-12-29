@@ -1,5 +1,6 @@
-import {createSparks} from './sparks.js?v=stand1'
-import {createLettering} from './lettering.js'
+import {tubeRadius,ringMid} from './pose.js?v=flat1'
+import {createSparks} from './sparks.js?v=flat1'
+import {createLettering} from './lettering.js?v=flat1'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
 
@@ -13,7 +14,7 @@ function channel(c,i){return ((c>>(16-8*i))&255)/255}
 // A single continuous sweep. The last latitude of the hemisphere IS the
 // first cross section of the green arc. They share vertices and normals.
 function cappedTube(T) {
-  const R=.395, r=.12, sides=64, cap=28, turns=288
+  const R=.395, r=tubeRadius, sides=64, cap=28, turns=288
   const vertices=[],normals=[],colors=[],progress=[],indices=[]
   let fadeStart=0
   for(let row=-cap;row<=turns;row++) {
@@ -56,7 +57,7 @@ function cappedTube(T) {
 export function createRing(T) {
   const root=new T.Group(),rotor=new T.Group()
   const sparks=createSparks(T)
-  const {labels,mark,shade}=createLettering(T)
+  const {labels,mark,shade,trim}=createLettering(T)
   root.add(rotor,mark)
   const cameraMode={value:0}
   const uniforms={shade:{value:shade},cameraMode,energy:{value:0},heat:{value:0}}
@@ -123,7 +124,7 @@ export function createRing(T) {
   })
   const body=new T.Mesh(cappedTube(T),[finish,tail])
   body.name='Continuous ACE tube with hemispherical green start'
-  body.position.z=.16
+  body.position.z=ringMid
   rotor.add(body,labels)
   const plane = (width,z,fragment,order,extra={})=>{
     const material=new T.ShaderMaterial({
@@ -195,7 +196,8 @@ export function createRing(T) {
     cameraMode.value=isAR?1:0
     // Keep the three-line title upright inside the centre opening.
     // The front lettering and the tube rotate independently of the title.
-    mark.position.z=isAR?.16:.220
+    mark.position.z=isAR?ringMid:.220
+    trim.visible=isAR
     ticks.visible=!isAR
     sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR)
     return {level,heat,full}

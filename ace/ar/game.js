@@ -1,4 +1,4 @@
-import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=camera1'
+import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=flat1'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible
@@ -109,7 +109,7 @@ function scanState(found) {
   document.body.classList.toggle('scanning',!found)
   if (!found) {
     const caption=el('scanHelp').querySelector('span')
-    caption.textContent=current===sample?'將書平放，從下緣斜拍整張書封':'請對準整張卡片'
+    caption.textContent=current===sample?'從上方對準整張書封':'請對準整張卡片'
     scanTimer=setTimeout(()=>caption.textContent='靠近一點，避開反光並保持穩定',6500)
   }
 }
@@ -228,7 +228,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=stand1').then(({createView})=>{
+    viewReady=import('./view.js?v=flat1').then(({createView})=>{
       view=createView(report)
       view.setMode(mode)
       return view

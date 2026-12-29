@@ -49,7 +49,7 @@ body[data-mode=ar] #tip{background:#080b12d9;padding:11px 16px;border-radius:40p
 @media(hover:hover){.action:hover,.icon:hover,.pair button:hover{background:#343940}.accent:hover{background:#52ffc6}a:hover,.links button:hover{color:var(--accent)}}
 .caption{position:absolute;display:flex;align-items:center;justify-content:center;gap:10px;bottom:var(--bottom);left:50%;transform:translateX(-50%);padding:11px 21px;margin:0;width:max-content;max-width:92%;font-weight:600;letter-spacing:.02em;line-height:1.5;text-align:center;color:white;background:#090d13dd;border:1px solid #ffffff44;border-radius:26px}
 #frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:16px;box-shadow:0 0 0 200vmax #07101c70;color:var(--accent)}
-@media (min-height:650px){body[data-mode=ar] #frame{top:min(62%,calc(76% - var(--bottom) - 90px))}}
+@media (min-height:650px){body[data-mode=ar] #frame{top:54%}}
 #frame i{width:clamp(22px,5vmin,48px);height:clamp(22px,5vmin,48px);position:absolute;left:0;top:0;border-radius:16px 0 0;border:4px solid currentColor;border-width:4px 0 0 4px}
 #frame i:nth-child(even){left:auto;right:0;transform:rotate(90deg)}
 #frame i:nth-child(n+3){top:auto;bottom:0;transform:rotate(-90deg)}
