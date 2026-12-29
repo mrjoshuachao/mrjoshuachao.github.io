@@ -228,7 +228,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=flat1').then(({createView})=>{
+    viewReady=import('./view.js?v=flat2').then(({createView})=>{
       view=createView(report)
       view.setMode(mode)
       return view

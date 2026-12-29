@@ -1,7 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import {placeRing,ringMid} from './pose.js?v=flat1'
 import {Wheel} from './motion.js'
-import {createRing} from './ring.js?v=flat1'
+import {createRing} from './ring.js?v=flat2'
 import {createSurfaceLight} from './light.js?v=flat1'
 
 const el=id=>document.getElementById(id)

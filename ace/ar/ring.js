@@ -1,6 +1,6 @@
 import {tubeRadius,ringMid} from './pose.js?v=flat1'
 import {createSparks} from './sparks.js?v=flat1'
-import {createLettering} from './lettering.js?v=flat1'
+import {createLettering} from './lettering.js?v=flat2'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
 
@@ -196,7 +196,9 @@ export function createRing(T) {
     cameraMode.value=isAR?1:0
     // Keep the three-line title upright inside the centre opening.
     // The front lettering and the tube rotate independently of the title.
-    mark.position.z=isAR?ringMid:.220
+    // Lift it halfway to the orbiting labels so the near arc won't hide
+    // the last line when the player tilts the phone to see the air gap.
+    mark.position.z=isAR?(ringMid+labels.position.z)*.5:.220
     trim.visible=isAR
     ticks.visible=!isAR
     sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR)
