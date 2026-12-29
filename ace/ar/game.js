@@ -1,4 +1,4 @@
-import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=steady1'
+import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=steady2'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible

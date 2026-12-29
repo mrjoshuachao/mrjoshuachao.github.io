@@ -119,10 +119,9 @@ function printTracker(ref,ratio,grey){
     const i=x|0,j=y|0,t=j*n+i,u=x-i,v=y-j
     return (src[t]*(1-u)+src[t+1]*u)*(1-v)+(src[t+n]*(1-u)+src[t+n+1]*u)*v
   }
-  return function track(C,R,cx,cy,f,span){
+  return function track(C,R,cx,cy,f,span,verifyOnly=false){
     if(!(span>78 && span<280))return false
     down(grey,half,N)
-    down(half,quarter,N/2)
     function project(points,s){
       for(const p of points){
         p.a=R[0][0]*p.x+R[1][0]*p.y
@@ -154,6 +153,11 @@ function printTracker(ref,ratio,grey){
       bias=(b-gain*a)/count
       return (ab-a*b/count)/Math.sqrt(variance*reference)
     }
+    if(verifyOnly){
+      project(fine,2)
+      return score(fine,half,N/2,0,0)
+    }
+    down(half,quarter,N/2)
     project(coarse,4)
     let best=score(coarse,quarter,N/4,0,0),bx=0,by=0
     if(best<.65){
@@ -262,9 +266,9 @@ export function pageFit(controller,width,height) {
   }
   // Return null when the surrounding surface and paper have no clear
   // boundary. In that case use the ordinary image-feature pose.
-  function refine(prior,source=src,rotated=false) {
+  function refine(prior,source=src,rotated=false,verify=false) {
     estimate=0
-    refine.strong=refine.matches=false
+    refine.verified=refine.strong=refine.matches=false
     const R=[0,1,2].map(i=>prior.map(row=>row[i]))
     const C=prior.map(row=>row[3]/width+.5*(row[0]+row[1]*ratio))
     const correction=refine.focal/lens
@@ -399,10 +403,15 @@ export function pageFit(controller,width,height) {
       refine.strong=false
       const support=ink(C,R,cx,cy,f,span*scale)
       if(!(support>.64))return null
-      refine.matches=true
+      refine.verified=refine.matches=true
       // A short baseline makes a near-frontal normal ambiguous even
       // when every letter matches. Keep the conservative tilt filter.
       refine.strong=support>.76 && span>160
+    }else if(verify){
+      // After an interruption the sparse tracker sometimes gets most of
+      // its points in just the title. Check the whole printed template at
+      // the fitted position before discarding an otherwise valid match.
+      refine.verified=ink(C,R,cx,cy,f,span*scale,true)>.68
     }
     divisor=d
     // MindAR's templates retain their original intrinsics. Keep the
