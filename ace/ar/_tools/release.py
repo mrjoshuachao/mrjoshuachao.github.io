@@ -8,16 +8,43 @@ Use --check to verify a release without writing files.
 import argparse
 import hashlib
 import re
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 # Quoted, relative URLs in our HTML, module imports, Worker URLs and fetch calls.
 URL = re.compile(rb"""(?P<quote>["'])(?P<file>(?:\./)?[\w./-]+\.(?:js|css|mind|webp|svg|pdf))(?:\?v=[\w.-]+)?(?P=quote)""")
-RELEASE = re.compile(rb'data-release="[a-f0-9]*"')
+RELEASE = re.compile(rb'data-release="([a-f0-9]*)"')
+SHORT = re.compile(rb'<bdi id="releaseVersion">[a-f0-9]*</bdi>')
+TIME = re.compile(rb'<time id="releaseTime" datetime="([^"]*)">[^<]*</time>')
+TAIPEI = timezone(timedelta(hours=8))
 
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()[:16].encode()
+
+
+def release_info(html):
+    # Exclude generated fields so rechecking a release never changes its date.
+    for field in (RELEASE, SHORT, TIME):
+        if len(field.findall(html)) != 1:
+            raise ValueError(f'Missing or duplicate release field: {field.pattern!r}')
+    previous = RELEASE.search(html)[1]
+    timestamp = TIME.search(html)[1].decode()
+    html = RELEASE.sub(b'data-release=""', html)
+    html = SHORT.sub(b'<bdi id="releaseVersion"></bdi>', html)
+    html = TIME.sub(b'<time id="releaseTime" datetime=""></time>', html)
+    version = digest(html)
+    if previous == version and timestamp:
+        when = datetime.fromisoformat(timestamp)
+        if when.tzinfo != TAIPEI:
+            raise ValueError('Expected a release timestamp in Taiwan time')
+    else:
+        when = datetime.now(TAIPEI)
+    html = RELEASE.sub(b'data-release="' + version + b'"', html)
+    html = SHORT.sub(b'<bdi id="releaseVersion">' + version[:8] + b'</bdi>', html)
+    stamp = f'<time id="releaseTime" datetime="{when.isoformat(timespec="seconds")}">{when:%Y/%m/%d %H:%M}</time>'
+    return TIME.sub(stamp.encode(), html), version
 
 
 def build():
@@ -43,11 +70,7 @@ def build():
         if path.parent == ROOT and path.suffix in {'.html', '.js', '.css'}:
             data = URL.sub(replace, data)
         if path == ROOT / 'index.html':
-            data, count = RELEASE.subn(b'data-release=""', data)
-            if count != 1:
-                raise ValueError('Missing or duplicate release marker')
-            version = digest(data)
-            data = RELEASE.sub(b'data-release="' + version + b'"', data)
+            data, version = release_info(data)
             updated[ROOT / 'version.txt'] = version + b'\n'
         ids[path] = digest(data)
         updated[path] = data
