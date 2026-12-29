@@ -266,6 +266,9 @@ export function createRing(T) {
   // Each glyph rises and lands over three beats. Two extra beats let
   // the first and last glyphs complete their arcs within the same pass.
   const restSeconds=6,passSeconds=4
+  const beatsPerSecond=(glyphs.length+2)/passSeconds
+  // At 10 beats/s: 125 ms up, 50 ms at the apex, 125 ms down.
+  const halfHop=1.5,travelBeats=1.25
   let stillSince=null,lastCrest=null
   function clearHops(){
     if(lastCrest===null)return
@@ -291,7 +294,7 @@ export function createRing(T) {
     stillSince??=t
     const elapsed=idleTime(t)
     if(elapsed<0)return clearHops()
-    let cursor=elapsed*(glyphs.length+2)/passSeconds-1.5
+    let cursor=elapsed*beatsPerSecond-halfHop
     // Recover a missed beat on the next frame without extending the pass.
     const next=(lastCrest??-1)+1
     if(Math.round(cursor)>next)cursor=next
@@ -303,10 +306,10 @@ export function createRing(T) {
         h.set(0,0,0,-1)
         continue
       }
-      // Symmetric arc with zero velocity at takeoff, peak and landing.
-      // At each peak the neighbours are about 45% up on opposite slopes.
-      const q=Math.min(1,((cursor-index)/1.5)**2)
-      const height=(reduce?.020:.080)*(1-q)*(1-q)*(1+q)
+      // Mirror the easing curve around the crest. Only this glyph holds
+      // at the top while its neighbours keep rising and falling.
+      const u=clamp((halfHop-Math.abs(cursor-index))/travelBeats)
+      const height=(reduce?.020:.080)*u*u*(3-2*u)
       h.set(glyph.x,glyph.y,height,index)
     }
   }

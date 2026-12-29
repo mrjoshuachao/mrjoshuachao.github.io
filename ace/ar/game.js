@@ -244,7 +244,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=77cb1e151e0fb835').then(({createView})=>{
+    viewReady=import('./view.js?v=6d7409a9f2f37b1d').then(({createView})=>{
       view=createView(report,cameraBrightness)
       view.setMode(mode)
       return view
