@@ -1,4 +1,4 @@
-import {createView} from './view.js?v=cycle3'
+import {createView} from './view.js?v=light1'
 import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=cycle3'
 
 const el = id=>document.getElementById(id)

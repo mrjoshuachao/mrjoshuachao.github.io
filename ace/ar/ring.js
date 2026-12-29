@@ -1,4 +1,4 @@
-import {createSparks} from './sparks.js'
+import {createSparks} from './sparks.js?v=light1'
 import {createLettering} from './lettering.js'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -58,8 +58,8 @@ export function createRing(T) {
   const sparks=createSparks(T)
   const {labels,mark,shade}=createLettering(T)
   root.add(rotor,mark)
-  const offset=new T.Vector2(.017,-.03)
-  const uniforms={shade:{value:shade},shadowOffset:{value:offset},energy:{value:0},heat:{value:0}}
+  const cameraMode={value:0}
+  const uniforms={shade:{value:shade},cameraMode,energy:{value:0},heat:{value:0}}
   const vert=`
     varying vec2 coord;
     varying vec3 eye,norm;
@@ -131,7 +131,7 @@ export function createRing(T) {
       fragmentShader:`
         varying vec2 coord;
         uniform float energy,heat;
-        uniform vec2 shadowOffset;
+        uniform float cameraMode;
         // The tail transmits light to the book. Its shadow and cast glow
         // soften as well, except directly under the solid green cap.
         float coverage(vec2 p) {
@@ -156,12 +156,8 @@ export function createRing(T) {
     root.add(m)
     return m
   }
-  // Contact occlusion on the book, and chromatic light cast around the rim.
-  const shadow=plane(1.5,.003,`
-    vec2 p=(coord-.5)*1.5-shadowOffset;
-    float d=(length(p)-.39);
-    gl_FragColor=vec4(.025,.015,.05,.58*exp(-d*d*45.)*(1.-.5*energy)*coverage(p));
-  `,-4)
+  // Only the optical bloom stays at ring height. Reflected light and
+  // shadows are evaluated against the live camera in light.js.
   const aura=plane(2.05,.158,`
     vec2 p=(coord-.5)*2.05;
     float l=length(p);
@@ -170,16 +166,8 @@ export function createRing(T) {
     float nearLight=exp(-d*d*28.);
     float wide=exp(-d*d*8.5);
     float glow=(nearLight*(.21+1.06*energy)+wide*(.07+.42*energy))*smoothstep(.045,.27,l);
-    gl_FragColor=vec4(tint,glow*coverage(p)*smoothstep(.115,.152,d)*(1.-smoothstep(.61,.90,l)));
+    gl_FragColor=vec4(tint,glow*mix(1.,.21,cameraMode)*coverage(p)*smoothstep(.115,.152,d)*(1.-smoothstep(.61,.90,l)));
   `,-2,{blending:T.AdditiveBlending})
-  // On bright camera images a pigmented halo is visible even on white paper.
-  const spill=plane(1.65,.10,`
-    vec2 p=(coord-.5)*1.65;
-    float r=length(p);
-    float d=abs(r-.395);
-    vec3 c=haloColor(p);
-    gl_FragColor=vec4(c,.82*energy*coverage(p)*exp(-d*d*21.)*smoothstep(.1,.15,d)*(1.-smoothstep(.65,.79,r)));
-  `,-3)
   const ticks=plane(1.23,.14,`
     vec2 d=(coord-.5)*1.23;
     float radius=length(d);
@@ -205,13 +193,11 @@ export function createRing(T) {
     heat+=(clamp((speed-11.8)/3)-heat)*(1-Math.exp(-dt*14))
     uniforms.energy.value=level
     uniforms.heat.value=heat
-    rotor.rotation.z=aura.rotation.z=spill.rotation.z=shadow.rotation.z=wheel.angle
-    const c=Math.cos(wheel.angle),s=Math.sin(wheel.angle)
-    offset.set(.017*c-.03*s,-.017*s-.03*c)
+    rotor.rotation.z=aura.rotation.z=wheel.angle
+    cameraMode.value=isAR?1:0
     ticks.visible=mark.visible=!isAR
-    shadow.visible=spill.visible=isAR
     sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed)
     return {level,heat,full}
   }
-  return {root,update,reset}
+  return {root,update,reset,colors:arc,shade,sampleLights:sparks.sampleLights}
 }

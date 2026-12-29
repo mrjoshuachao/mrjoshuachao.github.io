@@ -159,5 +159,41 @@ export function createSparks(THREE) {
       reset()
     }
   }
-  return { root, update, reset }
+  // Visit the live heads in anchor-local coordinates, once per spark.
+  // RGB is linear [0,1]. Energy is (0,2], with nominal peak weights
+  // of 0.25 for dust, 1 for a streak and 2 for a four-ray star.
+  function sampleLights(callback) {
+    if (!root.visible) return 0
+    const now = Math.fround(epoch.value)
+    const p = origin.array, v = velocity.array, s = shape.array, rgb = tint.array
+    let count = 0
+    for (let i=0, j=0; i<geometry.instanceCount*4; i+=4, j+=3) {
+      const birth = p[i+3], age = now - birth, life = v[i+3]
+      if (age < 0 || age >= life) continue
+      // Mirror trajectory(), pulse, fade and the fragment discard threshold.
+      const glide = (1 - Math.exp(-1.85 * age)) / 1.85
+      const z = p[i+2] + v[i+2]*glide - 2.35*(age-glide)/1.85
+      if (z <= 0) continue
+      const phase = age / life
+      const a = Math.max(0, (phase - 0.27) / 0.73)
+      const h = Math.min(1, z/0.065)
+      const fade = (1 - a*a*(3-2*a)) * h*h*(3-2*h)
+      const pulse = 0.84 + 0.16 * Math.sin(age*58 + birth*257)
+      const alpha = pulse * fade * s[i+3]
+      if (alpha < 0.008) continue
+      // Dust has a shorter shutter exposure than either class of streak.
+      const star = s[i+2] > 0.5, dust = s[i+1] < 0.016
+      const width = s[i] * (1 - 0.46 * phase)
+      const nominal = star ? 0.0064 : dust ? 0.0023 : 0.0035
+      const energy = alpha * Math.min(1,width/nominal) * (star ? 2 : dust ? 0.25 : 1)
+      // Average the warm white tip and coloured trail using the fragment
+      // shader's mix at a representative light level of 0.4.
+      const hot = 0.4 * 0.4
+      callback(p[i]+v[i]*glide, p[i+1]+v[i+1]*glide, z,
+        rgb[j]*(1-hot)+hot, rgb[j+1]*(1-hot)+0.975*hot, rgb[j+2]*(1-hot)+0.84*hot, energy)
+      count++
+    }
+    return count
+  }
+  return { root, update, reset, sampleLights }
 }

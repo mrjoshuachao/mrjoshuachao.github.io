@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.min.js'
 import {Wheel} from './motion.js'
-import {createRing} from './ring.js?v=cycle3'
+import {createRing} from './ring.js?v=light1'
+import {createSurfaceLight} from './light.js?v=light1'
 
 const el=id=>document.getElementById(id)
 export function createView(report) {
@@ -15,7 +16,7 @@ export function createView(report) {
   anchor.add(ring.root)
   scene.add(anchor)
   let mode, width, height, arFocal, gesture, last=0
-  let isAR=false
+  let isAR=false,surface
   function resize() {
     width=canvas.clientWidth
     height=canvas.clientHeight
@@ -58,6 +59,7 @@ export function createView(report) {
     report(0,false,0)
   }
   function setMode(next) {
+    if(isAR)surface?.stop()
     mode=next
     isAR=mode==='ar'
     arFocal=0
@@ -69,6 +71,11 @@ export function createView(report) {
     renderer.clear()
   }
   function setTracking(controller,w,h){
+    if(!surface) {
+      surface=createSurfaceLight(T,video,ring)
+      anchor.add(surface.mesh)
+    }
+    surface.start()
     post.makeScale(w,w,w).setPosition(w/2,h/2,0)
     arFocal=controller.getProjectionMatrix()[5]*controller.inputHeight*.5
     resize()
@@ -145,6 +152,7 @@ export function createView(report) {
     wheel.step(dt,t)
     if(!anchor.visible)return
     const fx=ring.update(t,dt,wheel,isAR,reduce.matches)
+    if(isAR)surface?.update(anchor,camera,fx,wheel.angle,width,height)
     renderer.render(scene,camera)
     report(wheel.displaySpeed,wheel.reverse,fx.heat)
   }
