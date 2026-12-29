@@ -1,51 +1,110 @@
 import {createSparks} from './sparks.js'
-const tau = Math.PI*2
+import {createLettering} from './lettering.js'
+const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
+
+// Colour samples from the supplied six-colour ACE arc. The curved surface
+// has vertex colours only. No letter or number is mapped onto the tube.
+const arc=[0x00f4a4,0x27f86e,0x45fb45,0x5afd28,0x66fe18,0x6afd14,
+  0x8bec0e,0x9be50c,0xc0d406,0xe2c101,0xf1b200,0xf5a403,0xf59f04,
+  0xf99805,0xff850b,0xff7a0f,0xff6518,0xff5320,0xff4c24,0xff392c,
+  0xfe372e,0xfd3036,0xfa2543,0xf61558,0xf20072]
+function channel(c,i){return ((c>>(16-8*i))&255)/255}
+// A single continuous sweep. The last latitude of the hemisphere IS the
+// first cross section of the green arc. They share vertices and normals.
+function cappedTube(T) {
+  const R=.395, r=.12, sides=64, cap=28, turns=288
+  const vertices=[],colors=[],indices=[]
+  const smooth=x=>clamp(x)**2*(3-2*clamp(x))
+  for(let row=-cap;row<=turns;row++) {
+    const fraction=Math.max(0,row/turns)
+    const theta=fraction*tau
+    const beta=Math.min(0,row/cap)*Math.PI*.5
+    const t=fraction*(arc.length-1),k=Math.min(arc.length-2,Math.floor(t))
+    const end=(1-fraction)*tau*R
+    for(let j=0;j<sides;j++) {
+      const phi=j*tau/sides
+      const c=Math.cos(phi),s=Math.sin(phi)
+      let x,y,z
+      if(row<0){
+        x=r*Math.sin(beta)
+        y=R+r*Math.cos(beta)*c
+        z=r*Math.cos(beta)*s
+      } else {
+        // Only the pink tail tucks away, below the round leading edge.
+        const tuck=1-smooth(end/.128)
+        const inside=1-smooth(end/.088)
+        const radius=r*(1-.066*tuck-.19*inside)
+        x=Math.sin(theta)*(R+radius*c)
+        y=Math.cos(theta)*(R+radius*c)
+        z=radius*s
+        const bend=1-smooth((end-.072)/.208)
+        z-=bend*((.049-.019*c)*(1-.90*inside)+.41*z)
+      }
+      vertices.push(x,y,z)
+      for(let q=0;q<3;q++)colors.push(channel(arc[k],q)*(k+1-t)+channel(arc[k+1],q)*(t-k))
+      if(row<turns){
+        const a=(row+cap)*sides+j,b=(row+cap)*sides+(j+1)%sides
+        if(row!==-cap) indices.push(a,b,a+sides)
+        indices.push(b,b+sides,a+sides)
+      }
+    }
+  }
+  const geometry=new T.BufferGeometry()
+  geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  geometry.setAttribute('pigment',new T.Float32BufferAttribute(colors,3))
+  geometry.setIndex(indices)
+  geometry.computeVertexNormals()
+  const normals=geometry.attributes.normal
+  for(let row=-cap;row<=0;row++){
+    const beta=row/cap*Math.PI*.5
+    for(let j=0;j<sides;j++){
+      const a=j*tau/sides
+      normals.setXYZ((row+cap)*sides+j,Math.sin(beta),Math.cos(beta)*Math.cos(a),Math.cos(beta)*Math.sin(a))
+    }
+  }
+  return geometry
+}
 
 // All dimensions are in units of the tracked cover width.
 export function createRing(T) {
-  const root = new T.Group()
+  const root=new T.Group(),rotor=new T.Group()
   const sparks=createSparks(T)
-  const texture = new T.TextureLoader().load('./cycle.webp')
-  texture.anisotropy=4
-  // Sample the supplied artwork as display RGB. The studio lighting and
-  // specular highlights below are authored in this colour space.
-  const uniforms={art:{value:texture},energy:{value:0},heat:{value:0}}
-  const geometry = new T.TorusGeometry(.395,.12,64,224)
-  const pos=geometry.getAttribute('position')
-  const uv=geometry.getAttribute('uv')
-  // Original image centre (1908.5, 1908.5). Keep text near the crown of
-  // the tube and extend its coloured edges around the return surface.
-  for(let i=0;i<pos.count;i++){
-    const x=pos.getX(i),y=pos.getY(i), r=Math.hypot(x,y)
-    const s=(r-.395)/.12
-    const radius=1248+364*(.78*s+.22*s**3)
-    uv.setXY(i,(1908.5+radius*x/r)/3840,1-(1908.5-radius*y/r)/3840)
-  }
+  const {labels,mark,shade}=createLettering(T)
+  root.add(rotor,mark)
+  const uniforms={shade:{value:shade},energy:{value:0},heat:{value:0}}
   const vert=`
     varying vec2 coord;
-    varying vec3 eye, norm;
+    varying vec3 eye,norm;
     void main(){
       coord=uv;
-      norm=normalize(normalMatrix*normal);
+      norm=normalMatrix*normal;
       vec4 v=modelViewMatrix*vec4(position,1.);
       eye=-v.xyz;
       gl_Position=projectionMatrix*v;
     }`
-  const body=new T.Mesh(geometry,new T.ShaderMaterial({
-    uniforms,vertexShader:vert,
+  const finish=new T.ShaderMaterial({
+    uniforms,
+    vertexShader:`
+      attribute vec3 pigment;
+      varying vec3 eye,norm,ink,local;
+      void main(){
+        local=position;
+        ink=pigment;
+        norm=normalMatrix*normal;
+        vec4 v=modelViewMatrix*vec4(position,1.);
+        eye=-v.xyz;
+        gl_Position=projectionMatrix*v;
+      }`,
     fragmentShader:`
-      uniform sampler2D art;
       uniform float energy,heat;
-      varying vec2 coord;
-      varying vec3 eye,norm;
+      varying vec3 eye,norm,ink,local;
+      uniform sampler2D shade;
       float lobe(vec3 v,vec3 axis,float p){return pow(max(0.,dot(v,normalize(axis))),p);}
       void main(){
         vec3 N=normalize(norm), V=normalize(eye);
         vec3 R=reflect(-V,N);
         float facing=clamp(dot(N,V),0.,1.);
-        vec3 ink=texture2D(art,coord).rgb;
-        float type=smoothstep(.77,.96,min(min(ink.r,ink.g),ink.b));
         float diffuse=dot(N,normalize(vec3(-.42,.73,.75)));
         float rim=pow(1.-facing,3.);
         float sheen=lobe(R,vec3(-.5,.68,.55),17.)*.38
@@ -56,27 +115,33 @@ export function createRing(T) {
         base*=1.-.32*rim;
         base+=vec3(1.,.96,.91)*(sheen+strip)*(.8+.2*ink);
         base+=vec3(.3,.5,.75)*rim*.52;
-        base=mix(base,vec3(1.),type*.92);
+
         base+=energy*(ink*.38+vec3(.125,.12,.08))+.12*heat*rim;
+        float contact=length(local-vec3(0.,.395,0.));
+        if(ink.r>.85 && ink.g<.24) base*=.54+.46*smoothstep(.12,.174,contact);
+        vec2 projected=local.xy+vec2(-.10,.145)*(.181-local.z);
+        float shadow=texture2D(shade,projected+.5).a;
+        base*=1.-.21*shadow*smoothstep(.24,.92,N.z);
         gl_FragColor=vec4(base,1.);
       }`
-  }))
+  })
+  const body=new T.Mesh(cappedTube(T),finish)
+  body.name='Continuous ACE tube with hemispherical green start'
   body.position.z=.16
-  root.add(body)
+  rotor.add(body,labels)
   const plane = (width,z,fragment,order,extra={})=>{
     const material=new T.ShaderMaterial({
       uniforms,transparent:true,depthWrite:false,vertexShader:vert,
       fragmentShader:`
         varying vec2 coord;
-        uniform sampler2D art;
         uniform float energy,heat;
         vec3 haloColor(vec2 p) {
           vec2 dir=p/max(length(p),.001);
-          vec3 tint=texture2D(art,vec2(.497,.503)+dir*.39).rgb;
-          // Diffuse the boundary between red and green in the cast light.
-          float seam=smoothstep(.90,.995,dir.y);
-          vec3 blend=mix(vec3(.95,.02,.39),vec3(.0,.96,.64),smoothstep(-.32,-.02,dir.x));
-          return mix(tint,blend,seam);
+          float top=.5+.5*dir.y;
+          vec3 warm=mix(vec3(1.,.49,.01),vec3(1.,.02,.33),top);
+          vec3 cool=mix(vec3(1.,.72,.02),vec3(.02,1.,.48),top);
+          cool.g+=.26*(1.-abs(dir.y));
+          return mix(warm,cool,smoothstep(-.26,.1,dir.x));
         }
         void main(){`+fragment+'}',...extra
     })
@@ -100,7 +165,7 @@ export function createRing(T) {
     float nearLight=exp(-d*d*28.);
     float wide=exp(-d*d*8.5);
     float glow=(nearLight*(.21+1.06*energy)+wide*(.07+.42*energy))*smoothstep(.045,.27,l);
-    gl_FragColor=vec4(tint,glow*(1.-smoothstep(.61,.90,l)));
+    gl_FragColor=vec4(tint,glow*smoothstep(.115,.152,d)*(1.-smoothstep(.61,.90,l)));
   `,-2,{blending:T.AdditiveBlending})
   // On bright camera images a pigmented halo is visible even on white paper.
   const spill=plane(1.65,.10,`
@@ -108,16 +173,8 @@ export function createRing(T) {
     float r=length(p);
     float d=abs(r-.395);
     vec3 c=haloColor(p);
-    gl_FragColor=vec4(c,.82*energy*exp(-d*d*21.)*(1.-smoothstep(.65,.79,r)));
+    gl_FragColor=vec4(c,.82*energy*exp(-d*d*21.)*smoothstep(.1,.15,d)*(1.-smoothstep(.65,.79,r)));
   `,-3)
-  // The central logotype stays readable and separate from the rotating ring.
-  const mark=plane(.412,.164,`
-    vec2 p=(coord-.5);
-    vec3 color=texture2D(art,.5+p*.382).rgb;
-    float v=max(max(color.r,color.g),color.b);
-    float a=1.-smoothstep(.17,.70,v);
-    gl_FragColor=vec4(vec3(1.),a);
-  `,2)
   const ticks=plane(1.23,.14,`
     vec2 d=(coord-.5)*1.23;
     float radius=length(d);
@@ -143,7 +200,7 @@ export function createRing(T) {
     heat+=(clamp((speed-11.8)/3)-heat)*(1-Math.exp(-dt*14))
     uniforms.energy.value=level
     uniforms.heat.value=heat
-    body.rotation.z=aura.rotation.z=spill.rotation.z=wheel.angle
+    rotor.rotation.z=aura.rotation.z=spill.rotation.z=wheel.angle
     ticks.visible=mark.visible=!isAR
     shadow.visible=spill.visible=isAR
     sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed)

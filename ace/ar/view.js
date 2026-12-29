@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.min.js'
 import {Wheel} from './motion.js'
-import {createRing} from './ring.js'
+import {createRing} from './ring.js?v=cycle2'
 
 const el=id=>document.getElementById(id)
 export function createView(report) {
@@ -87,7 +87,7 @@ export function createView(report) {
   // Unproject into the tracked card plane. Both touch samples use the same
   // current pose, so movement of the phone alone cannot add angular momentum.
   const ray=new T.Raycaster(),ndc=new T.Vector2(),inverse=new T.Matrix4()
-  const plane=new T.Plane(new T.Vector3(0,0,1),-.19)
+  const plane=new T.Plane(new T.Vector3(0,0,1),-.263)
   const hit=new T.Vector3()
   function angleAt(x,y,start) {
     ndc.set(x*2/width-1,1-y*2/height)
