@@ -3,7 +3,7 @@ import {placeRing,ringMid} from './pose.js?v=flat1'
 import {createFollower} from './follow.js?v=glide1'
 import {Wheel} from './motion.js'
 import {createRing} from './ring.js?v=flat2'
-import {createSurfaceLight} from './light.js?v=glide1'
+import {createSurfaceLight} from './light.js?v=lens1'
 
 const el=id=>document.getElementById(id)
 export function createView(report,cameraBrightness=1) {
@@ -93,6 +93,7 @@ export function createView(report,cameraBrightness=1) {
       return true
     }
     follower.clear()
+    surface?.refocus()
     anchor.visible=false
     if(gesture) wheel.up(now(),true)
     gesture=null
@@ -114,6 +115,11 @@ export function createView(report,cameraBrightness=1) {
     return Math.atan2(hit.y,hit.x)
   }
   const now=()=>performance.now()*.001
+  // Use the original touch times even if a camera frame delayed delivery.
+  function touchTime(e) {
+    const t=performance.now()
+    return .001*(e.timeStamp>0 && e.timeStamp<=t+1 ? e.timeStamp : t)
+  }
   canvas.addEventListener('pointerdown',e=>{
     if(!anchor.visible||gesture||e.button!==0)return
     anchor.updateMatrixWorld(true)
@@ -121,7 +127,7 @@ export function createView(report,cameraBrightness=1) {
     if(angleAt(e.clientX,e.clientY,true)===null)return
     canvas.setPointerCapture(e.pointerId)
     gesture={id:e.pointerId,x:e.clientX,y:e.clientY}
-    wheel.down(now())
+    wheel.down(touchTime(e))
   })
   function move(e) {
     if(gesture?.id!==e.pointerId)return
@@ -131,13 +137,13 @@ export function createView(report,cameraBrightness=1) {
     gesture.x=e.clientX;gesture.y=e.clientY
     if(a===null||b===null)return
     const delta=Math.atan2(Math.sin(b-a),Math.cos(b-a))
-    if(Math.abs(delta)<2.3) wheel.move(delta,now())
+    if(Math.abs(delta)<2.3) wheel.move(delta,touchTime(e))
   }
   canvas.addEventListener('pointermove',move)
   function release(e) {
     if(gesture?.id!==e.pointerId)return
     if(e.type==='pointerup')move(e)
-    wheel.up(now(),e.type!=='pointerup')
+    wheel.up(touchTime(e),e.type!=='pointerup')
     gesture=null
   }
   for(const name of ['pointerup','pointercancel','lostpointercapture']) canvas.addEventListener(name,release)
@@ -184,7 +190,7 @@ export function createView(report,cameraBrightness=1) {
       anchor.matrixWorldNeedsUpdate=true
     }
     const fx=ring.update(t,dt,wheel,isAR,reduce.matches)
-    if(isAR)surface?.update(anchor,camera,fx,wheel.angle,width,height)
+    if(isAR)surface?.update(anchor,camera,fx,wheel.angle,width,height,dt)
     renderer.render(scene,camera)
     report(wheel.displaySpeed,wheel.reverse,fx.heat,framing())
   }

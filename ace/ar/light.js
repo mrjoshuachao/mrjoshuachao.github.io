@@ -94,13 +94,19 @@ function makeSparkField(T) {
 // layering the light pool, sparks and 3D objects, even beyond the horizon.
 export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
   const cameraImage=new T.VideoTexture(video)
+  // Filter each incoming camera frame once, instead of sampling a large
+  // neighbourhood at the full display resolution on every animation frame.
+  if(typeof WebGL2RenderingContext!=='undefined'){
+    cameraImage.generateMipmaps=true
+    cameraImage.minFilter=T.LinearMipmapLinearFilter
+  }
   const sparks=makeSparkField(T)
   const u={
     cameraBrightness:{value:cameraBrightness},
     cameraImage:{value:cameraImage},tint:{value:new T.Vector3()},
     sparkField:{value:sparks.image},
     viewToBook:{value:new T.Matrix4()},eye:{value:new T.Vector3()},
-    crop:{value:new T.Vector2(1,1)},
+    lensLevel:{value:0},crop:{value:new T.Vector2(1,1)},blurStep:{value:new T.Vector2()},
     energy:{value:0},heat:{value:0}
   }
   const material=new T.ShaderMaterial({
@@ -121,10 +127,23 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
       uniform sampler2D cameraImage,sparkField;
       uniform vec3 eye,tint;
       uniform float energy,heat,cameraBrightness;
+      uniform vec2 blurStep;
+      uniform float lensLevel;
       varying vec3 ray;
       varying vec2 videoUV;
+      // Four symmetric samples of a prefiltered video frame. The offset
+      // and the level increase together. WebGL 1 uses bilinear samples.
+      vec3 sampleAt(vec2 offset){
+        vec2 uv=videoUV+offset*blurStep;
+        #if __VERSION__ >= 300
+          return textureLod(cameraImage,uv,lensLevel).rgb;
+        #else
+          return texture2D(cameraImage,uv).rgb;
+        #endif
+      }
       void main(){
-        vec3 raw=texture2D(cameraImage,videoUV).rgb;
+        vec3 raw=.25*(sampleAt(vec2(.86,.48))+sampleAt(vec2(-.86,-.48))
+                     +sampleAt(vec2(-.48,.86))+sampleAt(vec2(.48,-.86)));
         vec3 frame=raw*cameraBrightness;
         gl_FragColor=vec4(frame,1.);
         if(ray.z>=-.00001||eye.z<=.001)return;
@@ -152,7 +171,13 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
   mesh.renderOrder=-100
   mesh.visible=false
   const inv=new T.Matrix4()
-  function update(anchor,camera,fx,angle,width,height){
+  let focus=0
+  function refocus(){
+    focus=0
+    u.blurStep.value.set(0,0)
+    u.lensLevel.value=0
+  }
+  function update(anchor,camera,fx,angle,width,height,dt=1/60){
     mesh.visible=video.readyState>=2 && video.videoHeight>0
     if(!mesh.visible)return
     anchor.updateMatrixWorld(true)
@@ -161,6 +186,13 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
     u.viewToBook.value.multiplyMatrices(inv,camera.projectionMatrixInverse)
     const cover=Math.max(width/video.videoWidth,height/video.videoHeight)
     u.crop.value.set(width/(video.videoWidth*cover),height/(video.videoHeight*cover))
+    // Ease in only while the page is tracked. Keep the footprint circular
+    // after object-fit cropping, and bound the spacing on high-DPI feeds.
+    focus=Math.min(1,focus+dt/.26)
+    const radius=Math.min(1.1+.00085*Math.min(width,height),1.9*cover)
+    const step=radius*focus*focus*(3-2*focus)
+    u.lensLevel.value=Math.log2(Math.max(1,1.45*step/cover))
+    u.blurStep.value.set(step*u.crop.value.x/width,step*u.crop.value.y/height)
     bottomLight(ring.colors,angle,u.tint.value)
     u.energy.value=fx.level;u.heat.value=fx.heat
     sparks.update(ring.sampleLights)
@@ -174,7 +206,7 @@ export function createSurfaceLight(T,video,ring,cameraBrightness=1) {
     u.cameraBrightness.value=cameraBrightness
     return cameraBrightness
   }
-  function start(){resetExposure();cameraImage.needsUpdate=true}
-  function stop(){resetExposure();mesh.visible=false;cameraImage.dispose()}
-  return {mesh,update,start,stop,exposure,resetExposure}
+  function start(){refocus();resetExposure();cameraImage.needsUpdate=true}
+  function stop(){refocus();resetExposure();mesh.visible=false;cameraImage.dispose()}
+  return {mesh,update,start,stop,exposure,resetExposure,refocus}
 }
