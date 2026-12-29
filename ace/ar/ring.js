@@ -1,6 +1,6 @@
 import {tubeRadius,ringMid} from './pose.js?v=3d34745437d8611f'
-import {createSparks} from './sparks.js?v=fc71887bb3166012'
-import {createLettering} from './lettering.js?v=639d2ecb46e6df3d'
+import {createSparks} from './sparks.js?v=79bf1311880f39fe'
+import {createLettering} from './lettering.js?v=2578b82ee851b5d7'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
 
@@ -113,6 +113,7 @@ export function createRing(T) {
         float shadow=texture2D(shade,projected+.5).a;
         base*=1.-.21*shadow*smoothstep(.0,.07,local.z);
         float alpha=1.-smoothstep(300./360.,1.,turn);
+        if(alpha<.005)discard;
         gl_FragColor=vec4(base,alpha);
       }`
   })
@@ -120,7 +121,7 @@ export function createRing(T) {
   // red tail blends over them and the live camera, without hiding the cap.
   const tail=new T.ShaderMaterial({
     uniforms,vertexShader:finish.vertexShader,fragmentShader:finish.fragmentShader,
-    transparent:true,depthWrite:false
+    transparent:true,depthWrite:true
   })
   const body=new T.Mesh(cappedTube(T),[finish,tail])
   body.name='Continuous ACE tube with hemispherical green start'
@@ -204,5 +205,5 @@ export function createRing(T) {
     sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR,zoom)
     return {level,heat,full}
   }
-  return {root,update,reset,colors:arc,sampleLights:sparks.sampleLights}
+  return {root,mark,update,reset,colors:arc,sampleLights:sparks.sampleLights}
 }

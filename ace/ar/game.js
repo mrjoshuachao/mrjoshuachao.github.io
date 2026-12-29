@@ -1,6 +1,8 @@
+import {createSpinSound} from './sound.js?v=5f45906ed91a7d68'
 import {stop,fitCapture,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=8d4f4114d8f6b83a'
 
 const el = id=>document.getElementById(id)
+const sound=createSpinSound(el('sound'),el('world'))
 const show = (id,visible=true)=>el(id).hidden=!visible
 const click = (id,fn)=>el(id).onclick=fn
 const text = (id,string)=>el(id).textContent=string
@@ -12,6 +14,7 @@ const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
 const cameraBrightness=appleMobile ? .85 : 1
 let mode='boot',current=sample,aspect=1.5,task=0,scanTimer,view,lastRpm=-1,lastStatus=''
 function report(speed,blocked,heat) {
+  sound.spin(speed,heat)
   const rpm=Math.round(speed*30/Math.PI)
   if(rpm!==lastRpm) {
     lastRpm=rpm
@@ -33,6 +36,7 @@ function report(speed,blocked,heat) {
 const modal = el('sheet')
 
 function sheet(which,title) {
+  sound.quiet()
   for (const k of ['card','guide','notice']) show(k+'Panel',k===which)
   text('sheetTitle',title)
   if (!modal.open) modal.showModal()
@@ -63,6 +67,7 @@ function useCard(card) {
   cards()
 }
 function displayCard() {
+  sound.quiet()
   dismiss()
   show('display')
   el('entry').inert=el('tools').inert=el('control').inert=true
@@ -79,6 +84,7 @@ function progress(message,info) {
   show('busy')
 }
 function setMode(next) {
+  sound.quiet()
   ++task
   clearTimeout(scanTimer)
   stop()
@@ -238,7 +244,7 @@ el('world').addEventListener('webglcontextlost',e=>{
 let viewFailed=false,viewReady
 function loadView() {
   if(!viewReady) {
-    viewReady=import('./view.js?v=46a460bd7c311b05').then(({createView})=>{
+    viewReady=import('./view.js?v=1772f72b849497a5').then(({createView})=>{
       view=createView(report,cameraBrightness)
       view.setMode(mode)
       return view

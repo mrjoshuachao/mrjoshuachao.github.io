@@ -61,7 +61,9 @@ function makeSparkField(T) {
   function add(x,y,z,r,g,b,power){
     const px=x*scale+n*.5-.5,py=y*scale+n*.5-.5
     const height=Math.max(0,z+ringLift)
-    if(height>.6)return
+    // With every ember now in flight, skip broad, sub-pixel contributions
+    // from faint particles well above the book. Always keep contact flashes.
+    if(height>.6 || (height>.34 && power<.4))return
     const h=.03+.46*height, reach=Math.min(.52,2.6*h)*scale
     const x0=Math.max(0,Math.ceil(px-reach)),x1=Math.min(n-1,Math.floor(px+reach))
     const y0=Math.max(0,Math.ceil(py-reach)),y1=Math.min(n-1,Math.floor(py+reach))

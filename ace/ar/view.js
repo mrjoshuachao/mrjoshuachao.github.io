@@ -1,11 +1,12 @@
+import {createFocus} from './focus.js?v=09c23d824ed453b4'
 import * as T from './vendor/three.module.min.js?v=3e690ac7d180b0aa'
 import {placeRing,ringMid} from './pose.js?v=3d34745437d8611f'
 import {createFollower} from './follow.js?v=1a52c80bc0e01b8a'
 import {createVisibility} from './visibility.js?v=92a61046c23db841'
 import {createTurn} from './orientation.js?v=872685e57140cac7'
 import {Wheel} from './motion.js?v=f2c948e3a8b141ff'
-import {createRing} from './ring.js?v=2f5208c220d868ad'
-import {createSurfaceLight} from './light.js?v=1359b013fa2515c7'
+import {createRing} from './ring.js?v=ebc6d24ec17a4f18'
+import {createSurfaceLight} from './light.js?v=27da0d7178a92f52'
 
 const el=id=>document.getElementById(id)
 export function createView(report,cameraBrightness=1) {
@@ -15,6 +16,7 @@ export function createView(report,cameraBrightness=1) {
   const scene=new T.Scene(),camera=new T.PerspectiveCamera()
   const anchor=new T.Group()
   const wheel=new Wheel(),ring=createRing(T)
+  const focus=createFocus(T,renderer,ring)
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   anchor.matrixAutoUpdate=false
   anchor.add(ring.root)
@@ -133,6 +135,7 @@ export function createView(report,cameraBrightness=1) {
     lost=false
     visibility.clear()
     if(stats)stats.hidden=true
+    if(next!=='home' && next!=='ar')focus.release()
     mode=next
     isAR=mode==='ar'
     placeRing(ring.root,isAR)
@@ -362,7 +365,7 @@ export function createView(report,cameraBrightness=1) {
     }
     const fx=ring.update(t,dt,wheel,isAR,reduce.matches,isAR?visibility.zoom:1)
     if(isAR)surface.update(book,camera,fx,wheel.angle,light)
-    renderer.render(scene,camera)
+    focus.draw(scene,camera)
     if(isAR)countFrame(t)
     report(wheel.displaySpeed,wheel.reverse,fx.heat)
   }

@@ -41,6 +41,8 @@ body[data-spin=glow] #rpm{color:var(--accent)}
 body[data-spin=fire] #rpm{color:#ffde84;text-shadow:0 0 18px #f3a80499}
 body[data-spin=reverse] #rpm{color:#ff775a}
 body[data-mode=ar] #meter{border-radius:36px;background:#0a0c12dc;padding:10px 20px}
+body[data-mode=ar] #sound{position:absolute;left:55px}
+#sound[aria-pressed=true] svg{color:var(--accent)}
 .scanning header{z-index:1}
 .scanning #meter,.scanning nav{display:none}
 #control{position:absolute;bottom:calc(var(--bottom) + 10px);width:100%;pointer-events:none;display:grid;justify-items:center;gap:20px}
@@ -167,13 +169,22 @@ li::before{position:absolute;left:0;top:0;counter-increment:step;content:counter
  #display{padding-top:calc(60px + env(safe-area-inset-top,0px));padding-bottom:60px}
  .icon{width:41px;height:41px}
  #meter span{font-size:11px}
- body[data-mode=ar] #meter{left:45%;padding:10px 15px}
+ body[data-mode=ar] #sound{left:47px}
+ body[data-mode=ar] #meter{left:50%;padding:10px 12px}
+ body[data-mode=home] #meter{position:static;transform:none}
  dialog{padding:22px 18px}
  #close{right:11px;top:12px}
  #tip{font-size:14px}
 }
+@media(max-width:360px){
+  #tools .icon{width:36px;height:38px}
+  body[data-mode=ar] #sound{left:42px}
+  #meter{gap:4px}
+  #rpm{font-size:22px}
+  body[data-mode=ar] #meter{padding:9px}
+}
 @media(max-height:520px) and (orientation:landscape){
- body[data-mode=home] #meter{top:calc(50vh - var(--top));left:7vw;flex-direction:column;align-items:center}
+ body[data-mode=home] #meter{position:absolute;top:calc(50vh - var(--top));left:7vw;flex-direction:column;align-items:center}
  #playArea{inset:4% 31% 4% 13%}
  body[data-mode=home] #control{bottom:48%;right:var(--right);transform:translateY(58%);width:27%;gap:13px}
  #actions{flex-direction:column;gap:9px;width:100%}

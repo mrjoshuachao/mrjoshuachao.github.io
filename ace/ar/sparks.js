@@ -1,4 +1,4 @@
-import {launch,advance} from './bounce.js?v=01197420ec178a44'
+import {launch,advance,createBouncePlan,flashTime} from './bounce.js?v=5320ade1c7cc49be'
 import {ringMid,ringLift} from './pose.js?v=3d34745437d8611f'
 
 // The ring lies in XY, one card-width per unit. Each instance carries its
@@ -6,7 +6,10 @@ import {ringMid,ringLift} from './pose.js?v=3d34745437d8611f'
 export function createSparks(THREE) {
   const root = new THREE.Group()
   root.name = 'ACE • sparks'
+  // Worst case at 4× zoom: <1.0 s through the final fade. 768 slots
+  // hold >1.18 s of AR births, including a full 80 ms update before stepping.
   const capacity = 768
+  const plan = createBouncePlan()
   const geometry = new THREE.InstancedBufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([
     -1,-1,0, 1,-1,0, 1,1,0, -1,1,0
@@ -108,7 +111,8 @@ export function createSparks(THREE) {
         if (alpha < 0.008) discard;
         vec3 rgb = mix(vColor.rgb, vec3(1.0,0.975,0.84), light * light);
         gl_FragColor = vec4(rgb,alpha);
-        #include <colorspace_fragment>
+        // The focus pass and direct canvas both composite in display space.
+        gl_FragColor = sRGBTransferOETF(gl_FragColor);
         gl_FragColor.rgb *= alpha + vColor.a * (0.05 * light + 0.14 * halo);
       }
     `
@@ -129,7 +133,7 @@ export function createSparks(THREE) {
   }
   reset()
 
-  function emit(angle, speed, power, age) {
+  function emit(angle, speed, power, age, isAR) {
     const i = cursor
     cursor = (cursor + 1) % capacity
     geometry.instanceCount = Math.min(capacity, geometry.instanceCount + 1)
@@ -141,37 +145,43 @@ export function createSparks(THREE) {
     const radius = 0.509 + random() * 0.012
     const dust = random() < 0.43
     const star = !dust && random() < 0.075
-    const lifespan = 0.21 + random() * (dust ? 0.44 : 0.32)
     const radial = (0.48 + random() * 1.16) * (dust ? 0.78 : 1) * (0.66 + 0.34 * power)
     const tangent = (0.10 + random()*0.63) * Math.min(1, speed/10) + (random()-0.5)*0.34
-    origin.setXYZW(i, x * radius, y * radius, ringMid + random()*0.065, epoch.value - age)
-    velocity.setXYZW(i, x*radial - y*tangent, y*radial + x*tangent,
-      (random()-0.14)*1.05, lifespan)
     const width = (star ? 0.0064 : dust ? 0.0023 : 0.0035) * (0.8 + random()*0.78)
-    const exposure = dust ? random()*0.011 : 0.022 + random()*0.082
-    shape.setXYZW(i, width, exposure, Number(star), (0.65 + power*0.35) * (dust ? 0.86 : 1))
     const bucket = Math.floor(((angle - azimuth) / tau % 1 + 1.25) % 1 * 6)
     const color = palette[random()<0.24 ? bucket : 6 + Math.floor(random()*4)]
     tint.setXYZ(i, color.r, color.g, color.b)
     const p=embers[i]
-    p.active=false
-    if(lift.value && !dust && random()<.31) {
-      // Slower embers leave the lower rim and drop onto the cover.
-      // The brisker jets leap outwards, carrying the spin onto the table.
-      const slow=random()<.38
-      const r=slow?.452+random()*.046:radius
-      const z=ringMid+(slow?-.11:(random()-.5)*.085)
-      const drift=radial*(slow?.22:1.63)
-      const spin=tangent*(slow?.66:1.45)
-      const rise=slow?-.45-random()*1.7:random()*5.5-1.75
-      // Simulate embers in book units so a pinch cannot move the floor.
-      launch(p,x*r*zoom,y*r*zoom,ringMid+(z-ringMid)*zoom,
-        (x*drift-y*spin)*zoom,(y*drift+x*spin)*zoom,rise,.85+.15*power)
-      p.birth=epoch.value-age
-      p.width=width*1.35
-      p.star=star
-      remaining=Math.max(remaining,1.58)
-    } else remaining = Math.max(remaining, lifespan - age)
+    if(!isAR) {
+      // Desktop showcase has no measured floor. Keep its long radial tails.
+      p.active=false
+      const lifespan = 0.21 + random() * (dust ? 0.44 : 0.32)
+      origin.setXYZW(i, x * radius, y * radius, ringMid + random()*0.065, epoch.value - age)
+      velocity.setXYZW(i, x*radial - y*tangent, y*radial + x*tangent,
+        (random()-0.14)*1.05, lifespan)
+      const exposure = dust ? random()*0.011 : 0.022 + random()*0.082
+      shape.setXYZW(i, width, exposure, Number(star), (0.65 + power*0.35) * (dust ? 0.86 : 1))
+      remaining=Math.max(remaining,lifespan-age)
+      return
+    }
+    // Every AR spark, including the fine dust, hits the same physical plane.
+    // Gliding embers leave the lower rim; brighter jets fly beyond the book.
+    const slow=random()<.24
+    const r=slow?.452+random()*.046:radius
+    const z=ringMid+(slow?-.11:(random()-.5)*.085)
+    const drift=radial*(slow?.22:1.83)
+    const spin=tangent*(slow?.66:1.45)
+    const rise=slow?-.45-random()*1.7:random()*6.4-1.25
+    const exposure=dust?.005+random()*.009:.018+random()*.042
+    const brightness=(.76+.24*power)*(dust?.64:1)
+    // Keep the fall and collision in book units so pinching cannot move the floor.
+    launch(p,x*r*zoom,y*r*zoom,ringMid+(z-ringMid)*zoom,
+      (x*drift-y*spin)*zoom,(y*drift+x*spin)*zoom,rise,brightness,random,plan,exposure)
+    p.birth=epoch.value-age
+    p.width=width*1.16
+    p.star=star
+    p.light=dust?.16:star?.85:.42
+    remaining=Math.max(remaining,1.08)
   }
 
   function integrate(dt) {
@@ -180,9 +190,9 @@ export function createSparks(THREE) {
       const p=embers[i]
       if(!p.active)continue
       advance(p,Math.min(dt,epoch.value-p.birth))
-      const impact=p.contact/.062
+      const impact=(p.contact/flashTime)**2
       origin.setXYZW(i,p.x/zoom,p.y/zoom,ringMid+(p.z-ringMid)/zoom,p.birth)
-      velocity.setXYZW(i,p.tailX/zoom,p.tailY/zoom,ringMid+(p.tailZ-ringMid)/zoom,p.active?1.6:0)
+      velocity.setXYZW(i,p.tailX/zoom,p.tailY/zoom,ringMid+(p.tailZ-ringMid)/zoom,p.active?1.08:0)
       shape.setXYZW(i,p.width*(.94+.65*impact),-1,
         Number(p.star||impact>.76),Math.min(1,p.power*(1+impact*.98)))
       touched=true
@@ -197,11 +207,11 @@ export function createSparks(THREE) {
     epoch.value += dt
     remaining -= dt
     const power = Math.min(1, Math.max(0, intensity))
-    carry += dt * power * (isAR?735:1100)
+    carry += dt * power * (isAR?650:1100)
     const count = Math.floor(carry)
     carry -= count
     if (count > 0) {
-      for (let j=0;j<count;j++) emit(angle, Math.max(0,speed), power, dt * (j + random()) / count)
+      for (let j=0;j<count;j++) emit(angle, Math.max(0,speed), power, dt * (j + random()) / count,isAR)
       origin.needsUpdate = velocity.needsUpdate = shape.needsUpdate = tint.needsUpdate = true
       root.visible = true
     } else if (remaining <= 0 && power <= 0) {
@@ -223,10 +233,10 @@ export function createSparks(THREE) {
       if(s[i+1]<0){
         const ember=embers[i/4]
         if(!ember.active)continue
-        callback(ember.x,ember.y,ember.z,rgb[j],rgb[j+1],rgb[j+2],ember.power)
+        callback(ember.x,ember.y,ember.z,rgb[j],rgb[j+1],rgb[j+2],ember.power*ember.light)
         if(ember.contact>0){
           callback(ember.hitX,ember.hitY,-ringLift,
-            1,.68,.22,ember.power*3.1*ember.contact/.062)
+            1,.68,.22,ember.power*ember.light*3.1*(ember.contact/flashTime)**2)
           count++
         }
         count++

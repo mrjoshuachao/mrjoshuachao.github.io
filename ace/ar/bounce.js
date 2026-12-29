@@ -5,18 +5,39 @@ import {ringLift} from './pose.js?v=3d34745437d8611f'
 const gravity=9.81/.105
 const floor=-ringLift
 const drag=1.9
-export function launch(p,x,y,z,vx,vy,vz,brightness,random=Math.random){
+export const flashTime=.048
+
+// Drawing without replacement keeps the 1/2 : 1/3 : 1/4 relative weights
+// exact even in short bursts. Each entry is the lower end of its range.
+export function createBouncePlan() {
+  const groups=[1,1,1,1,1,1,2,2,2,2,3,3,3]
+  let left=0
+  return (random=Math.random)=>{
+    if(!left)left=groups.length
+    const i=Math.floor(random()*left)
+    const first=groups[i]
+    groups[i]=groups[--left]
+    groups[left]=first
+    return first
+  }
+}
+
+const defaultPlan=createBouncePlan()
+export function launch(p,x,y,z,vx,vy,vz,brightness,random=Math.random,plan=defaultPlan,exposure=.006){
   p.x=p.tailX=x
   p.y=p.tailY=y
   p.z=p.tailZ=z
   p.vx=vx;p.vy=vy;p.vz=vz
-  p.life=0
+  p.life=p.flight=0
+  p.exposure=exposure
   p.alpha=brightness
-  p.limit=1+Number(random()<.73)+Number(random()<.42)
+  p.group=plan(random)
+  p.limit=p.group+Number(random()<.5)
   p.bounces=0
   p.rest=-1
   p.contact=0
-  p.elasticity=.52+random()*.13
+  // Keep the last hop of a long series visible, even on softer paper.
+  p.elasticity=.53+.042*(p.limit-1)+random()*.064
   p.active=true
 }
 
@@ -32,31 +53,27 @@ export function advance(p,dt){
     const t=Math.min(remaining,hit)
     const attenuation=Math.exp(-drag*t)
     const k=(1-attenuation)/drag
-    const x=p.x,y=p.y,z=p.z
     p.x+=p.vx*k
     p.y+=p.vy*k
-    p.z=Math.max(floor,z+p.vz*t-gravity*t*t*.5)
+    p.z=Math.max(floor,p.z+p.vz*t-gravity*t*t*.5)
     p.vx*=attenuation;p.vy*=attenuation
     p.vz-=gravity*t
-    const f=Math.min(1,.006/Math.max(.00001,t))
-    p.tailX=p.x+(x-p.x)*f
-    p.tailY=p.y+(y-p.y)*f
-    p.tailZ=p.z+(z-p.z)*f
+    p.flight+=t
     remaining-=t
     p.contact=Math.max(0,p.contact-t)
     if(t<hit)break
     p.z=floor
     p.hitX=p.x;p.hitY=p.y
-    p.contact=.062
+    p.contact=flashTime
+    p.flight=0
     p.paper=Math.abs(p.x)<=.5 && Math.abs(p.y)<=74/105
     if(p.bounces===p.limit){
       p.rest=0
       p.vz=0
-      p.tailX=p.x;p.tailY=p.y;p.tailZ=p.z
       break
     }
     p.bounces++
-    p.vz=impactSpeed*p.elasticity*(p.paper?.91:1)
+    p.vz=impactSpeed*p.elasticity*(p.paper?.955:1)
     p.vx*=p.paper?.66:.79
     p.vy*=p.paper?.66:.79
   }
@@ -65,6 +82,13 @@ export function advance(p,dt){
     p.contact=Math.max(0,p.contact-remaining)
     if(p.rest>=.12)p.active=false
   }
-  p.power=p.active?p.alpha*Math.pow(.78,p.bounces)*Math.exp(-.49*p.life)*
+  // Rewind the analytic arc for a shutter-length trail, independent of
+  // frame rate. Never cut across a collision or draw below the surface.
+  const lag=Math.min(p.flight,p.exposure,.12/Math.max(1,Math.abs(p.vz)))
+  const glide=Math.expm1(drag*lag)/drag
+  p.tailX=p.x-p.vx*glide
+  p.tailY=p.y-p.vy*glide
+  p.tailZ=Math.max(floor,p.z-p.vz*lag-gravity*lag*lag*.5)
+  p.power=p.active?p.alpha*Math.pow(.82,p.bounces)*Math.exp(-.58*p.life)*
     (p.rest<0?1:1-p.rest/.12):0
 }

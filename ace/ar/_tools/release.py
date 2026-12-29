@@ -2,6 +2,7 @@
 """Run python3 ace/ar/_tools/release.py before publishing AR changes.
 
 Stamp the static dependencies from the leaves up, then the HTML + version.txt.
+Migrate legacy labels to v1.0.0, then advance the patch for changed releases.
 No Node dependencies, changes to Pages configuration or client clock needed.
 Use --check to verify a release without writing files.
 """
@@ -15,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Quoted, relative URLs in our HTML, module imports, Worker URLs and fetch calls.
 URL = re.compile(rb"""(?P<quote>["'])(?P<file>(?:\./)?[\w./-]+\.(?:js|css|mind|webp|svg|pdf))(?:\?v=[\w.-]+)?(?P=quote)""")
 RELEASE = re.compile(rb'data-release="([a-f0-9]*)"')
-SHORT = re.compile(rb'<bdi id="releaseVersion">[a-f0-9]*</bdi>')
+LABEL = re.compile(rb'<bdi id="releaseVersion">(v\d+\.\d+\.\d+|[a-f0-9]{8}|)</bdi>')
 TIME = re.compile(rb'<time id="releaseTime" datetime="([^"]*)">[^<]*</time>')
 TAIPEI = timezone(timedelta(hours=8))
 
@@ -25,24 +26,30 @@ def digest(data):
 
 
 def release_info(html):
-    # Exclude generated fields so rechecking a release never changes its date.
-    for field in (RELEASE, SHORT, TIME):
+    for field in (RELEASE, LABEL, TIME):
         if len(field.findall(html)) != 1:
             raise ValueError(f'Missing or duplicate release field: {field.pattern!r}')
     previous = RELEASE.search(html)[1]
+    label = LABEL.search(html)[1]
     timestamp = TIME.search(html)[1].decode()
+    # Retain the visible version in the cache fingerprint. A rollback to
+    # identical assets with a new patch must also refresh the cached page.
     html = RELEASE.sub(b'data-release=""', html)
-    html = SHORT.sub(b'<bdi id="releaseVersion"></bdi>', html)
     html = TIME.sub(b'<time id="releaseTime" datetime=""></time>', html)
-    version = digest(html)
-    if previous == version and timestamp:
+    if label.startswith(b'v') and previous == digest(html):
         when = datetime.fromisoformat(timestamp)
         if when.tzinfo != TAIPEI:
             raise ValueError('Expected a release timestamp in Taiwan time')
     else:
+        if label.startswith(b'v'):
+            prefix, patch = label.rsplit(b'.', 1)
+            label = prefix + b'.' + str(int(patch) + 1).encode()
+        else:
+            label = b'v1.0.0'
+        html = LABEL.sub(b'<bdi id="releaseVersion">' + label + b'</bdi>', html)
         when = datetime.now(TAIPEI)
+    version = digest(html)
     html = RELEASE.sub(b'data-release="' + version + b'"', html)
-    html = SHORT.sub(b'<bdi id="releaseVersion">' + version[:8] + b'</bdi>', html)
     stamp = f'<time id="releaseTime" datetime="{when.isoformat(timespec="seconds")}">{when:%Y/%m/%d %H:%M}</time>'
     return TIME.sub(stamp.encode(), html), version
 
@@ -90,4 +97,4 @@ if __name__ == '__main__':
         raise SystemExit('Run release.py to update: ' + ', '.join(p.name for p in changed))
     for path in changed:
         path.write_bytes(files[path])
-    print('AR', files[ROOT / 'version.txt'].decode().strip(), 'updated', len(changed), 'files')
+    print('AR', LABEL.search(files[ROOT / 'index.html'])[1].decode(), 'updated', len(changed), 'files')

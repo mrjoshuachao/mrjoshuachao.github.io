@@ -1,20 +1,22 @@
 <!doctype html>
-<html lang="zh-Hant" data-release="f37fc8646b115e5f">
+<html lang="zh-Hant" data-release="05dc1527281a5b04">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#080a0f">
   <title>ACE Learning Cycle ｜ BEYOND REASONING</title>
   <meta name="description" content="以《BEYOND REASONING》書封喚出 ACE 學習循環。在螢幕上逆時針撥動 3D 圓環，讓火花綻放。">
-  <link rel="stylesheet" href="game.css?v=f94aced29bfc606c">
+  <link rel="stylesheet" href="game.css?v=dd45c0552097fb0d">
   <link rel="icon" href="dial.svg?v=94a39f9ef36d5966">
-  <link rel="modulepreload" href="./game.js?v=f872e9bc1501dbba">
-  <link rel="modulepreload" href="./view.js?v=46a460bd7c311b05">
+  <link rel="modulepreload" href="./game.js?v=2c8066d3488e697d">
+  <link rel="modulepreload" href="./view.js?v=1772f72b849497a5">
   <link rel="modulepreload" href="./vendor/three.module.min.js?v=3e690ac7d180b0aa">
 </head>
 <body data-mode="boot">
   <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="camera" viewBox="0 0 24 24"><path d="M3 6.8h3l1.5-2.3Q8 4 8.6 4h6.8q.7 0 1.1.5L18 6.8h3q1 0 1 1.6V19q0 1-1.5 1h-17Q2 20 2 18.6V8.4q0-1.6 1-1.6Z"/><circle cx="12" cy="13" r="4"/><path d="M18.7 10h.1"/></symbol>
+    <symbol id="volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5a5 5 0 0 1 0 7M19 5.5a9.2 9.2 0 0 1 0 13"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6"/></symbol>
     <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.1 9.4a3 3 0 1 1 4.2 2.5C12.5 12.4 12 13 12 14m0 3h.01"/></symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9m-17-2v11a1 1 0 0 0 1 1h4v-7h4v7h4a1 1 0 0 0 1-1V9"/></symbol>
@@ -36,6 +38,7 @@
       <button id="leave" class="icon" hidden aria-label="返回 3D 模式"><svg><use href="#cross"/></svg></button>
       <div id="meter"><output id="rpm">0</output><span>RPM</span></div>
       <nav>
+        <button id="sound" class="icon" aria-label="旋轉音效" aria-pressed="true" title="關閉音效"><svg aria-hidden="true"><use href="#volume"/></svg></button>
         <button id="reset" class="icon" aria-label="重設圓環" title="重設圓環"><svg><use href="#again"/></svg></button>
         <button id="instructions" class="icon" aria-label="怎麼玩" title="怎麼玩"><svg><use href="#help"/></svg></button>
       </nav>
@@ -74,8 +77,8 @@
       <div class="invitation">
         <button id="enableCamera"><svg aria-hidden="true"><use href="#camera"/></svg>啟用相機以體驗 AR 小遊戲</button>
         <small class="releaseInfo">
-          <span>版本 <bdi id="releaseVersion">f37fc864</bdi></span>
-          <span title="台灣時間（UTC+8）">最後更新 <time id="releaseTime" datetime="2026-12-29T15:21:25+08:00">2026/12/29 15:21</time></span>
+          <span>版本 <bdi id="releaseVersion">v1.0.0</bdi></span>
+          <span title="台灣時間（UTC+8）">最後更新 <time id="releaseTime" datetime="2026-12-29T15:38:47+08:00">2026/12/29 15:38</time></span>
         </small>
         <p>先讓書封入鏡。開啟方向感測，斜拍時也能轉動視角。</p>
       </div>
@@ -112,7 +115,7 @@
     <div id="guidePanel" hidden>
       <ol>
         <li><b>用手指逆時針撥動</b>在螢幕上沿圓環滑動後放手。順時針撥動有阻力，放手就會回彈。</li>
-        <li><b>連續撥動加速</b>圓環會逐漸亮起、閃爍，實拍背景會隨轉速變暗。減速時背景會慢慢變亮。加速到每分鐘 115 轉左右，整圈就會持續發光、噴出火花。</li>
+        <li><b>連續撥動加速</b>圓環會逐漸亮起、閃爍，實拍背景會隨轉速變暗。減速時背景會慢慢變亮。加速到每分鐘 115 轉左右，整圈就會持續發光，火花落地後會彈跳。旋轉聲會隨轉速變化，點喇叭圖示即可靜音。</li>
         <li><b>讓圓環浮在書封上</b>將 A6 書封平放在桌上，書封出現在畫面任一處都可以辨識。圓環會平躺在書封上方，底面離書封約 10 公分。稍微斜拍，就能看見懸浮的高度。</li>
         <li><b>從側面和底部看圓環</b>移動鏡頭，從低處看向圓環。看不清書封時，圓環會留在畫面內。允許動作與方向存取後，轉動手機也能改變視角。再對準書封就會自動定位。</li>
         <li><b>雙指縮放或翻看模型</b>兩指張開可放大，捏合可縮小。放手後會保留大小，點右上角的重設按鈕可恢復原尺寸。兩指同向滑動可翻看底面，放手後回到鏡頭視角。</li>
@@ -130,5 +133,5 @@
     <p id="updateStatus"></p>
     <button class="action accent" id="retryUpdate" hidden>重新載入</button>
   </section>
-  <script type="module" src="./boot.js?v=f6a613c41b892231"></script>
+  <script type="module" src="./boot.js?v=bfe2adc3df543b5c"></script>
 </body></html>

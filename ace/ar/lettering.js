@@ -54,7 +54,11 @@ export function createLettering(T) {
   // Inset the dark outline between the two white faces so the underside
   // also shows the white extruded letters.
   const trim=solid(title,.000270,.002,.0036,.0015,.00035)
-  trim.material=new T.MeshBasicMaterial({color:0x34313d})
+  // Match the other display-referred shaders with or without the lens pass.
+  trim.material=new T.ShaderMaterial({
+    vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'void main(){gl_FragColor=vec4(.204,.192,.239,1.);}'
+  })
   trim.visible=false
   mark.add(trim)
   labels.name='Floating cycle lettering'
