@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#1073d5">
-  <title>拾星小島｜Star Isle</title>
-  <meta name="description" content="在桌上的彩色卡片召喚立體燈塔島，點擊找回五顆星星。可直接拍攝自己的圖案。">
-  <link rel="stylesheet" href="game.css">
-  <link rel="icon" href="star.svg">
+  <meta name="theme-color" content="#080a0f">
+  <title>ACE Learning Cycle ｜ BEYOND REASONING</title>
+  <meta name="description" content="以《BEYOND REASONING》書封喚出 ACE 學習循環。在螢幕上逆時針撥動 3D 圓環，讓火花綻放。">
+  <link rel="stylesheet" href="game.css?v=cycle1">
+  <link rel="icon" href="dial.svg">
+  <link rel="preload" as="image" href="./cycle.webp">
   <link rel="modulepreload" href="./vendor/three.module.min.js">
 </head>
 <body data-mode="home">
   <svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="camera" viewBox="0 0 24 24"><path d="M3 6.8h3l1.5-2.3Q8 4 8.6 4h6.8q.7 0 1.1.5L18 6.8h3q1 0 1 1.6V19q0 1-1.5 1h-17Q2 20 2 18.6V8.4q0-1.6 1-1.6Z"/><circle cx="12" cy="13" r="4"/><path d="M18.7 10h.1"/></symbol>
-    <symbol id="controller" viewBox="0 0 24 24"><path d="M8 5h8c3.5 0 4.4 2.8 5.2 6l1 5.2c.6 3.8-2 4.6-4.1 2.6l-2.5-2.6H8.4l-2.5 2.6c-2.1 2-4.7 1.2-4.1-2.6l1-5.2C3.6 7.8 4.5 5 8 5Z"/><path d="M6 10.8h4m-2-2v4m7-1h.1m2.4-2.5h.1"/></symbol>
     <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.1 9.4a3 3 0 1 1 4.2 2.5C12.5 12.4 12 13 12 14m0 3h.01"/></symbol>
     <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
     <symbol id="home" viewBox="0 0 24 24"><path d="m2 11 10-9 10 9m-17-2v11a1 1 0 0 0 1 1h4v-7h4v7h4a1 1 0 0 0 1-1V9"/></symbol>
@@ -21,34 +21,38 @@
     <symbol id="again" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.2 7M4 5v6h6"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></symbol>
     <symbol id="print" viewBox="0 0 24 24"><path d="M6 8V3h12v5M6 17H3q-1 0-1-1v-5q0-2 2-2h16q2 0 2 2v5q0 1-1 1h-3M6 14h12v7H6zm12-2h.1"/></symbol>
-    <symbol id="turn" viewBox="0 0 24 24"><path d="M12 18c-5.6 0-10-2.3-10-5.5S6.4 7 12 7s10 2.3 10 5.5c0 1.9-1.8 3.5-4.7 4.5M9 15l3 3-3 3"/></symbol>
+    <symbol id="ccw" viewBox="0 0 24 24"><path d="M3 4v6h6M3.4 10a9 9 0 1 1 .8 6"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3"/></symbol>
   </svg>
   <main id="stage">
-    <div id="sky" aria-hidden="true"><div id="twinkles"></div></div>
+    <div id="sky" aria-hidden="true"></div>
     <video id="feed" autoplay muted playsinline></video>
-    <canvas id="world" aria-label="立體燈塔島，拖曳旋轉，點擊金色星星"></canvas>
-    <div id="targets"></div>
-    <section id="menu">
-      <h1><img src="title.webp" alt="拾星小島 STAR ISLE" draggable="false"></h1>
-      <button id="cards" class="floating left" aria-label="AR 卡片：顯示或更換圖案"><img class="current thumb" src="card.webp" alt="">AR 卡片</button>
-      <button id="instructions" class="floating right"><svg><use href="#help"/></svg><span>怎麼玩</span></button>
+    <div id="playArea"></div>
+    <canvas id="world" tabindex="0" aria-label="ACE Learning Cycle 立體圓環。逆時針撥動加速，也可按空白鍵。"></canvas>
+    <header id="tools">
+      <h1><img src="ace.svg" alt="Applied Creativity Engine"></h1>
+      <button id="leave" class="icon" hidden aria-label="返回 3D 模式"><svg><use href="#cross"/></svg></button>
+      <div id="meter"><output id="rpm">0</output><span>RPM</span></div>
+      <nav>
+        <button id="reset" class="icon" aria-label="重設圓環" title="重設圓環"><svg><use href="#again"/></svg></button>
+        <button id="instructions" class="icon" aria-label="怎麼玩" title="怎麼玩"><svg><use href="#help"/></svg></button>
+      </nav>
+    </header>
+    <footer id="control">
+      <p id="tip"><svg><use href="#ccw"/></svg><span>逆時針撥動圓環，讓火花綻放</span></p>
       <div id="actions">
-        <button class="action gold" id="start"><svg><use href="#camera"/></svg>開始 AR</button>
-        <button class="action" id="try"><svg><use href="#controller"/></svg>3D 試玩</button>
+        <button class="action accent" id="start"><svg><use href="#camera"/></svg>開始 AR</button>
+        <button class="action" id="cards"><img class="current thumb" src="card.webp?v=br1" alt="">AR 書封</button>
       </div>
-    </section>
-    <div id="hud" hidden>
-      <button id="leave" class="floating left round" aria-label="回主畫面"><svg><use href="#home"/></svg></button>
-      <div id="score" class="floating right" role="status"><img src="star.svg" alt="已收集星星"><b>0</b><span>/ 5</span></div>
-      <div id="tip" class="caption"><svg><use href="#turn"/></svg><span></span></div>
-    </div>
+    </footer>
+    <div class="spectrum" aria-hidden="true"></div>
     <div id="finder" hidden>
       <button class="small" id="changeCard">更換卡片</button>
       <div id="frame"><i></i><i></i><i></i><i></i><div></div></div>
-      <div id="scanHelp" class="caption"><img class="current" src="card.webp" alt="目標圖案"><span>請將整張卡片對準鏡頭</span></div>
+      <div id="scanHelp" class="caption"><img class="current" src="card.webp?v=br1" alt="目標圖案"><span>請將整張卡片對準鏡頭</span></div>
     </div>
     <section id="capture" hidden>
-      <button id="stopCapture" class="floating left round" aria-label="取消取圖"><svg><use href="#cross"/></svg></button>
+      <button id="stopCapture" class="icon left" aria-label="取消取圖"><svg><use href="#cross"/></svg></button>
       <p class="caption">從正上方拍攝，讓圖案填滿框內</p>
       <div id="shootControls">
         <div id="ratios"><button data-aspect="1.5" aria-pressed="true">橫式</button><button data-aspect="1" aria-pressed="false">方形</button><button data-aspect="0.6666667" aria-pressed="false">直式</button></div>
@@ -56,54 +60,47 @@
       </div>
     </section>
     <section id="busy" hidden>
-      <div class="loadingStar"><img src="star.svg" alt=""></div>
+      <div class="loader"><img src="dial.svg" alt=""></div>
       <strong id="progress" role="status"></strong><p id="busyInfo"></p>
       <button id="cancel" class="small">取消</button>
     </section>
     <section id="display" hidden>
-      <img class="current" alt="顯示給另一台裝置掃描的卡片圖案" src="card.webp">
-      <button id="stopDisplay" class="round floating right" aria-label="關閉卡片"><svg><use href="#cross"/></svg></button>
+      <img class="current" alt="顯示給另一台裝置掃描的卡片圖案" src="card.webp?v=br1">
+      <button id="stopDisplay" class="icon right" aria-label="關閉卡片"><svg><use href="#cross"/></svg></button>
     </section>
   </main>
   <dialog id="sheet" aria-labelledby="sheetTitle">
-    <button id="close" class="round" aria-label="關閉"><svg><use href="#cross"/></svg></button>
+    <button id="close" class="icon" aria-label="關閉"><svg><use href="#cross"/></svg></button>
     <h2 id="sheetTitle"></h2>
     <div id="cardPanel" hidden>
-      <button id="large" aria-label="放大顯示卡片"><img class="current" alt="目前辨識的圖案" src="card.webp"><svg><use href="#expand"/></svg></button>
+      <button id="large" aria-label="放大顯示卡片"><img class="current" alt="目前辨識的圖案" src="card.webp?v=br1"><svg><use href="#expand"/></svg></button>
       <div class="links">
         <button id="show"><svg><use href="#expand"/></svg>顯示卡片</button>
-        <a id="printCard" href="print.pdf" target="_blank" rel="noopener"><svg><use href="#print"/></svg>列印範例</a>
-        <button id="restore" hidden><svg><use href="#again"/></svg>換回範例</button>
+        <a id="printCard" href="print.pdf?v=br1" target="_blank" rel="noopener"><svg><use href="#print"/></svg>列印書封</a>
+        <button id="restore" hidden><svg><use href="#again"/></svg>換回書封</button>
       </div>
-      <p id="cardHelp">把範例印出來，或在另一台螢幕上顯示。也可以換成你手邊的彩色圖案。</p>
+      <p id="cardHelp"></p>
       <div class="pair">
         <button id="take"><svg><use href="#camera"/></svg>拍攝卡片</button>
         <button id="choose"><svg><use href="#photo"/></svg>選擇圖片</button>
       </div>
-      <p class="fine">圖片只在本機處理，重新整理後會恢復範例。</p>
-      <button id="use" class="action gold"><svg><use href="#camera"/></svg>開始 AR</button>
+      <p class="fine">圖片只在本機處理，重新整理後會恢復書封。</p>
+      <button id="use" class="action accent"><svg><use href="#camera"/></svg>開始 AR</button>
     </div>
     <div id="guidePanel" hidden>
       <ol>
-        <li><b>準備一張卡片</b>在「AR 卡片」列印範例，或在另一台螢幕上顯示。也能拍下自己的明信片，或從相簿選取同一張圖。</li>
-        <li><b>對準整張圖案</b>把卡片平放在光線均勻的桌面。用 Safari 或 Chrome 開啟網頁，點「開始 AR」並允許使用相機。從上方對準卡片，稍停一下。</li>
-        <li><b>收集 5 顆星星</b>慢慢移動裝置，讓卡片留在畫面裡。點一下金色星星就能收集。看不到小島時，重新對準卡片即可。</li>
+        <li><b>用手指逆時針撥動</b>在螢幕上沿圓環滑動後放手。順時針撥動有阻力，放手就會回彈。</li>
+        <li><b>連續撥動加速</b>圓環會逐漸亮起、閃爍。加速到每分鐘 115 轉左右，整圈就會持續發光、噴出火花。</li>
+        <li><b>讓圓環浮在書封上</b>列印《BEYOND REASONING》或在另一台裝置顯示封面。按「開始 AR」並允許相機，對準整張書封，再用手指撥動螢幕上的圓環。</li>
       </ol>
-      <p class="fine">手邊沒有卡片？用「3D 試玩」拖曳小島就能玩。</p>
-      <button id="goCards" class="action gold">準備 AR 卡片</button>
+      <button id="goCards" class="action accent">查看 AR 書封</button>
     </div>
     <div id="noticePanel" hidden>
       <p id="message"></p>
-      <button class="action gold" id="primary"></button>
+      <button class="action accent" id="primary"></button>
       <button class="plain" id="secondary"></button>
-    </div>
-    <div id="winPanel" hidden>
-      <div class="winStars"><img src="star.svg" alt=""><img src="star.svg" alt=""><img src="star.svg" alt=""><img src="star.svg" alt=""><img src="star.svg" alt=""></div>
-      <p>你找回了散落在燈塔周圍的 5 顆星星！</p>
-      <button class="action gold" id="replay"><svg><use href="#again"/></svg>再玩一次</button>
-      <button class="plain" id="return">回主畫面</button>
     </div>
   </dialog>
   <input hidden type="file" accept="image/*" id="file">
-  <script type="module" src="game.js"></script>
+  <script type="module" src="game.js?v=cycle1"></script>
 </body></html>

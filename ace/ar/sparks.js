@@ -1,0 +1,163 @@
+// The ring lies in XY, one card-width per unit. Each instance carries its
+// launch state; the GPU draws both the hot tip and its short exposure trail.
+export function createSparks(THREE) {
+  const root = new THREE.Group()
+  root.name = 'ACE • sparks'
+  const capacity = 768
+  const geometry = new THREE.InstancedBufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute([
+    -1,-1,0, 1,-1,0, 1,1,0, -1,1,0
+  ], 3))
+  geometry.setIndex([0,1,2,0,2,3])
+  const attribute = (name, count) => {
+    const data = new THREE.InstancedBufferAttribute(new Float32Array(capacity * count), count)
+    data.setUsage(THREE.DynamicDrawUsage)
+    geometry.setAttribute(name, data)
+    return data
+  }
+  const origin = attribute('launch', 4)
+  const velocity = attribute('velocity', 4)
+  const shape = attribute('shape', 4)
+  const tint = attribute('tint', 3)
+  const epoch = {value: 0}
+  const material = new THREE.ShaderMaterial({
+    uniforms: {now: epoch},
+    transparent: true, depthWrite: false, depthTest: true, toneMapped: false,
+    // Keep a pigmented edge against light camera footage while letting the
+    // hot core and soft halo add energy to darker backgrounds.
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation,
+    vertexShader: `
+      uniform float now;
+      attribute vec4 launch, velocity, shape;
+      attribute vec3 tint;
+      varying vec4 vColor;
+      varying vec4 vShape;
+
+      // Closed-form motion under linear air resistance and gravity.
+      vec3 trajectory(float age) {
+        const float k = 1.85;
+        float glide = (1.0 - exp(-k * age)) / k;
+        vec3 p = launch.xyz + velocity.xyz * glide;
+        p.z -= 2.35 * (age - glide) / k;
+        return p;
+      }
+
+      void main() {
+        float age = now - launch.w;
+        if (age < 0.0 || age >= velocity.w) {
+          gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          return;
+        }
+        float phase = age / velocity.w;
+        vec3 p = trajectory(age);
+        vec3 head = (modelViewMatrix * vec4(p, 1.0)).xyz;
+        vec3 tail = (modelViewMatrix * vec4(trajectory(max(0.0,age - shape.y)), 1.0)).xyz;
+        // Work in the camera plane. The correction for perspective keeps
+        // ribbons aligned at oblique angles and under MindAR's anchor scale.
+        vec2 axis = head.xy - tail.xy * (head.z / min(tail.z, -0.0001));
+        float span = length(axis);
+        vec2 dir = span > 0.00001 ? axis / span : vec2(1.0, 0.0);
+        float unit = length(modelViewMatrix[0].xyz);
+        float width = shape.x * unit * (1.0 - 0.46 * phase);
+        float reach = mix(4.5, 8.0, shape.z);
+        float trail = span / max(0.000001, width);
+        vec2 q = vec2(position.x * reach + min(position.x, 0.0) * trail, position.y * reach);
+        head.xy += width * (dir * q.x + vec2(-dir.y, dir.x) * q.y);
+        gl_Position = projectionMatrix * vec4(head, 1.0);
+        float pulse = 0.84 + 0.16 * sin(age * 58.0 + launch.w * 257.0);
+        float fade = (1.0 - smoothstep(0.27, 1.0, phase)) * smoothstep(0.0,0.065,p.z);
+        vColor = vec4(tint, pulse * fade * shape.w);
+        vShape = vec4(q, trail, shape.z);
+      }
+    `,
+    fragmentShader: `
+      varying vec4 vColor;
+      varying vec4 vShape;
+      void main() {
+        vec2 p = vShape.xy;
+        float len = max(0.001, vShape.z);
+        float s = clamp(1.0 + p.x / len, 0.0, 1.0);
+        float r2 = dot(p,p);
+        float core = exp2(-1.8 * r2);
+        float haze = exp2(-0.24 * r2);
+        float taper = p.y / (0.20 + 0.60 * s);
+        float tail = s * exp2(-taper * taper) * step(p.x, 0.0);
+        float glow = s * exp2(-0.28 * p.y * p.y) * step(p.x,0.0);
+        float rays = 0.0;
+        if (vShape.w > 0.5) {
+          vec2 d = abs(p);
+          rays = exp2(-3.0 * min(d.x,d.y) - 0.07 * r2);
+        }
+        float light = max(core, max(tail * 0.81, rays));
+        float halo = max(haze, glow);
+        float alpha = vColor.a * min(1.0, light * 1.4 + halo * 0.32);
+        if (alpha < 0.008) discard;
+        vec3 rgb = mix(vColor.rgb, vec3(1.0,0.975,0.84), light * light);
+        gl_FragColor = vec4(rgb,alpha);
+        #include <colorspace_fragment>
+        gl_FragColor.rgb *= alpha + vColor.a * (0.05 * light + 0.14 * halo);
+      }
+    `
+  })
+  const sparks = new THREE.Mesh(geometry, material)
+  sparks.frustumCulled = false
+  sparks.renderOrder = 20
+  root.add(sparks)
+  const palette = [0x00f4a4,0x6aff14,0xeeb800,0xff850b,0xff392c,0xf20072,
+                   0xffa329,0xffcd55,0xffdc8b,0xffe7a2].map(c => new THREE.Color(c))
+  const random = Math.random
+  const tau = Math.PI * 2
+  let cursor, remaining, carry
+  function reset() {
+    root.visible = false
+    cursor = geometry.instanceCount = remaining = carry = epoch.value = 0
+  }
+  reset()
+
+  function emit(angle, speed, power, age) {
+    const i = cursor
+    cursor = (cursor + 1) % capacity
+    geometry.instanceCount = Math.min(capacity, geometry.instanceCount + 1)
+    // Some particles cluster in rotating jets, others emerge between jets.
+    const azimuth = angle - age * speed + (random() < 0.56
+      ? Math.floor(random()*16) * tau/16 + (random()-0.5)*0.08
+      : random()*tau)
+    const x = Math.cos(azimuth), y = Math.sin(azimuth)
+    const radius = 0.509 + random() * 0.012
+    const dust = random() < 0.43
+    const star = !dust && random() < 0.075
+    const lifespan = 0.21 + random() * (dust ? 0.44 : 0.32)
+    const radial = (0.48 + random() * 1.16) * (dust ? 0.78 : 1) * (0.66 + 0.34 * power)
+    const tangent = (0.10 + random()*0.63) * Math.min(1, speed/10) + (random()-0.5)*0.34
+    origin.setXYZW(i, x * radius, y * radius, 0.16 + random()*0.065, epoch.value - age)
+    velocity.setXYZW(i, x*radial - y*tangent, y*radial + x*tangent,
+      (random()-0.14)*1.05, lifespan)
+    const width = (star ? 0.0064 : dust ? 0.0023 : 0.0035) * (0.8 + random()*0.78)
+    const exposure = dust ? random()*0.011 : 0.022 + random()*0.082
+    shape.setXYZW(i, width, exposure, Number(star), (0.65 + power*0.35) * (dust ? 0.86 : 1))
+    const bucket = Math.floor(((angle - azimuth) / tau % 1 + 1.25) % 1 * 6)
+    const color = palette[random()<0.24 ? bucket : 6 + Math.floor(random()*4)]
+    tint.setXYZ(i, color.r, color.g, color.b)
+    remaining = Math.max(remaining, lifespan - age)
+  }
+
+  function update(t, dt, intensity, angle, speed) {
+    if (!root.visible && intensity <= 0) return
+    dt = Math.min(0.08, Math.max(0, dt))
+    epoch.value += dt
+    remaining -= dt
+    const power = Math.min(1, Math.max(0, intensity))
+    carry += dt * power * 1100
+    const count = Math.floor(carry)
+    carry -= count
+    if (count > 0) {
+      for (let j=0;j<count;j++) emit(angle, Math.max(0,speed), power, dt * (j + random()) / count)
+      origin.needsUpdate = velocity.needsUpdate = shape.needsUpdate = tint.needsUpdate = true
+      root.visible = true
+    } else if (remaining <= 0 && power <= 0) {
+      reset()
+    }
+  }
+  return { root, update, reset }
+}

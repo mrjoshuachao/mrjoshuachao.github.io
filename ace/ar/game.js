@@ -1,29 +1,39 @@
-import {createView} from './view.js'
-import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js'
+import {createView} from './view.js?v=cycle1'
+import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=cycle1'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible
 const click = (id,fn)=>el(id).onclick=fn
 const text = (id,string)=>el(id).textContent=string
-const tip = (message,rotate=false)=>{
-  el('tip').querySelector('span').textContent=message
-  el('tip').querySelector('svg').style.visibility=rotate?'visible':'hidden'
-  el('tip').querySelector('svg').style.width=rotate?'1.35em':'0'
+let mode='home',current=sample,aspect=1.5,task=0,scanTimer,view,lastRpm=-1,lastStatus=''
+function report(speed,blocked,heat) {
+  const rpm=Math.round(speed*30/Math.PI)
+  if(rpm!==lastRpm) {
+    lastRpm=rpm
+    text('rpm',rpm)
+  }
+  const status=blocked?'reverse':heat>.15?'fire':rpm>22?'glow':'idle'
+  if(status===lastStatus)return
+  lastStatus=document.body.dataset.spin=status
+  const captions={
+    reverse:'順時針會回彈，試試逆時針',
+    idle:'逆時針撥動圓環，讓火花綻放',
+    glow:'繼續逆時針撥動，加速到 115 RPM',
+    fire:'火花綻放！保持轉速'
+  }
+  el('tip').querySelector('span').textContent=captions[status]
+  el('tip').querySelector('use').setAttribute('href',status==='fire'?'#spark':'#ccw')
 }
-let mode='home',current=sample,aspect=1.5,panel,score=0,task=0,wonTimer,scanTimer,view
 const modal = el('sheet')
 
 function sheet(which,title) {
-  panel=which
-  for (const k of ['card','guide','notice','win']) show(k+'Panel',k===which)
+  for (const k of ['card','guide','notice']) show(k+'Panel',k===which)
   text('sheetTitle',title)
   if (!modal.open) modal.showModal()
   modal.scrollTop=0
 }
 function dismiss() {
   if (modal.open) modal.close()
-  if (panel==='win') home()
-  panel=null
 }
 function notice(title,message,primary,action,secondary,extra) {
   text('message',message)
@@ -37,8 +47,8 @@ function cards() {
   const isDefault=current===sample
   show('restore',!isDefault)
   show('printCard',isDefault)
-  text('cardHelp',isDefault?'把範例印出來，或在另一台螢幕上顯示。也可以換成你手邊的彩色圖案。':current.weak?'圖案細節較少，可能不易辨識。可先試試看，或換成明暗對比更強的圖。':'已設定自己的圖案。開始 AR 後，請對準這張圖案的實體卡片或螢幕。')
-  sheet('card',isDefault?'AR 卡片':'我的 AR 卡片')
+  text('cardHelp',isDefault?'列印 A6 書封，或在另一台螢幕上顯示。也可以改用自己的圖案。':current.weak?'圖案細節較少，可能不易辨識。可先試試看，或換成明暗對比更強的圖。':'已設定自己的圖案。開始 AR 後，請對準這張圖案的實體卡片或螢幕。')
+  sheet('card',isDefault?'AR 書封':'我的 AR 卡片')
 }
 function useCard(card) {
   current=card
@@ -48,12 +58,12 @@ function useCard(card) {
 function displayCard() {
   dismiss()
   show('display')
-  el('menu').inert=true
+  el('tools').inert=el('control').inert=true
   el('stopDisplay').focus()
 }
 function hideCard() {
   show('display',false)
-  el('menu').inert=false
+  el('tools').inert=el('control').inert=false
   cards()
 }
 function progress(message,info) {
@@ -61,25 +71,20 @@ function progress(message,info) {
   text('busyInfo',info)
   show('busy')
 }
-function resetScore() {
-  score=0
-  el('score').querySelector('b').textContent='0'
-}
 function setMode(next) {
   ++task
-  clearTimeout(wonTimer)
   clearTimeout(scanTimer)
   stop()
   mode=document.body.dataset.mode=next
+  document.body.classList.toggle('scanning',mode==='ar')
   if (modal.open) modal.close()
-  panel=null
   show('busy',false)
-  show('menu',mode==='home')
-  show('hud',mode==='ar'||mode==='demo')
-  show('tip',mode==='demo')
+  show('control',mode==='home')
+  show('tools',mode!=='capture')
+  show('actions',mode==='home')
+  show('leave',mode==='ar')
   show('finder',false)
   show('capture',false)
-  resetScore()
   view?.setMode(mode)
 }
 function home() {setMode('home')}
@@ -88,11 +93,7 @@ function check3D() {
   notice('無法啟動 3D','請在支援 WebGL 的 Safari 或 Chrome 開啟遊戲。你也可以先在這台裝置上顯示卡片。','顯示卡片',displayCard,'重新載入',()=>location.reload())
   return false
 }
-function demo() {
-  if(!check3D()) return
-  tip('拖曳旋轉小島，點擊收集 5 顆星星',true)
-  setMode('demo')
-}
+function demo() {home()}
 function resize() {
   view?.resize()
   if (mode==='ar'||mode==='capture') fitFrame(mode==='ar'?current.aspect:aspect,mode==='capture')
@@ -100,13 +101,11 @@ function resize() {
 function scanState(found) {
   clearTimeout(scanTimer)
   show('finder',!found)
-  show('tip',found)
-  if (found) {
-    tip('移動裝置，點擊金色星星')
-  } else {
+  show('control',found)
+  document.body.classList.toggle('scanning',!found)
+  if (!found) {
     const caption=el('scanHelp').querySelector('span')
-    text('changeCard',score?'換卡重玩':'更換卡片')
-    caption.textContent=score?'重新對準卡片就能繼續':'請將整張卡片對準鏡頭'
+    caption.textContent=current===sample?'請對準整張書封':'請對準整張卡片'
     scanTimer=setTimeout(()=>caption.textContent='靠近一點，避開反光並保持穩定',6500)
   }
 }
@@ -129,17 +128,6 @@ function launch(shooting=false) {
     }
   })
 }
-function collected() {
-  ++score
-  el('score').querySelector('b').textContent=String(score)
-  el('score').classList.remove('pop')
-  void el('score').offsetWidth
-  el('score').classList.add('pop')
-  if(score===5) {
-    tip('五顆星星都找到了！')
-    wonTimer=setTimeout(()=>sheet('win','全數收集！'),610)
-  } else if(mode==='demo') tip('拖曳旋轉小島，尋找其他星星',true)
-}
 async function prepare(source) {
   home()
   const id=task
@@ -155,7 +143,7 @@ async function prepare(source) {
   } catch(e) {
     if(id!==task) return
     show('busy',false)
-    notice('請換一張圖案',e.message,'選擇圖片',()=>el('file').click(),'回到 AR 卡片',cards)
+    notice('請換一張圖案',e.message,'選擇圖片',()=>el('file').click(),'回到 AR 書封',cards)
   }
 }
 function cancelTask() {
@@ -166,7 +154,7 @@ function cancelTask() {
 
 click('cards',cards)
 click('changeCard',()=>{home();cards()})
-click('goCards',cards)
+click('goCards',()=>{home();cards()})
 click('instructions',()=>sheet('guide','怎麼玩'))
 click('close',dismiss)
 modal.addEventListener('cancel',e=>{e.preventDefault();dismiss()})
@@ -198,23 +186,14 @@ click('snap',()=>{
     prepare(()=>c)
   }catch(e) {
     home()
-    notice('請重新拍攝',e.message,'重新拍攝',()=>launch(true),'回到 AR 卡片',cards)
+    notice('請重新拍攝',e.message,'重新拍攝',()=>launch(true),'回到 AR 書封',cards)
   }
 })
 click('cancel',cancelTask)
 click('start',()=>launch())
 click('use',()=>launch())
-click('try',demo)
+click('reset',()=>view?.reset())
 click('leave',home)
-click('return',home)
-click('replay',()=>{
-  panel=null
-  modal.close()
-  resetScore()
-  view.reset()
-  if (mode==='demo') demo()
-  else tip('移動裝置，點擊金色星星')
-})
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape'||modal.open) return
   if(!el('display').hidden) hideCard()
@@ -231,11 +210,5 @@ el('world').addEventListener('webglcontextlost',e=>{
   home()
   notice('3D 畫面中斷','請重新開啟遊戲，或先在此裝置顯示卡片。','重新開啟',()=>location.reload(),'顯示卡片',displayCard)
 })
-for(let i=0;i<25;i++) {
-  const spark=document.createElement('i')
-  const w=i%3?8:18
-  spark.style.cssText='width:'+w+'px;height:'+w*1.4+'px;left:'+((i*33.9+7)%97)+'%;top:'+((i*17.1+12)%68)+'%;animation-delay:'+(-i*.53)+'s'
-  el('twinkles').appendChild(spark)
-}
-try {view=createView(collected)} catch(e){console.warn('WebGL',e)}
+try {view=createView(report)} catch(e){console.warn('WebGL',e);if(!location.search.includes('card')) check3D()}
 if(new URLSearchParams(location.search).has('card')) displayCard()
