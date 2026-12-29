@@ -1,5 +1,5 @@
 import {createView} from './view.js?v=stand1'
-import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=stand1'
+import {stop,fitFrame,sample,compileCard,startCamera,captureImage,fileImage} from './tracking.js?v=stand2'
 
 const el = id=>document.getElementById(id)
 const show = (id,visible=true)=>el(id).hidden=!visible

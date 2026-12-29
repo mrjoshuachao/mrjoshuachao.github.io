@@ -44,6 +44,26 @@ export function fitFrame(aspect,shooting) {
   frame.style.height=(width/aspect)+'px'
 }
 
+// With the ring standing far above the page, a fit to the title alone
+// can put its centre well outside the book. Ask the bundled MindAR tracker
+// to reacquire when only a single band of print supports the pose.
+function requirePageCoverage(controller,w,h) {
+  const tracker=controller.tracker
+  const measure=tracker.track.bind(tracker)
+  tracker.track=(...args)=>{
+    const hit=measure(...args)
+    let top=0,bottom=0,left=0,right=0
+    for(const {x,y} of hit.worldCoords){
+      if(y<h*.46)top++
+      if(y>h*.56)bottom++
+      if(x<w*.4)left++
+      if(x>w*.6)right++
+    }
+    if(top<3 || bottom<3 || left<2 || right<2)return {worldCoords:[],screenCoords:[]}
+    return hit
+  }
+}
+
 // Start getUserMedia directly inside the player's button gesture.
 export async function startCamera({target,view,progress,onReady,onFound,onError}) {
   stop()
@@ -82,7 +102,7 @@ export async function startCamera({target,view,progress,onReady,onFound,onError}
     if (!target.bytes && !standard) {
       // The matching template uses the printed typography alone. Ignore
       // the accent bar so colour and monochrome prints share one target.
-      standard = fetch('./isle.mind?v=text1').then(r=>{
+      standard = fetch('./isle.mind?v=text2').then(r=>{
         if (!r.ok) throw new Error('範例卡無法載入')
         return r.arrayBuffer()
       }).catch(err=>{standard=undefined;throw err})
@@ -105,6 +125,7 @@ export async function startCamera({target,view,progress,onReady,onFound,onError}
       }
     })
     const {dimensions:[[w,h]]}=controller.addImageTargetsFromBuffer(bytes)
+    if(target===sample)requirePageCoverage(controller,w,h)
     view.setTracking(controller,w,h)
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
     if (!active()) return
