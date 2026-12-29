@@ -1,7 +1,7 @@
 import {arc,sampleArc} from './pigment.js?v=20d805b7752564a1'
 import {tubeRadius,ringMid,ringRadius} from './pose.js?v=0ef9379de238a103'
 import {createSparks,sparkStart} from './sparks.js?v=8f91834b356da9a8'
-import {createLettering} from './lettering.js?v=9e6a32b0eef6fe1c'
+import {createLettering} from './lettering.js?v=c444fb946505e03d'
 import {maxGestureSpeed} from './motion.js?v=a1b849944488c95e'
 const tau=Math.PI*2
 const clamp=x=>Math.min(1,Math.max(0,x))
@@ -52,44 +52,47 @@ function cappedTube(T) {
 export function createRing(T) {
   const root=new T.Group(),rotor=new T.Group()
   const sparks=createSparks(T)
-  const {labels,mark,shade,trim,strokes}=createLettering(T)
-  // Sweep the original glyph silhouettes through the same arc as the
-  // solid letters. Work in rotor space so the trails stay on the floating
-  // lettering plane at every viewing angle and never blur the camera feed.
-  const shutter={value:0},opacity=labels.material.uniforms.opacity
-  const exposure=new T.Mesh(new T.RingGeometry(.35,.436,144),new T.ShaderMaterial({
-    uniforms:{strokes:{value:strokes},shutter,opacity},
+  const {labels,mark,shade,trim,strokes,trails}=createLettering(T)
+  const {opacity,wave}=labels.material.uniforms
+  const shutter={value:0},waveRate={value:0}
+  // Sample the same rigid glyph at its previous angle AND height. A flat
+  // shutter plane would leave an unrelated halo below the crests.
+  const exposure=new T.Mesh(trails,new T.ShaderMaterial({
+    uniforms:{strokes:{value:strokes},shutter,opacity,wave,waveRate},
     transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
     vertexShader:`
-      varying vec2 local;
+      attribute vec2 wavePhase;
+      attribute float age;
+      uniform vec3 wave;
+      uniform float shutter,waveRate,opacity;
+      varying vec2 tex;
+      varying float weight;
+      mat2 rotateBy(float a){
+        float c=cos(a),s=sin(a);
+        return mat2(c,s,-s,c);
+      }
       void main(){
-        local=position.xy;
-        vec4 eye=modelViewMatrix*vec4(position,1.);
+        float angle=shutter*age;
+        vec2 xy=rotateBy(-angle)*position.xy;
+        float z=wave.z+dot(wave.xy,rotateBy(-angle*waveRate)*wavePhase);
+        vec4 eye=modelViewMatrix*vec4(xy,z,1.);
         if(dot(normalMatrix*vec3(0.,0.,1.),eye.xyz)>0.)
-          eye=modelViewMatrix*vec4(position.xy,-.0146,1.);
+          eye=modelViewMatrix*vec4(xy,z-.0146,1.);
         gl_Position=projectionMatrix*eye;
+        tex=uv;
+        weight=(1.4-.8*age)*(1.-opacity)/${trails.instanceCount}.;
       }`,
     fragmentShader:`
       uniform sampler2D strokes;
-      uniform float shutter,opacity;
-      varying vec2 local;
+      varying vec2 tex;
+      varying float weight;
       void main(){
-        // Inverse rotation samples earlier positions of the rotor. The
-        // front edge is a little stronger than the end of the exposure.
-        float stepAngle=shutter/16.;
-        float s=sin(stepAngle), c=cos(stepAngle);
-        mat2 advance=mat2(c,s,-s,c);
-        vec2 p=local;
-        float coverage=0.;
-        for(int j=0;j<16;j++){
-          p=advance*p;
-          coverage+=texture2D(strokes,p+.5,.35).a*(1.375-.05*float(j));
-        }
-        float a=coverage*(1.-opacity)/16.;
-        if(a<.003)discard;
+        float a=texture2D(strokes,tex).a*weight;
+        if(a<.001)discard;
         gl_FragColor=vec4(.99,.995,1.,a);
       }`
   }))
+  exposure.frustumCulled=false
   exposure.name='Rotational exposure'
   exposure.position.z=labels.position.z+.0138
   exposure.renderOrder=3
@@ -104,7 +107,7 @@ export function createRing(T) {
   ramp.needsUpdate=true
   root.add(rotor,mark)
   const cameraMode={value:0}
-  const uniforms={shade:{value:shade},shutter,ramp:{value:ramp},cameraMode,energy:{value:0},heat:{value:0}}
+  const uniforms={shade:{value:shade},shutter,wave,ramp:{value:ramp},cameraMode,energy:{value:0},heat:{value:0}}
   const vert=`
     varying vec2 coord;
     varying vec3 eye,norm;
@@ -137,6 +140,7 @@ export function createRing(T) {
       varying float turn;
       uniform sampler2D shade,ramp;
       uniform float shutter;
+      uniform vec3 wave;
       vec3 sampleInk(float at){
         return texture2D(ramp,vec2((max(0.,at)*24.+.5)/25.,.5)).rgb;
       }
@@ -165,7 +169,11 @@ export function createRing(T) {
         base+=vec3(.3,.5,.75)*rim*.52;
 
         base+=energy*(dye*.38+vec3(.125,.12,.08))+.12*heat*rim;
-        vec2 projected=local.xy+vec2(-.10,.145)*(.181-local.z);
+        // Third harmonic of the local polar angle follows the letters.
+        vec2 d=normalize(local.xy);
+        vec2 crest=d*(4.*d*d-3.)*vec2(1.,-1.);
+        float lift=wave.z+dot(wave.xy,crest);
+        vec2 projected=local.xy+vec2(-.10,.145)*(.181+lift-local.z);
         float shadow=texture2D(shade,projected+.5).a;
         if(shutter>0.){
           float c=cos(.5*shutter),s=sin(.5*shutter);
@@ -173,7 +181,7 @@ export function createRing(T) {
           vec2 q=advance*projected;
           shadow=(shadow+texture2D(shade,q+.5).a+texture2D(shade,advance*q+.5).a)/3.;
         }
-        base*=1.-.21*shadow*smoothstep(.0,.07,local.z);
+        base*=1.-(.21-.95*lift)*shadow*smoothstep(.0,.07,local.z);
         float alpha=1.-smoothstep(300./360.,1.,turn);
         if(alpha<.005)discard;
         gl_FragColor=vec4(base,alpha);
@@ -256,6 +264,23 @@ export function createRing(T) {
     if(!target && rise<.00005)rise=0
     mark.position.z=restHeight+rise
   }
+  // Phase is integrated in the rotating frame. The wave travels back
+  // through the glyphs, leaving a slower, visible roll in the camera view.
+  let travel=0,waveStrength=0
+  function rollLetters(speed,dt,reduce){
+    const power=clamp(speed/maxGestureSpeed)
+    const target=Math.pow(power,.72)*(reduce?.25:1)
+    waveStrength+=(target-waveStrength)*(1-Math.exp(-dt/(target>waveStrength?.10:.15)))
+    if(!target && waveStrength<.0005)waveStrength=0
+    // The observer sees (3 - rate) crests per turn. Move this closer
+    // to three for a slower sweep when reduced motion is enabled.
+    waveRate.value=reduce?2.75:2.35
+    travel=(travel+dt*speed*waveRate.value)%tau
+    // Keep the bottom of every letter clear of the tube, even at full
+    // speed. The tallest face remains inside the .52 visibility sphere.
+    const amplitude=.061*waveStrength
+    wave.value.set(amplitude*Math.cos(travel),-amplitude*Math.sin(travel),.024*waveStrength)
+  }
   let level=0,heat=0,phase=0
   function setExposure(speed,reduce){
     // A fixed virtual exposure time avoids longer trails on dropped frames.
@@ -265,10 +290,11 @@ export function createRing(T) {
     shutter.value=blend*speed*.0075
     exposure.visible=shutter.value>.002
     labels.material.transparent=exposure.visible
-    opacity.value=exposure.visible?1-.64*blend:1
+    opacity.value=exposure.visible?1-.49*blend:1
   }
   function reset(){
-    level=heat=phase=rise=0
+    level=heat=phase=rise=travel=waveStrength=0
+    wave.value.set(0,0,0)
     mark.position.z=restHeight
     setExposure(0,false)
     sparks.reset()
@@ -288,6 +314,7 @@ export function createRing(T) {
     rotor.rotation.z=aura.rotation.z=wheel.angle
     cameraMode.value=isAR?1:0
     liftTitle(speed,dt,isAR,reduce)
+    rollLetters(speed,dt,reduce)
     trim.visible=isAR
     ticks.visible=!isAR
     const impacts=sparks.update(t,dt,heat<.03?0:heat*(reduce?.36:1),wheel.angle,speed,isAR,zoom)

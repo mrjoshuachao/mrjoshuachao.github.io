@@ -5,7 +5,7 @@ import {createFollower} from './follow.js?v=4f0e2a4801d06c10'
 import {createVisibility} from './visibility.js?v=90237963ff08f653'
 import {createTurn} from './orientation.js?v=872685e57140cac7'
 import {Wheel} from './motion.js?v=a1b849944488c95e'
-import {createRing} from './ring.js?v=3647dc434c570a49'
+import {createRing} from './ring.js?v=208d8262d302628a'
 import {createSurfaceLight} from './light.js?v=27a7ac7210ba5190'
 
 const el=id=>document.getElementById(id)
