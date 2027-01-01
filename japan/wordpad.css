@@ -32,7 +32,7 @@
 .wp-paper{display:grid;grid-template-columns:46px minmax(0,1fr);min-width:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .wp-gutter{touch-action:pan-y}
 .wp-gutter b{display:flex;justify-content:center;align-items:center;color:var(--faint);font:700 16px var(--tw);border-bottom:1px solid var(--border);background:#f3ddbd}
-.wp-gutter b:nth-child(n+8){color:#733322;background:#eac49f}
+.wp-gutter b:last-child{color:#733322;background:#eac49f}
 .wp-gutter b.wp-done{color:#876e58;background:#eddbc3}
 .wp-gutter b.wp-active{color:var(--paper);background:var(--vermilion)}
 .wp-sheet{position:relative;isolation:isolate;min-width:0;background:var(--writing-paper);border:1px solid var(--border);border-radius:3px;touch-action:none;overscroll-behavior:contain}
@@ -62,7 +62,7 @@
 .wp-guides>div:not(.wp-past,.wp-future){box-shadow:inset 0 -2px var(--vermilion)}
 .wp-review .wp-guides>div{box-shadow:inset 0 -1px var(--border)}
 .wp-review .wp-sheet canvas{cursor:default}
-.wp-guides>div:nth-child(n+8) span{background:transparent}
+.wp-guides>div:last-child span{background:transparent}
 .wp-sheet canvas{
  position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none;cursor:crosshair;
  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent

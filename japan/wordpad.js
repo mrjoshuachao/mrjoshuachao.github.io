@@ -32,20 +32,21 @@ window.wordPad=(function wordPadModule(){
     })
   }
   const reads=new Map(),positions=new Map()
-  // Keep the surviving hints in their original cells. Short words run out
-  // of letters before row 8. A missing letter never reappears further down.
-  function examples(letters){
-    const indexes=letters.map((c,i)=>/[、。！？・\s]/u.test(c)?-1:i).filter(i=>i>=0)
-    const n=indexes.length,order=[]
-    while(order.length<n){
-      const free=indexes.filter(i=>!order.includes(i))
-      const distance=x=>Math.min(...order.map(i=>Math.abs(i-x)))
-      order.push(order.length?free.reduce((a,b)=>distance(b)>distance(a)?b:a):free[0])
-    }
+  const required=c=>!/[、。！？・\s]/u.test(c)
+  const tip='每遍輪換空格，第十遍完全默寫'
+  // Take consecutive groups from one shuffled cycle of character positions.
+  // This minimizes overlap between neighbors. Rows 2–9 use each position
+  // exactly four times, even when several short rows need the same count.
+  function examples(letters,order){
+    const n=order.length
+    let cursor=0
     return Array.from({length:10},(_,i)=>{
-      const left=i>=7?0:Math.max(0,n-Math.round(i*Math.max(1,(n-1)/6)))
-      const shown=new Set(order.slice(0,left))
-      return letters.map((c,j)=>left&&(!indexes.includes(j)||shown.has(j))?c:'')
+      if(!i)return letters
+      if(i===9||n<=1&&i>=5)return letters.map(()=>'')
+      const count=n>1?clamp(Math.round(n*i/9),1,n-1):0
+      const hidden=new Set()
+      for(let j=0;j<count;j++)hidden.add(order[cursor++%n])
+      return letters.map((c,j)=>hidden.has(j)?'':c)
     })
   }
   const sizeKey='higashikawa-wordpad-size'
@@ -59,7 +60,9 @@ window.wordPad=(function wordPadModule(){
     if(!letters.length)return
     session?.()
     const key=JSON.stringify(['lines',db.curriculum,studyPlan.notebookDay(day,l,word),word,reading])
-    const clues=examples(letters),copies=clues.length
+    const indexes=letters.flatMap((c,i)=>required(c)?[i]:[])
+    let order=mix(indexes),clues=examples(letters,order)
+    const copies=clues.length
     const latin=window.romaji?.(reading,word)||''
     const tool=(id,name,label)=>`<button type="button" data-wp="${id}">${name?icon(name,18):''}${label}</button>`
     lightbox(`${icon('NotebookPen',22)} 整句練習簿`,`
@@ -71,7 +74,7 @@ window.wordPad=(function wordPadModule(){
           <div class="wp-meaning">${htm(meaning)}</div></div>
           <button type="button" data-wp="listen" aria-label="聽整個詞的發音">${icon('Volume2',24)}</button>
         </div>
-        <div class="wp-nav"><b class="wp-tip">換行自動遮住前一遍，最後三遍默寫</b><label class="wp-pen"><input type="checkbox" ${db.penOnly?'checked':''}>僅限手寫筆<span>防手掌誤觸</span></label></div>
+        <div class="wp-nav"><b class="wp-tip">${tip}</b><label class="wp-pen"><input type="checkbox" ${db.penOnly?'checked':''}>僅限手寫筆<span>防手掌誤觸</span></label></div>
         <div class="wp-controls">
           ${tool('undo','Undo2','復原')}${tool('clear','Eraser','清空此頁')}
           ${tool('size','',large?'還原格子':'加大格子')}${tool('guide','EyeOff','隱藏範字')}${tool('advance','ChevronDown','下一遍')}
@@ -98,7 +101,7 @@ window.wordPad=(function wordPadModule(){
     function flush(){
       clearTimeout(timer)
       if(!dirty||!ready)return
-      const value={copies,current,cells:cells.slice()},serial=revision
+      const value={copies,current,order,cells:cells.slice()},serial=revision
       dirty=false
       if(!handle){fallback.set(key,value);report(temporary,true);return}
       return store(handle,key,value).then(()=>{
@@ -126,7 +129,7 @@ window.wordPad=(function wordPadModule(){
       // If the notebook was quickly reopened, first let its previous instance
       // finish restoring and saving. The canvas stays writable during this read.
       await reads.get(key)
-      let old=[],resume
+      let old=[],resume,savedOrder
       try{
         const storage=await database(),data=await store(storage,key)
         if(data){
@@ -134,6 +137,7 @@ window.wordPad=(function wordPadModule(){
             !Array.isArray(data.cells)||!data.cells.every(s=>Array.isArray(s)&&s.every(pt=>Array.isArray(pt)&&pt.length===4&&pt.every(Number.isFinite))))throw new Error('Invalid word draft')
           old=data.cells
           resume=data.current
+          savedOrder=data.order
         }
         handle=storage
         report(saved)
@@ -141,8 +145,14 @@ window.wordPad=(function wordPadModule(){
       if(fallback.has(key)){
         old=fallback.get(key).cells
         resume=fallback.get(key).current
+        savedOrder=fallback.get(key).order
         handle=null
         report(temporary,true)
+      }
+      // Restore the same blanks on a saved page. Older drafts have no order.
+      if(Array.isArray(savedOrder)&&savedOrder.length===indexes.length&&
+        new Set(savedOrder).size===indexes.length&&savedOrder.every(i=>indexes.includes(i))){
+        setOrder(savedOrder)
       }
       ready=true
       // Legacy notebooks only stored strokes. Resume at the last written
@@ -160,6 +170,13 @@ window.wordPad=(function wordPadModule(){
       if(!stroke){
         if(current&&!revision)centerLine()
         schedule()
+      }
+    }
+    function setOrder(next){
+      order=next
+      clues=examples(letters,order)
+      for(const [i,row] of Array.from(guide.children).entries()){
+        for(const [j,cell] of Array.from(row.children).entries())cell.textContent=clues[i][j]
       }
     }
     function layout(){
@@ -277,7 +294,7 @@ window.wordPad=(function wordPadModule(){
       guide.children[review?0:current]?.scrollIntoView({block:'center',behavior:'instant'})
     }
     function showAttempt(){
-      const recall=!review&&current>=7,hidden=guide.classList.contains('wp-hide')
+      const recall=!review&&!clues[current].some(Boolean),hidden=guide.classList.contains('wp-hide')
       positions.set(key,current)
       root.dataset.copy=String(current+1)
       root.classList.toggle('wp-review',review)
@@ -294,7 +311,7 @@ window.wordPad=(function wordPadModule(){
         nums[i].classList.toggle('wp-active',!review&&i===current)
         nums[i].classList.toggle('wp-done',!review&&i<current)
       }
-      field('.wp-tip').textContent=review?'對照筆跡與範字，這時不能書寫。':'換行自動遮住前一遍，最後三遍默寫'
+      field('.wp-tip').textContent=review?'對照筆跡與範字，這時不能書寫。':tip
       const advance=button('advance')
       const action=review?'return':current===copies-1?'review':'advance'
       if(advance.dataset.action!==action){
@@ -308,7 +325,7 @@ window.wordPad=(function wordPadModule(){
     function completed(copy){
       const coverage=Array.from({length:copies},()=>new Set())
       for(const line of cells)for(const [n,pos] of line)coverage[n]?.add(Math.floor(pos))
-      const full=row=>letters.every((c,i)=>/[、。！？・\s]/u.test(c)||row.has(i))
+      const full=row=>letters.every((c,i)=>!required(c)||row.has(i))
       return copy===undefined?coverage.some(full):full(coverage[copy])
     }
     button('advance').onclick=()=>{
@@ -335,7 +352,7 @@ window.wordPad=(function wordPadModule(){
     button('undo').onclick=()=>{
       input.commit()
       if(undoClear){
-        cells=undoClear.cells;current=undoClear.current;undoClear=null
+        cells=undoClear.cells;current=undoClear.current;setOrder(undoClear.order);undoClear=null
         showAttempt();centerLine()
       }else{
         // An empty line must never undo a stroke on a covered line.
@@ -347,7 +364,8 @@ window.wordPad=(function wordPadModule(){
     }
     button('clear').onclick=()=>{
       input.commit()
-      undoClear={cells,current};cells=[];current=0;review=false
+      undoClear={cells,current,order};cells=[];current=0;review=false
+      setOrder(mix(indexes))
       showAttempt();refresh();repaint();save();centerLine()
     }
     if(button('next'))button('next').onclick=()=>{

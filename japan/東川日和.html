@@ -29,6 +29,113 @@ summary{cursor:pointer;color:var(--green);font-size:15px;font-weight:580;line-he
 @media(max-width:540px){.heroCopy{max-width:100%}.hero p{letter-spacing:0}.stamp{top:9px}.phases{gap:6px}.ink{padding:2px}}
 
 .chartCheck{margin-bottom:16px}.chartCheck summary{font-size:17px}.chartCheck .chip{padding:10px;white-space:nowrap;flex-basis:95px}.chartCheck .chip small{font-size:13px}.chartCheck .chip:hover{background:#f0f5ee}
+
+#modal:has(.wp-book){
+ --tea:var(--deep);--tile:var(--mist);--vermilion:var(--orange);--apricot:#f5e5cf;
+ --tw:-apple-system,BlinkMacSystemFont,'PingFang TC',sans-serif;--ja-display:var(--japan);
+ --writing-paper:#fffcf6;--waves:none
+}
+/* Keep tools within reach at the top, away from the resting hand. */
+#modal:has(.wp-book){
+ width:min(98vw,1220px);max-height:96vh;
+ max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ background:var(--paper);border-color:var(--border);overscroll-behavior:contain
+}
+#modal:has(.wp-book)::backdrop{background:#ead7bc;backdrop-filter:none}
+#modal:has(.wp-book) .dialogContent{padding:12px clamp(10px,2vw,24px) 14px}
+#modal:has(.wp-book) .dialogContent>.row:first-child{margin-bottom:8px}
+#modal:has(.wp-book) #dialogTitle{display:flex;align-items:center;gap:9px;color:var(--tea)}
+.wp-book{font-size:15px;line-height:1.45;min-width:0;overflow-wrap:anywhere}
+.wp-book button{min-height:44px;border-radius:6px;gap:6px;color:var(--tea);font:700 14px/1.25 var(--tw);touch-action:manipulation}
+.wp-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 15px;border-block:1px solid var(--border);background-color:var(--tile);position:relative;isolation:isolate}
+.wp-heading::after{content:"";position:absolute;inset:0;background:var(--waves);opacity:.14;mask-image:linear-gradient(to left,#000,transparent 68%);-webkit-mask-image:linear-gradient(to left,#000,transparent 68%);z-index:-1}
+.wp-answer{position:relative;min-width:0}
+.wp-count{display:none;position:absolute;inset:0;align-items:center;white-space:nowrap;color:var(--tea);font:800 clamp(18px,3.3vw,23px)/1.4 var(--tw)}
+.wp-masked .wp-count{display:flex}
+.wp-masked .wp-heading strong,.wp-masked .wp-reading,.wp-waiting .wp-answer,.wp-waiting .wp-guides span{visibility:hidden}
+.wp-heading strong{font:700 clamp(21px,5vw,27px)/1.35 var(--ja-display);letter-spacing:.025em}
+.wp-reading{font-size:14px;color:var(--tea);margin-block:1px 2px}
+.wp-heading button{flex:0 0 46px;min-height:46px;color:var(--paper);background:var(--tea);border-radius:50%}
+.wp-nav,.wp-controls,.wp-pen{display:flex;align-items:center}
+.wp-nav{justify-content:space-between;gap:5px;flex-wrap:wrap;color:var(--faint);margin-top:4px}
+.wp-nav b{font-size:14px}
+.wp-pen,.penPref{min-height:44px;gap:8px;font:700 14px var(--tw);cursor:pointer;color:var(--ink);-webkit-user-select:none;user-select:none}
+.wp-pen span,.penPref span{font-size:12px;font-weight:500;color:var(--faint)}
+.wp-pen input,.penPref input{width:20px;height:20px;margin:0;accent-color:var(--vermilion)}
+.wp-controls{gap:7px;padding:6px 0 10px;position:sticky;top:0;z-index:5;background:var(--paper)}
+.wp-controls button{background-color:var(--tile);border:1px solid var(--border);padding:0 14px;white-space:nowrap}
+.wp-controls [data-wp="size"]{margin-left:auto}
+.wp-controls [data-wp="advance"]{background-color:var(--tea);color:var(--paper);border-color:var(--tea)}
+.wp-paper{display:grid;grid-template-columns:46px minmax(0,1fr);min-width:0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.wp-gutter{touch-action:pan-y}
+.wp-gutter b{display:flex;justify-content:center;align-items:center;color:var(--faint);font:700 16px var(--tw);border-bottom:1px solid var(--border);background:#f3ddbd}
+.wp-gutter b:last-child{color:#733322;background:#eac49f}
+.wp-gutter b.wp-done{color:#876e58;background:#eddbc3}
+.wp-gutter b.wp-active{color:var(--paper);background:var(--vermilion)}
+.wp-sheet{position:relative;isolation:isolate;min-width:0;background:var(--writing-paper);border:1px solid var(--border);border-radius:3px;touch-action:none;overscroll-behavior:contain}
+.wp-guides>div{
+ display:grid;grid-template-columns:repeat(var(--wp-cols),1fr);grid-auto-rows:var(--wp-size);
+ background:linear-gradient(90deg,#aa633944 1px,transparent 1px),linear-gradient(#aa633944 1px,transparent 1px);
+ background-size:var(--wp-size) var(--wp-size);box-shadow:inset 0 -1px var(--border)
+}
+.wp-guides>div:last-child{box-shadow:none}
+.wp-guides span{
+ display:grid;place-items:center;font:400 calc(var(--wp-size)*.76)/1 var(--ja-display);letter-spacing:0;
+ color:#76452783;white-space:pre;
+ background:linear-gradient(90deg,transparent calc(50% - .5px),#aa633924 50%,transparent calc(50% + .5px)),
+ linear-gradient(transparent calc(50% - .5px),#aa633924 50%,transparent calc(50% + .5px))
+}
+.wp-book:not(.wp-review) .wp-guides.wp-hide span{visibility:hidden}
+.wp-guides .wp-past span,.wp-guides .wp-future span{visibility:hidden}
+.wp-guides>div.wp-past{
+ position:relative;background:#efe0cb var(--waves);isolation:isolate;
+ box-shadow:inset 0 -1px var(--border)
+}
+.wp-guides>div.wp-past:after{
+ content:"已遮住";position:absolute;inset:0;display:grid;place-items:center;
+ font:700 13px var(--tw);letter-spacing:.18em;color:#806045;background:#f5e5cfe8
+}
+.wp-guides>div.wp-past:has(+.wp-past):after{content:""}
+.wp-guides>div:not(.wp-past,.wp-future){box-shadow:inset 0 -2px var(--vermilion)}
+.wp-review .wp-guides>div{box-shadow:inset 0 -1px var(--border)}
+.wp-review .wp-sheet canvas{cursor:default}
+.wp-guides>div:last-child span{background:transparent}
+.wp-sheet canvas{
+ position:absolute;inset:0;width:100%;height:100%;z-index:1;touch-action:none;cursor:crosshair;
+ -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;overscroll-behavior:contain;-webkit-tap-highlight-color:transparent
+}
+.wp-recall .wp-heading button{visibility:hidden}
+.wp-status{font-size:13px;text-align:center;color:var(--faint);padding:14px 0 2px}
+.wp-warn{color:var(--vermilion);font-weight:600}
+.wp-next{margin-top:10px}
+.wp-next button{padding:0 20px;background:var(--tea);color:var(--paper)}
+@media(hover:hover){
+ .wp-controls button:not(:disabled):hover{background:var(--apricot);color:var(--tea)}
+ .wp-heading button:hover{background:var(--vermilion)}
+}
+@media(max-width:710px){
+ .wp-controls button{padding-inline:7px;font-size:13px;gap:3px}
+ .wp-controls{gap:4px}
+ .wp-paper{grid-template-columns:38px minmax(0,1fr)}
+ .wp-pen span{display:none}
+}
+@media(max-width:530px){
+ #modal:has(.wp-book) .dialogContent{padding-block:9px}
+ .wp-heading{padding:8px 11px}
+ .wp-nav{gap:0 7px}
+ .wp-nav b,.wp-pen{font-size:13px}
+ .wp-controls{display:grid;grid-template-columns:.8fr repeat(4,1fr);gap:3px;padding-top:2px}
+ .wp-controls button{padding:0 2px;min-width:0;font-size:12px;letter-spacing:0;white-space:normal}
+ .wp-controls [data-wp="size"]{margin-left:0}
+ .wp-controls button .ico{display:none}
+ .wp-paper{grid-template-columns:34px minmax(0,1fr)}
+ .wp-gutter b{font-size:14px}
+}
+@media(max-width:364px){
+ .wp-nav{justify-content:center}
+ .wp-nav b{width:100%;text-align:center;margin-top:5px}
+ .wp-controls button{padding-inline:1px;font-size:12px}
+}
 </style>
 </head><body><div id="app"></div><dialog id="modal"></dialog><div role="status" id="toast"></div>
 <script>
@@ -94,9 +201,8 @@ const iconset={"House":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/>
   const clamp = (v,min,max) => Math.min(max,Math.max(min,v));
   const lerp = (a,b,f) => a+(b-a)*f;
   const dist = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
-  const avg = values => values.reduce((a,b)=>a+b,0)/values.length;
   const mix = (a,b,f) => [lerp(a[0],b[0],f),lerp(a[1],b[1],f)];
-  const square = 109, N = 24;
+  const square = 109;
   const guideColor = '#c7d7d2', penColor = '#164e46', accent = '#cf602f';
 
   // Every path selected from this KanjiVG release uses one M followed by relative cubic curves.
@@ -126,119 +232,243 @@ const iconset={"House":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/>
     };
     return {length,at};
   }
-  function shape(lines) {
+  function bounds(lines) {
     let x0=Infinity, y0=Infinity, x1=-Infinity, y1=-Infinity;
-    const paths=lines.map(line=>{
+    for(const line of lines) {
       line.forEach(([x,y])=>{x0=Math.min(x,x0); y0=Math.min(y,y0); x1=Math.max(x,x1); y1=Math.max(y,y1);});
-      const {length,at}=arc(line);
-      return {length, pts:Array.from({length:N+1},(_,i)=>at(i/N))};
-    });
-    return {paths,center:[(x0+x1)/2,(y0+y1)/2],size:Math.max(x1-x0,y1-y0)};
+    }
+    const width=x1-x0,height=y1-y0;
+    return {center:[(x0+x1)/2,(y0+y1)/2],size:Math.max(width,height),width,height};
   }
   function template(ch) {
     if (!cache.has(ch)) {
       const lines=data[ch][0].map(flatten);
-      cache.set(ch,{lines,...shape(lines)});
+      cache.set(ch,{lines});
     }
     return cache.get(ch);
   }
-  const location = p => ((p[1]<37?'上':p[1]>71?'下':'中')+(p[0]<37?'左':p[0]>71?'右':'中'))
-    .replace('中中','正中央').replace('上中','上方中央').replace('下中','下方中央')
-    .replace('中左','左側中央').replace('中右','右側中央').replace(/([上下])([左右])/,'$2$1方');
-  function direction(points) {
-    const a=points[0], b=points[Math.floor(N*.29)];
-    const dirs=['右','右下','下','左下','左','左上','上','右上'];
-    return dirs[(Math.round(Math.atan2(b[1]-a[1],b[0]-a[0])*4/Math.PI)+8)%8];
-  }
-  function compareStroke(user,ref) {
-    const p=user.pts, q=ref.pts;
-    const delta=p.map((v,i)=>dist(v,q[i]));
-    const ratio=user.length/Math.max(.01,ref.length);
-    let directionLoss=0;
-    for(let i=0;i<=N-4;i+=2) {
-      const a=p[i], b=p[i+4], c=q[i], d=q[i+4];
-      const dot=(b[0]-a[0])*(d[0]-c[0])+(b[1]-a[1])*(d[1]-c[1]);
-      directionLoss+=1-clamp(dot/Math.max(.001,dist(a,b)*dist(c,d)),-1,1);
-    }
-    directionLoss/=11;
-    const lengthLoss=Math.max(0,Math.abs(Math.log(Math.max(.01,ratio)))-.1);
-    const error=.70*avg(delta)+.15*Math.max(...delta)+.075*(delta[0]+delta[N])+6*directionLoss+7*lengthLoss;
-    return {error,ratio,directionLoss,start:delta[0],end:delta[N]};
-  }
-  function fit(input,ref) {
-    const sizeRatio=input.size/Math.max(.01,ref.size);
-    const scale=clamp(1/Math.max(.01,sizeRatio),.76,1.42);
-    const shift=dist(input.center,ref.center);
-    const transformed=input.paths.map(p=>({
-      length:p.length*scale,
-      pts:p.pts.map(pt=>pt.map((v,k)=>(v-input.center[k])*scale+ref.center[k]))
-    }));
-    const matches=transformed.map((p,i)=>compareStroke(p,ref.paths[i]));
-    const weights=ref.paths.map(p=>Math.sqrt(clamp(p.length,20,170)));
-    const total=matches.reduce((s,m,i)=>s+weights[i]*m.error,0)/weights.reduce((a,b)=>a+b);
-    const worst=Math.max(...matches.map(m=>m.error));
-    const error=total*.77+worst*.23+Math.max(0,shift-9)*.42+Math.max(0,Math.abs(Math.log(Math.max(.01,sizeRatio)))-.20)*11;
-    return {error,matches,transformed,shift,sizeRatio};
-  }
-  function grade(target,lines) {
-    const fail=(reason,score=0)=>({score:clamp(score,0,59),pass:false,reason});
-    if (!lines.length) return fail('還沒落筆，請先在方格裡寫一個字。');
-    if (!isKana(target)) return fail('這個字沒有離線筆順範本，請對照教材檢查。');
-    const ref=template(target), n=ref.paths.length, prefix='「'+target+'」';
-    if(lines.length!==n) {
-      const missing=lines.length<n;
-      const hint=missing?'請留意需要提筆分開寫的地方。':'檢查有沒有在轉彎處多提筆，或不小心碰到畫布。';
-      return fail(prefix+'的示範分 '+n+' 筆，你寫了 '+lines.length+' 筆。'+hint,Math.round(45*Math.min(n,lines.length)/Math.max(n,lines.length)));
-    }
-    const input=shape(lines);
-    if (input.size<Math.min(24,ref.size*.42)) return fail('字跡太小，難以比對。請把字寫在田字格中央，留一點邊界。');
-    const {matches,transformed,error,shift,sizeRatio}=fit(input,ref);
-    const score=clamp(Math.round(100-error*2.45),0,100);
-    const firstIssue=input.paths.findIndex(p=>p.length<2.5);
-    if(firstIssue!==-1) return fail('第 '+(firstIssue+1)+' 筆只留下小點，請把這一筆寫完整。',score);
-    const startHint=i=>'第 '+(i+1)+' 筆從格子'+location(ref.paths[i].pts[0])+'起筆，先往'+direction(ref.paths[i].pts)+'寫。';
-    const ranked=matches.map((m,i)=>({...m,i})).sort((a,b)=>b.error-a.error);
-    for(const m of ranked) {
-      const i=m.i, p=transformed[i], q=ref.paths[i];
-      const reverse=compareStroke({length:p.length,pts:p.pts.slice().reverse()},q);
-      if(reverse.error+4<m.error && reverse.error<m.error*.62 && reverse.error<15) {
-        return fail('第 '+(i+1)+' 筆的方向可能寫反了。'+startHint(i),score);
+  // Sample by distance so slow strokes do not outweigh fast ones. Ignore
+  // stray taps, and allow for differences in size, position and proportions.
+  function outline(lines) {
+    const paths=lines.map(line=>({line,...arc(line)})).filter(p=>p.length>=1.5);
+    if(!paths.length)return null;
+    const {center,size,width,height}=bounds(paths.map(p=>p.line));
+    if(size<12)return null;
+    const scale=100/size;
+    const points=[];
+    const length=paths.reduce((total,p)=>total+p.length,0);
+    for(const path of paths) {
+      const n=Math.max(1,Math.round(80*path.length/length));
+      let a=path.at(0);
+      for(let i=1;i<=n;i++) {
+        const b=path.at(i/n),d=dist(a,b)||1;
+        points.push([((a[0]+b[0])/2-center[0])*scale,((a[1]+b[1])/2-center[1])*scale,
+          (b[0]-a[0])/d,(b[1]-a[1])/d]);
+        a=b;
       }
-      for(let j=0;j<n;j++) {
-        if(j===i) continue;
-        const swap=compareStroke(p,ref.paths[j]).error+compareStroke(transformed[j],q).error;
-        const actual=m.error+matches[j].error;
-        if(swap+8<actual && swap<actual*.52 && swap<27) {
-          const a=Math.min(i,j), b=Math.max(i,j);
-          return fail('第 '+(a+1)+'、'+(b+1)+' 筆的順序可能相反。'+startHint(a),score);
+    }
+    return {points,length:length*scale,width:width*scale,height:height*scale};
+  }
+  function referenceOutline(ch) {
+    const ref=template(ch);
+    return ref.outline??=outline(ref.lines);
+  }
+  // Measure missing and extra ink separately. Opposite directions along the
+  // same line are equivalent. The angle helps distinguish crossings and loops.
+  function coverageError(from,to) {
+    let sum=0;
+    for(const [x,y,u,v] of from) {
+      let best=Infinity;
+      for(const q of to) {
+        const dx=x-q[0],dy=y-q[1],cross=u*q[3]-v*q[2];
+        best=Math.min(best,dx*dx+dy*dy+144*cross*cross);
+      }
+      sum+=best;
+    }
+    return Math.sqrt(sum/from.length);
+  }
+  function outlineError(a,b) {
+    const sx=clamp((1+b.width/Math.max(1,a.width))/2,.78,1.35);
+    const sy=clamp((1+b.height/Math.max(1,a.height))/2,.78,1.35);
+    const points=a.points.map(([x,y,u,v])=>[x*sx,y*sy,u,v]);
+    const missing=coverageError(b.points,points),extra=coverageError(points,b.points);
+    return .65*Math.max(missing,extra)+.35*Math.min(missing,extra);
+  }
+  // Practice and quizzes use the same shape-only grading.
+  function grade(target,lines) {
+    const fail=(reason,score=0)=>({pass:false,score:clamp(score,0,59),reason});
+    if(!lines.length)return fail('還沒落筆，請先在方格裡寫一個字。');
+    if(!isKana(target))return fail('這個字沒有離線筆順範本，請對照教材檢查。');
+    const input=outline(lines);
+    if(!input)return fail('字跡太小，請把字寫大一點再試試。');
+    const ref=referenceOutline(target),prefix='「'+target+'」';
+    const ratio=input.length/ref.length;
+    if(ratio<.48||ratio>2.1||input.width<ref.width*.28||input.height<ref.height*.28)return fail('請對照'+prefix+'的範字，看看有沒有漏寫或多寫的部分。');
+    const error=outlineError(input,ref);
+    const excess=Math.max(0,ratio-1.45)*10;
+    const score=clamp(Math.round(100-(error+excess)*3.25),0,100);
+    if(score<60)return fail('字形和'+prefix+'差得比較多，請對照範字再試一次。',score);
+    // Only redirect a learner when another kana is a substantially better fit.
+    if(error>4) {
+      let closest, best=Math.min(9,error*.56);
+      for(const ch of chars) {
+        if(ch===target||/[ぁぃぅぇぉっゃゅょゎゐゑゕゖ゛゜ゝゞァィゥェォッャュョヮヰヱヵヶヷヸヹヺ・ヽヾ]/.test(ch))continue;
+        const other=outlineError(input,referenceOutline(ch));
+        if(other<best){closest=ch;best=other;}
+      }
+      if(closest)return fail('這次的字形比較接近「'+closest+'」，請再對照'+prefix+'的範字。',score);
+    }
+    return {score,pass:true,reason:prefix+'的字形可以辨認。'};
+  }
+  // One physical stroke can have both a PointerEvent ID and a WebKit Touch ID.
+  // Neither a finger nor the second event stream should start a second line.
+  let lastPen=-Infinity;
+  function listen(canvas, {onlyPen,begin,sample,finish}) {
+    let owner=null, type='', bounds, fallback=false;
+    let stylus=null, startX, startY, moving='';
+    const prevent=e=>{if(e.cancelable!==false)e.preventDefault();};
+    const mine=e=>owner!==null&&e.pointerId===owner&&(!e.pointerType||type===e.pointerType);
+    const outsideEvents=['pointermove','pointerup','pointercancel'];
+    function outside(e) {
+      if(e.target===canvas||!mine(e))return;
+      if(e.type==='pointermove')move(e);
+      else up(e);
+    }
+    function followOutside(e) {
+      if(!mine(e)||fallback)return;
+      fallback=true;
+      for(const name of outsideEvents)root.addEventListener?.(name,outside,{passive:false});
+    }
+    function release() {
+      const id=owner;
+      owner=null;
+      if(fallback)for(const name of outsideEvents)root.removeEventListener?.(name,outside);
+      fallback=false;
+      if(id!==null)try{if(canvas.hasPointerCapture?.(id))canvas.releasePointerCapture(id);}catch{}
+    }
+    function stop(commit) {
+      if(!type)return;
+      const kind=type;
+      type='';stylus=null;moving='';
+      release();
+      if(kind==='pen')lastPen=performance.now();
+      finish(commit,kind);
+    }
+    const cancel=()=>stop(false);
+    function down(e) {
+      if(e.button!==0&&!(e.pointerType==='pen'&&e.button===-1))return;
+      prevent(e);
+      start(e);
+    }
+    function start(e,touchId=null) {
+      const pen=e.pointerType==='pen';
+      if(!pen&&onlyPen())return;
+      if(pen){
+        // Match only the other event stream at the same contact. Reusing a
+        // pointer ID, even at the same pixel, always starts a fresh stroke.
+        const paired=type==='pen'&&(touchId===null?owner===null:stylus===null)
+          &&Math.abs(e.clientX-startX)<3&&Math.abs(e.clientY-startY)<3;
+        if(paired){
+          if(touchId===null)capture(e);
+          else stylus=touchId;
+          return;
+        }
+        // A missing lift must not erase the last pen stroke. Discard palms.
+        if(type)stop(type==='pen');
+        lastPen=performance.now();
+      }else if(e.pointerType==='touch'){
+        if(type==='touch'&&owner!==e.pointerId){cancel();return;}
+        if(performance.now()-lastPen<1050||e.isPrimary===false)return;
+        if(Math.min(e.width,e.height)>32&&Math.max(e.width,e.height)>52)return;
+      }
+      if(type)return;
+      // Touch gestures are disabled over the paper. No synchronous layout
+      // reads are needed in the hot path while the pencil moves.
+      bounds=canvas.getBoundingClientRect();
+      if(!bounds.width||!bounds.height||begin(e,bounds)===false)return;
+      type=e.pointerType||'mouse';startX=e.clientX;startY=e.clientY;
+      if(touchId===null)capture(e);
+      else stylus=touchId;
+    }
+    function capture(e) {
+      owner=e.pointerId;
+      try{canvas.setPointerCapture(owner);}catch{followOutside(e);}
+    }
+    function move(e) {
+      if(!mine(e))return;
+      prevent(e);
+      if(type==='pen'&&e.type==='pointermove'&&e.isTrusted&&e.buttons===0&&e.pressure===0)return;
+      if(e.type==='pointermove'){
+        if(moving==='stylus')return;
+        moving='pointer';
+        let batch;
+        try{batch=e.getCoalescedEvents?.();}catch{}
+        if(batch)for(const pt of batch)sample(pt,bounds,type);
+      }
+      sample(e,bounds,type);
+    }
+    function up(e) {
+      if(!mine(e))return;
+      const commit=e.type==='pointerup';
+      if(!commit&&stylus!==null){
+        release();moving='';
+        return;
+      }
+      if(commit)move(e);
+      stop(commit||type==='pen');
+    }
+    function paperTouch(e) {
+      // Pointer-event preventDefault alone does not suppress iPadOS Scribble.
+      // Cancel the parallel touch gesture from the first tap, on paper only.
+      prevent(e);
+      const touches=e.changedTouches;
+      for(let i=0;i<touches?.length;i++){
+        const t=touches[i];
+        if(t.touchType!=='stylus')continue;
+        const pt={pointerType:'pen',clientX:t.clientX,clientY:t.clientY,pressure:t.force};
+        if(e.type==='touchstart')start(pt,t.identifier);
+        else if(t.identifier===stylus){
+          if(e.type==='touchmove'){
+            // Take the first moving stream, never draw samples twice.
+            if(moving==='pointer')continue;
+            moving='stylus';
+            sample(pt,bounds,'pen');
+          }else if(e.type==='touchcancel'&&owner!==null){
+            stylus=null;moving='';
+          }else{
+            if(e.type==='touchend')sample(pt,bounds,'pen');
+            stop(true);
+          }
         }
       }
     }
-    if (shift>27) return fail('字跡偏離範本中心太遠，請參考十字線，從格子'+location(ref.paths[0].pts[0])+'開始。',score);
-    if (sizeRatio<.49 || sizeRatio>1.65) return fail('字跡相對於格子太'+(sizeRatio<1?'小':'大')+'，請對照範本調整大小。',score);
-    if(error>4) {
-      let closest=target, best=error;
-      for (const ch of chars) {
-        if(ch===target || data[ch][0].length!==n || /[ゐゑゕゖ゛゜ゝゞヰヱヵヶヷヸヹヺ・ヽヾ]/.test(ch)) continue;
-        const other=fit(input,template(ch)).error;
-        if(other<best) {closest=ch; best=other;}
-      }
-      if (best+4<error && best<error*.60 && best<9) {
-        const m=ranked[0];
-        return fail('這次的筆跡比較接近「'+closest+'」。要寫'+prefix+'，'+startHint(m.i),score);
-      }
+    // Protect against a second contact starting a browser gesture or pressing
+    // an adjacent control mid-stroke. Leave normal page navigation untouched.
+    function shield(e) {
+      if(type!=='pen'||e.target===canvas)return;
+      const touches=e.changedTouches;
+      if(touches?.length&&Array.from(touches).every(t=>t.touchType==='direct'))prevent(e);
     }
-    const m=ranked[0];
-    if (score<60 || m.error>25 || matches.some(v=>v.ratio<.30||v.ratio>2.65)) {
-      const offender=ranked.find(v=>v.ratio<.30||v.ratio>2.65)||m, i=offender.i;
-      const hint=offender.ratio<.60?'長度偏短':offender.ratio>1.60?'偏長，留意收筆位置':
-        offender.start>18?'起筆位置有偏差':offender.directionLoss>.65?'轉折方向跟範本差異較大':
-        offender.end>17?'收筆應靠近格子'+location(ref.paths[i].pts[N]):'位置或弧度與範本差異較大';
-      return fail('第 '+(i+1)+' 筆'+hint+'。'+startHint(i),score);
+    function blockPalmClick(e) {
+      if(type==='pen'&&e.pointerType==='touch'){prevent(e);e.stopImmediatePropagation();}
     }
-    let reason=prefix+'共 '+n+' 筆，筆順和字形都與範本相近。';
-    if (score<81) reason=prefix+'的筆順與輪廓大致吻合。再留意第 '+(m.i+1)+' 筆，從格子'+location(ref.paths[m.i].pts[0])+'起筆。';
-    return {score,pass:true,reason};
+    const events=[['pointerdown',down],['pointermove',move],['pointerup',up],['pointercancel',up],
+      ['touchstart',paperTouch],['touchmove',paperTouch],['touchend',paperTouch],['touchcancel',paperTouch],
+      ['lostpointercapture',followOutside],['contextmenu',prevent],['selectstart',prevent],['dragstart',prevent],
+      ['gesturestart',prevent],['gesturechange',prevent],['gestureend',prevent]];
+    for(const [key,fn] of events)canvas.addEventListener(key,fn,{passive:false});
+    const doc=canvas.ownerDocument;
+    for(const name of ['touchstart','touchmove'])doc?.addEventListener(name,shield,{capture:true,passive:false});
+    doc?.addEventListener('click',blockPalmClick,true);
+    return {
+      cancel, commit:()=>stop(true), active:()=>!!type,
+      destroy(){
+        cancel();
+        for(const [key,fn] of events)canvas.removeEventListener(key,fn);
+        for(const name of ['touchstart','touchmove'])doc?.removeEventListener(name,shield,true);
+        doc?.removeEventListener('click',blockPalmClick,true);
+      }
+    };
   }
   function makePad(container, options={}) {
     const {target, onChange} = options;
@@ -446,6 +676,7 @@ const iconset={"House":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/>
     render();
     return api;
   }
+  makePad.listen=listen;
   makePad.supports=isKana;
   makePad.strokeCount=ch=>isKana(ch)?data[ch][0].length:0;
   makePad.diagram=ch=>{
@@ -961,9 +1192,421 @@ function checkInk(){
  return g
 }
 function learnChar(i){studyChar=+i;goto('write',true)}
+window.wordPad=(function wordPadModule(){
+  // This separate, local-only database never enters a study sync or export payload.
+  // A character is identified by position in the word, including repeated glyphs.
+  let session, opening
+  const fallback=new Map()
+  function database(){
+    if(opening)return opening
+    opening=new Promise((resolve,reject)=>{
+      const request=indexedDB.open('higashikawa-wordpad',1)
+      request.onupgradeneeded=()=>request.result.createObjectStore('words')
+      let failed=false
+      const wait=setTimeout(fail,6000)
+      function fail(){failed=true;clearTimeout(wait);reject(new Error('Unable to open local word notebook'))}
+      request.onblocked=request.onerror=fail
+      request.onsuccess=()=>{
+        clearTimeout(wait)
+        const handle=request.result
+        if(failed){handle.close();return}
+        handle.onversionchange=handle.onclose=()=>{handle.close();opening=null}
+        resolve(handle)
+      }
+    }).catch(e=>{opening=null;throw e})
+    return opening
+  }
+  function store(handle,key,value){
+    return new Promise((resolve,reject)=>{
+      const tx=handle.transaction('words',value?'readwrite':'readonly')
+      const words=tx.objectStore('words')
+      const req=!value?words.get(key):(value.cells.length||value.current)?words.put(value,key):words.delete(key)
+      tx.oncomplete=()=>resolve(req.result)
+      tx.onabort=()=>reject(tx.error)
+    })
+  }
+  const reads=new Map(),positions=new Map()
+  const required=c=>!/[、。！？・\s]/u.test(c)
+  const tip='每遍輪換空格，第十遍完全默寫'
+  // Take consecutive groups from one shuffled cycle of character positions.
+  // This minimizes overlap between neighbors. Rows 2–9 use each position
+  // exactly four times, even when several short rows need the same count.
+  function examples(letters,order){
+    const n=order.length
+    let cursor=0
+    return Array.from({length:10},(_,i)=>{
+      if(!i)return letters
+      if(i===9||n<=1&&i>=5)return letters.map(()=>'')
+      const count=n>1?clamp(Math.round(n*i/9),1,n-1):0
+      const hidden=new Set()
+      for(let j=0;j<count;j++)hidden.add(order[cursor++%n])
+      return letters.map((c,j)=>hidden.has(j)?'':c)
+    })
+  }
+  const sizeKey='higashikawa-wordpad-size'
+  let large=false
+  try{large=localStorage.getItem(sizeKey)==='large'}catch{}
+  function open(i,full=false){
+    const l=lesson(),pair=(full?l.full:l.pairs)?.[i]
+    if(!pair)return
+    const [word,meaning,kana]=pair,reading=kana||word
+    const letters=[...word.normalize('NFC')]
+    if(!letters.length)return
+    session?.()
+    const key=JSON.stringify(['lines','offline',day,word,reading])
+    const indexes=letters.flatMap((c,i)=>required(c)?[i]:[])
+    let order=mix(indexes),clues=examples(letters,order)
+    const copies=clues.length
+    const tool=(id,name,label)=>`<button type="button" data-wp="${id}">${name?icon(name,18):''}${label}</button>`
+    lightbox(`${icon('NotebookPen',22)} 整句練習簿`,`
+      <div class="wp-book">
+        <div class="wp-heading">
+          <div><div class="wp-answer"><strong lang="ja">${htm(word)}</strong>
+          <div class="wp-reading">${word===reading||hira(word)===hira(reading)?'':'<span lang="ja">'+htm(reading)+'</span>'}</div>
+          <b class="wp-count" aria-live="polite"></b></div>
+          <div class="wp-meaning">${htm(meaning)}</div></div>
+          <button type="button" data-wp="listen" aria-label="聽整個詞的發音">${icon('Volume2',24)}</button>
+        </div>
+        <div class="wp-nav"><b class="wp-tip">${tip}</b><label class="wp-pen"><input type="checkbox" ${db.penOnly?'checked':''}>僅限手寫筆<span>防手掌誤觸</span></label></div>
+        <div class="wp-controls">
+          ${tool('undo','Undo2','復原')}${tool('clear','Eraser','清空此頁')}
+          ${tool('size','',large?'還原格子':'加大格子')}${tool('guide','EyeOff','隱藏範字')}${tool('advance','ChevronDown','下一遍')}
+        </div>
+        <div class="wp-paper"><div class="wp-gutter" aria-hidden="true"></div><div class="wp-sheet">
+          <div class="wp-guides" lang="ja" aria-hidden="true"></div>
+          <canvas aria-label="整詞連寫練習紙"></canvas>
+        </div></div>
+        <div class="wp-status" role="status">可以開始寫字，正在讀取舊筆跡…</div>
+        ${page==='write'?'<div class="center wp-next">'+tool('next','ArrowRight','寫好了，開始小測驗')+'</div>':''}
+      </div>`)
+    const root=modal.querySelector('.wp-book'),field=q=>root.querySelector(q)
+    const button=id=>field(`[data-wp="${id}"]`)
+    const canvas=field('canvas'),ctx=canvas.getContext('2d',{desynchronized:true}),guide=field('.wp-guides'),sheet=field('.wp-sheet')
+    const status=field('.wp-status')
+    let cells=[],undoClear,stroke=null,handle,ready=false,revision=0
+    let current=positions.get(key)??0,review=false,previous=null
+    let cols=1,rows=1,size=64,ratio=2,lastPoint=null
+    let closed=false,dirty=false,timer
+    const alive=()=>!closed&&root.isConnected&&modal.open
+    const report=(text,warn=false)=>{status.textContent=text;status.classList.toggle('wp-warn',warn)}
+    const saved='沿左側數字欄滑動捲頁。筆跡只存於此瀏覽器。'
+    const temporary='無法存取本機筆跡，這次練習只會保留到網頁重新載入。'
+    function flush(){
+      clearTimeout(timer)
+      if(!dirty||!ready)return
+      const value={copies,current,order,cells:cells.slice()},serial=revision
+      dirty=false
+      if(!handle){fallback.set(key,value);report(temporary,true);return}
+      return store(handle,key,value).then(()=>{
+        if(serial===revision){fallback.delete(key);report(saved)}
+      },()=>{
+        if(serial===revision){fallback.set(key,value);report('筆跡尚未儲存。請檢查瀏覽器儲存空間。',true)}
+      })
+    }
+    function schedule(){
+      clearTimeout(timer)
+      if(dirty&&ready)timer=setTimeout(flush,350)
+    }
+    function save(){
+      if(!dirty&&handle)report('正在記錄筆跡…')
+      dirty=true;revision++;schedule()
+    }
+    function refresh(){
+      const hasInk=cells.at(-1)?.[0]?.[0]===current||cells.some(line=>line[0]?.[0]===current)
+      button('undo').disabled=review||(!hasInk&&!undoClear)
+      button('advance').disabled=!ready||(!review&&!hasInk)
+      button('clear').disabled=!ready||(!cells.length&&!current)
+      root.classList.toggle('wp-waiting',!ready)
+    }
+    async function fetchInk(){
+      // If the notebook was quickly reopened, first let its previous instance
+      // finish restoring and saving. The canvas stays writable during this read.
+      await reads.get(key)
+      let old=[],resume,savedOrder
+      try{
+        const storage=await database(),data=await store(storage,key)
+        if(data){
+          if(!Number.isInteger(data.copies)||data.copies<1||data.copies>12||
+            !Array.isArray(data.cells)||!data.cells.every(s=>Array.isArray(s)&&s.every(pt=>Array.isArray(pt)&&pt.length===4&&pt.every(Number.isFinite))))throw new Error('Invalid word draft')
+          old=data.cells
+          resume=data.current
+          savedOrder=data.order
+        }
+        handle=storage
+        report(saved)
+      }catch{report(temporary,true)}
+      if(fallback.has(key)){
+        old=fallback.get(key).cells
+        resume=fallback.get(key).current
+        savedOrder=fallback.get(key).order
+        handle=null
+        report(temporary,true)
+      }
+      // Restore the same blanks on a saved page. Older drafts have no order.
+      if(Array.isArray(savedOrder)&&savedOrder.length===indexes.length&&
+        new Set(savedOrder).size===indexes.length&&savedOrder.every(i=>indexes.includes(i))){
+        setOrder(savedOrder)
+      }
+      ready=true
+      // Legacy notebooks only stored strokes. Resume at the last written
+      // attempt, unless the learner has already begun writing on this open.
+      if(!revision&&!stroke){
+        if(!Number.isInteger(resume))resume=old.reduce((n,line)=>Math.max(n,line[0]?.[0]||0),0)
+        if(Number.isInteger(resume))current=clamp(resume,0,copies-1)
+      }
+      if(old.length)cells=old.concat(cells)
+      if(!alive())return flush()
+      // Never resize or clear a live stroke to restore older work.
+      showAttempt()
+      if(old.length)paint(old)
+      refresh()
+      if(!stroke){
+        if(current&&!revision)centerLine()
+        schedule()
+      }
+    }
+    function setOrder(next){
+      order=next
+      clues=examples(letters,order)
+      for(const [i,row] of Array.from(guide.children).entries()){
+        for(const [j,cell] of Array.from(row.children).entries())cell.textContent=clues[i][j]
+      }
+    }
+    function layout(){
+      if(!alive()||!sheet.clientWidth)return
+      input.commit()
+      const width=sheet.clientWidth
+      const pitch=width<430?(large?70:54):(large?86:66)
+      cols=Math.max(1,Math.round(width/pitch))
+      // If only one character would wrap, nudge the pitch down to fit the word.
+      if(cols+1===letters.length&&width/letters.length>=pitch*.89)cols++
+      rows=Math.ceil(letters.length/cols)
+      size=width/cols
+      const height=size*rows*copies
+      guide.style.setProperty('--wp-cols',cols)
+      guide.style.setProperty('--wp-size',`${size}px`)
+      field('.wp-gutter').innerHTML=clues.map((_,i)=>`<b style="height:${rows*size}px">${i+1}</b>`).join('')
+      guide.innerHTML=clues.map(row=>`<div>${row.map(c=>`<span>${htm(c)}</span>`).join('')}</div>`).join('')
+      showAttempt()
+      ratio=Math.min(3,window.devicePixelRatio||1.5,3900/height,3900/width,Math.sqrt(12000000/(height*width)))
+      canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio)
+      ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0)
+      ctx.strokeStyle=ctx.fillStyle='#35231d'
+      ctx.lineCap=ctx.lineJoin='round'
+      paint(cells)
+    }
+    function locate([copy,char,y]){
+      // Compress unused end-of-line paper separately when the viewport narrows.
+      if(char>=letters.length)char=letters.length+(char-letters.length)*(rows*cols-letters.length)
+      const row=Math.min(rows-1,Math.floor(char/cols))
+      return [(char-row*cols)*size,(copy*rows+row+y)*size]
+    }
+    function segment(a,b){
+      const [x,y]=locate(b)
+      ctx.beginPath()
+      if(!a){ctx.arc(x,y,b[3]/2,0,2*Math.PI);ctx.fill();return}
+      const [sx,sy]=locate(a)
+      // A new line wrap must never create a long diagonal through the word.
+      if(Math.abs(x-sx)>size*2||Math.abs(y-sy)>size*2)return segment(null,b)
+      ctx.lineWidth=(a[3]+b[3])/2
+      ctx.moveTo(sx,sy);ctx.lineTo(x,y);ctx.stroke()
+    }
+    function paint(lines){
+      // Do not even replay earlier attempts into the live canvas when
+      // rotating, restoring a notebook or undoing a stroke.
+      for(const line of lines)line.forEach((pt,n)=>{
+        if(!review&&pt[0]!==current)return
+        const prev=line[n-1]
+        segment(prev?.[0]===pt[0]?prev:null,pt)
+      })
+    }
+    function repaint(){
+      ctx.clearRect(0,0,cols*size,rows*copies*size)
+      paint(cells)
+    }
+    function sample(e,r,kind){
+      const x=clamp((e.clientX-r.left)/r.width*cols,0,cols-.001)
+      // A long Pencil stroke can cross a rule. Only a fresh pen-down
+      // may advance the attempt, never a move or a coalesced sample.
+      const y=clamp((e.clientY-r.top)/r.height*rows*copies,current*rows,(current+1)*rows-.001)
+      const width=kind==='pen'?(e.pressure>0?1.25+e.pressure*2.4:stroke.at(-1)?.[3]||2.2):2.2
+      const [sx,sy]=lastPoint||[x,y]
+      const distance=Math.hypot(x-sx,y-sy)
+      if(lastPoint&&distance*size<.3)return
+      const steps=Math.max(1,Math.ceil(distance))
+      for(let n=1;n<=steps;n++){
+        const px=sx+(x-sx)*n/steps,py=sy+(y-sy)*n/steps
+        let char=Math.floor(py%rows)*cols+px
+        if(char>=letters.length)char=letters.length+(char-letters.length)/(rows*cols-letters.length)
+        const pt=[Math.floor(py/rows),char,py%1,width]
+        segment(stroke[stroke.length-1],pt)
+        stroke.push(pt)
+      }
+      lastPoint=[x,y]
+    }
+    const input=KanaPad.listen(canvas,{
+      onlyPen:()=>db.penOnly,
+      begin(e,r){
+        const row=clamp(Math.floor((e.clientY-r.top)/r.height*copies),0,copies-1)
+        if(review||row<current)return false
+        previous=null
+        if(row!==current){
+          // Only the active attempt has ink. Clear its rows and rounded
+          // stroke caps before drawing the new point, even on a wrapped word.
+          const height=rows*size
+          ctx.clearRect(0,current*height-4,cols*size,height+8)
+          previous=current
+          current=row
+          showAttempt()
+        }
+        clearTimeout(timer)
+        stroke=[]
+        sample(e,r,e.pointerType)
+      },
+      sample,
+      finish(commit,kind){
+        if(commit&&stroke.length&&(kind!=='touch'||stroke.length>1)){
+          cells.push(stroke);undoClear=null
+          refresh();save()
+        }else{
+          if(previous!==null){current=previous;showAttempt()}
+          refresh();repaint();schedule()
+        }
+        stroke=null;lastPoint=null;previous=null
+      }
+    })
+    button('size').onclick=e=>{
+      large=!large
+      try{localStorage.setItem(sizeKey,large?'large':'standard')}catch{}
+      e.currentTarget.textContent=large?'還原格子':'加大格子'
+      layout()
+      centerLine()
+    }
+    button('listen').onclick=e=>speak(readVoice(pair),e.currentTarget)
+    function centerLine(){
+      guide.children[review?0:current]?.scrollIntoView({block:'center',behavior:'instant'})
+    }
+    function showAttempt(){
+      const recall=!review&&!clues[current].some(Boolean),hidden=guide.classList.contains('wp-hide')
+      positions.set(key,current)
+      root.dataset.copy=String(current+1)
+      root.classList.toggle('wp-review',review)
+      root.classList.toggle('wp-recall',recall)
+      root.classList.toggle('wp-masked',!review&&(current>0||hidden))
+      const count=field('.wp-count')
+      const text='第 '+(current+1)+' 遍 ／ '+copies+(recall?'　默寫':'')
+      if(count.textContent!==text)count.textContent=text
+      const nums=field('.wp-gutter').children
+      for(let i=0;i<copies;i++){
+        const row=guide.children[i]
+        row.classList.toggle('wp-past',!review&&i<current)
+        row.classList.toggle('wp-future',!review&&i>current)
+        nums[i].classList.toggle('wp-active',!review&&i===current)
+        nums[i].classList.toggle('wp-done',!review&&i<current)
+      }
+      field('.wp-tip').textContent=review?'對照筆跡與範字，這時不能書寫。':tip
+      const advance=button('advance')
+      const action=review?'return':current===copies-1?'review':'advance'
+      if(advance.dataset.action!==action){
+        advance.dataset.action=action
+        advance.innerHTML=review?icon('PenLine',18)+'回到練習':action==='review'?icon('Eye',18)+'完成對照':icon('ChevronDown',18)+'下一遍'
+      }
+      button('guide').disabled=recall||review
+      button('listen').disabled=recall
+      if(recall)halt()
+    }
+    function completed(copy){
+      const coverage=Array.from({length:copies},()=>new Set())
+      for(const line of cells)for(const [n,pos] of line)coverage[n]?.add(Math.floor(pos))
+      const full=row=>letters.every((c,i)=>!required(c)||row.has(i))
+      return copy===undefined?coverage.some(full):full(coverage[copy])
+    }
+    button('advance').onclick=()=>{
+      input.commit()
+      if(current<copies-1){
+        current++
+        undoClear=null
+        save()
+      }else{
+        if(!review&&!completed(current)){
+          msg('請先寫完第十遍，每個字都要寫在對應的格子裡。')
+          return
+        }
+        review=!review
+      }
+      showAttempt();repaint();refresh();centerLine()
+    }
+    button('guide').onclick=e=>{
+      const hidden=guide.classList.toggle('wp-hide')
+      e.currentTarget.innerHTML=hidden?icon('Eye',18)+'顯示範字':icon('EyeOff',18)+'隱藏範字'
+      showAttempt()
+    }
+    field('input').onchange=e=>{input.cancel();db.penOnly=e.target.checked;save()}
+    button('undo').onclick=()=>{
+      input.commit()
+      if(undoClear){
+        cells=undoClear.cells;current=undoClear.current;setOrder(undoClear.order);undoClear=null
+        showAttempt();centerLine()
+      }else{
+        // An empty line must never undo a stroke on a covered line.
+        const i=cells.findLastIndex(line=>line[0]?.[0]===current)
+        if(i<0)return
+        cells.splice(i,1)
+      }
+      refresh();repaint();save()
+    }
+    button('clear').onclick=()=>{
+      input.commit()
+      undoClear={cells,current,order};cells=[];current=0;review=false
+      setOrder(mix(indexes))
+      showAttempt();refresh();repaint();save();centerLine()
+    }
+    if(button('next'))button('next').onclick=()=>{
+      input.commit()
+      if(!completed()){
+        msg('請先寫完一整遍，每個字都要在對應的格子留下筆跡。')
+        return
+      }
+      closeBox()
+      mark(day,'write')
+      begin()
+    }
+    function saveNow(){input.commit();flush()}
+    function hidden(){if(document.hidden)saveNow()}
+    function close(){
+      if(closed)return
+      closed=true
+      saveNow()
+      input.destroy()
+      window.removeEventListener('pagehide',saveNow)
+      window.removeEventListener('blur',saveNow)
+      document.removeEventListener('visibilitychange',hidden)
+      watcher.disconnect()
+      resize.disconnect()
+      session=null
+      canvas.width=canvas.height=1
+    }
+    const watcher=new MutationObserver(()=>{if(!alive())close()})
+    watcher.observe(modal,{childList:true,attributes:true,attributeFilter:['open']})
+    const resize=new ResizeObserver(()=>{if(Math.abs(sheet.clientWidth-size*cols)>.25)layout()})
+    resize.observe(sheet)
+    window.addEventListener('pagehide',saveNow)
+    window.addEventListener('blur',saveNow)
+    document.addEventListener('visibilitychange',hidden)
+    session=close
+    layout();refresh()
+    const task=fetchInk()
+    reads.set(key,task)
+    task.finally(()=>{if(reads.get(key)===task)reads.delete(key)})
+  }
+  return {open}
+})()
+
 function writePage(){
  let l=lesson(),chars=l.chars,c=chars[studyChar],trained=status(day).trained||[],p=kanaData(c)
  return titlebar()+`<div class="stack"><div class="row split"><h1>手寫練習</h1><span class="muted">約 10 分鐘</span></div>
+ ${l.kana?'':panel('整詞連寫',`<p>選一組詞語練習十行。第一行有完整範字。從第二行起，空格隨機輪換、逐漸增加，第十行完全默寫。換行會遮住前面的筆跡，寫完一行就能進入測驗。</p>
+ <div class="row chips">${l.pairs.map((w,i)=>btn(`<span lang="ja">${htm(w[0])}</span>`,`wordPad.open(${i})`,'chip','PencilLine')).join('')}</div>`,'NotebookPen')}
  <div class="cols"><section class="panel center"><div class="row split"><h2>${c}　${p?.r||''}</h2><span class="muted">共 ${KanaPad.strokeCount(c)} 筆</span></div>${inkBoard(true)}
  <div class="row center buttons">${btn('檢查筆跡','checkInk()','outline')}${btn('寫好了，下一字','writeNext()','btn','','ArrowRight')}</div></section>
  <div class="stack">${panel('今天要寫的字',`<div class="chips row">${chars.map((v,i)=>btn(v,`learnChar(${i})`,`chip jp ${i===studyChar?'chosen':''} ${trained.includes(v)?'trained':''}`)).join('')}</div>
@@ -971,7 +1614,7 @@ function writePage(){
  <div class="notice">${p?.memo||l.tip}</div>
  ${l.kana?'':l.pairs.filter(w=>(w[2]+w[0]).includes(c)).map(w=>`<div class="vocab"><b lang="ja">${w[0]}<small>${w[2]}</small></b><span>${w[1]}</span>${voice(readVoice(w))}</div>`).join('')}
  <div class="row end">${voice(p?.h||l.r?.find(q=>(q.h+q.k).includes(c))?.h||c,'聽讀音','outline small')}</div>`,'PenLine')}
- ${panel("準備好測驗了嗎？",`<p>至少寫完一個字再進入測驗。練習依筆數、筆順和輪廓提供近似回饋，不影響小考成績。</p>${btn('開始小測驗','writeFinish()','btn','ClipboardCheck')}${sources(l)}`,'CircleCheck')}</div></div></div>`
+ ${panel("準備好測驗了嗎？",`<p>${l.kana?"至少寫完一個字再進入測驗。":"可以選擇整詞連寫或練習單字。"}練習和小考的手寫題都只看整體字形，不限筆順或提筆次數。練習結果不計入小考成績。</p>${btn('開始小測驗','writeFinish()','btn','ClipboardCheck')}${sources(l)}`,'CircleCheck')}</div></div></div>`
 }
 function mountWrite(){setInk(lesson().chars[studyChar],true)}
 function recordInk(){
@@ -981,7 +1624,7 @@ function recordInk(){
  return true
 }
 function writeNext(){if(!recordInk())return;let g=checkInk();let l=lesson(),tr=status(day).trained,i=l.chars.findIndex((c,i)=>i>studyChar&&!tr.includes(c));if(i<0)i=l.chars.findIndex(c=>!tr.includes(c));if(i<0){mark(day,'write');goto('home');msg('本課手寫完成，可以開始小測驗了。')}else {learnChar(i);msg(g.reason)}}
-function writeFinish(){if(board.hasInk())recordInk();if(!status(day).trained?.length){msg("先試著寫一個字，再開始測驗。");return}mark(day,'write');begin()}
+function writeFinish(){if(board.hasInk())recordInk();if(!status(day).write&&!status(day).trained?.length){msg("先試著寫一個字，再開始測驗。");return}mark(day,'write');begin()}
 function chartSwitch(k){modeK=k;goto("kana",true)}
 function chart(){
  let f=rs=>`<div class="chartgrid">${rs.map(row=>`<div>${row.map(p=>`<button onclick="${htm(call('openChar',p[modeK]))}"><b lang="ja">${p[modeK]}</b><small>${p.r}</small></button>`).join('')}</div>`).join('')}</div>`
@@ -1135,7 +1778,7 @@ function resultPage(){
  <div class="row center buttons">${btn('查看錯題本',"goto('review')",'outline','BookMarked')}${btn('回到課程',`jump(${r.d})`,'btn','','ArrowRight')}</div></section>
  <h2>逐題解析</h2>
  ${r.items.map(({q,a},i)=>`<section class="panel correction ${a.correct?'':'wrong'}"><div class="row split"><b class="${a.correct?'green':'orange'}">${a.correct?'✓ 答對':'✕ 再練習'}　${i+1}. ${labelType[q.type]}</b>${ext(lesson(q.day).url,'回課本')}</div><h3>${htm(q.prompt)}</h3>${correction(q,a)}${q.type==='ink'?btn('再練這個字',call('retryChar',q.answer),'outline small','PenLine'):''}</section>`).join('')}
- <p class="helper">僅記錄練習答對題數。手寫依筆順與外形估算，JLPT 正式測驗採尺度分數。</p></div>`
+ <p class="helper">僅記錄練習答對題數。手寫題只看字形，不限筆順。JLPT 正式測驗採尺度分數。</p></div>`
 }
 function retryChar(c){goto('kana');openChar(c)}
 function setLog(k){logTab=k;goto('review',true)}

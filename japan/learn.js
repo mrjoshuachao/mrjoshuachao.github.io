@@ -66,7 +66,7 @@ function learnChar(i){studyChar=+i;goto('write',true)}
 function writePage(){
  let l=lesson(),chars=l.chars,c=chars[studyChar],trained=status(day).trained||[],p=kanaData(c)
  return titlebar()+`<div class="stack"><div class="row split"><h1>手寫練習</h1><span class="muted">約 ${studyPlan.minutes(day).write} 分鐘</span></div>
- ${l.kana?'':panel('整詞連寫',`<p>今天先選一組詞語，寫完整句，再練容易忘的字。每組有十行可練。直接在下一行落筆或按「下一遍」，先前的筆跡和範字就會被遮住。範字逐遍減少，最後三遍完全默寫。寫完一行就能進入測驗，也可以往下練單字筆順。</p>
+ ${l.kana?'':panel('整詞連寫',`<p>選一組詞語練習十行。第一行有完整範字。從第二行起，空格隨機輪換、逐漸增加，第十行完全默寫。換行會遮住前面的筆跡，寫完一行就能進入測驗。</p>
  <div class="row chips">${l.pairs.map((w,i)=>btn(`<span lang="ja">${htm(w[0])}</span>`,`wordPad.open(${i})`,'chip','PencilLine')).join('')}</div>`,'NotebookPen')}
  <div class="cols"><section class="panel center"><div class="row split"><h2 lang="ja">${c}　${p?.r||''}</h2><span class="muted">共 ${KanaPad.strokeCount(c)} 筆</span></div>${inkBoard(true)}
  <div class="row center buttons">${btn('檢查筆跡','checkInk()','outline')}${btn('寫好了，下一字','writeNext()','btn','','ArrowRight')}</div></section>
@@ -75,7 +75,7 @@ function writePage(){
  <div class="notice">${p?.memo||l.tip}</div>
  ${l.kana?'':l.pairs.filter(w=>(w[2]+w[0]).includes(c)).map(w=>vocabRow(w,l.pairs.indexOf(w))).join('')}
  <div class="row end">${voice(p?.h||l.r?.find(q=>(q.h+q.k).includes(c))?.h||c,'聽讀音','outline small')}</div>`,'PenLine')}
- ${panel("準備好測驗了嗎？",`<p>${l.kana?'至少寫完一個字再進入測驗。':'可選整詞連寫或單字筆順。'}練習依筆數、筆順和輪廓提供近似回饋，不影響小考成績。</p>${btn(l.kana?'開始小測驗':afterWriteLabel(),'writeFinish()','btn','ClipboardCheck')}${studyRefs.bookTools(l,day,true)}`,'CircleCheck')}</div></div></div>`
+ ${panel("準備好測驗了嗎？",`<p>${l.kana?'至少寫完一個字再進入測驗。':'可選整詞連寫或單字筆順。'}練習和小考的手寫題都只看整體字形，不限筆順或提筆次數。練習結果不計入小考成績。</p>${btn(l.kana?'開始小測驗':afterWriteLabel(),'writeFinish()','btn','ClipboardCheck')}${studyRefs.bookTools(l,day,true)}`,'CircleCheck')}</div></div></div>`
 }
 function mountWrite(){setInk(lesson().chars[studyChar],true)}
 function recordInk(){

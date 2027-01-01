@@ -197,7 +197,7 @@ function resultPage(){
  ${r.papers&&exams.pending(r.d).length?btn('查看當天剩餘測驗',call('exams.open',r.d),'outline','ClipboardCheck','ChevronRight'):''}
  ${kanaTrip.result(r)}${japanNotes.link(r.d)}<h2>逐題解析</h2>
  ${r.items.map(({q,a},i)=>`<section class="panel correction ${a.correct?'':'wrong'}"><div class="row split"><b class="${a.correct?'green':'orange'}">${a.correct?'✓ 答對':'✕ 再練習'}　${i+1}. ${studyRefs.questionKind(q)}</b></div><h3>${quizPrompt(q)}</h3>${q.game?kanaTrip.photoCard(q):""}${correction(q,a)}${q.type==='ink'?btn('再練這個字',call('retryChar',q.answer),'outline small','PenLine'):''}${originals.present(q,true)}</section>`).join('')}
- <p class="helper">僅記錄練習答對題數。手寫依筆順與外形估算，JLPT 正式測驗採尺度分數。</p></div>`
+ <p class="helper">僅記錄練習答對題數。手寫題只看字形，不限筆順。JLPT 正式測驗採尺度分數。</p></div>`
 }
 function retryChar(c){goto('kana');openChar(c)}
 function setLog(k){logTab=k;goto('review',true)}

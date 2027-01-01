@@ -13,9 +13,8 @@
   const clamp = (v,min,max) => Math.min(max,Math.max(min,v));
   const lerp = (a,b,f) => a+(b-a)*f;
   const dist = (a,b) => Math.hypot(a[0]-b[0],a[1]-b[1]);
-  const avg = values => values.reduce((a,b)=>a+b,0)/values.length;
   const mix = (a,b,f) => [lerp(a[0],b[0],f),lerp(a[1],b[1],f)];
-  const square = 109, N = 24;
+  const square = 109;
   const theme = root.document && root.getComputedStyle?.(root.document.documentElement);
   const tone = (name, fallback) => theme?.getPropertyValue('--'+name).trim() || fallback;
   const guideColor = tone('tracing','#9e846c'), penColor = tone('ink','#402b22'), accent = tone('vermilion','#ac3928');
@@ -48,119 +47,93 @@
     };
     return {length,at};
   }
-  function shape(lines) {
+  function bounds(lines) {
     let x0=Infinity, y0=Infinity, x1=-Infinity, y1=-Infinity;
-    const paths=lines.map(line=>{
+    for(const line of lines) {
       line.forEach(([x,y])=>{x0=Math.min(x,x0); y0=Math.min(y,y0); x1=Math.max(x,x1); y1=Math.max(y,y1);});
-      const {length,at}=arc(line);
-      return {length, pts:Array.from({length:N+1},(_,i)=>at(i/N))};
-    });
-    return {paths,center:[(x0+x1)/2,(y0+y1)/2],size:Math.max(x1-x0,y1-y0)};
+    }
+    const width=x1-x0,height=y1-y0;
+    return {center:[(x0+x1)/2,(y0+y1)/2],size:Math.max(width,height),width,height};
   }
   function template(ch) {
     if (!cache.has(ch)) {
       const lines=data[ch][0].map(flatten);
-      cache.set(ch,{lines,...shape(lines)});
+      cache.set(ch,{lines});
     }
     return cache.get(ch);
   }
-  const location = p => ((p[1]<37?'上':p[1]>71?'下':'中')+(p[0]<37?'左':p[0]>71?'右':'中'))
-    .replace('中中','正中央').replace('上中','上方中央').replace('下中','下方中央')
-    .replace('中左','左側中央').replace('中右','右側中央').replace(/([上下])([左右])/,'$2$1方');
-  function direction(points) {
-    const a=points[0], b=points[Math.floor(N*.29)];
-    const dirs=['右','右下','下','左下','左','左上','上','右上'];
-    return dirs[(Math.round(Math.atan2(b[1]-a[1],b[0]-a[0])*4/Math.PI)+8)%8];
-  }
-  function compareStroke(user,ref) {
-    const p=user.pts, q=ref.pts;
-    const delta=p.map((v,i)=>dist(v,q[i]));
-    const ratio=user.length/Math.max(.01,ref.length);
-    let directionLoss=0;
-    for(let i=0;i<=N-4;i+=2) {
-      const a=p[i], b=p[i+4], c=q[i], d=q[i+4];
-      const dot=(b[0]-a[0])*(d[0]-c[0])+(b[1]-a[1])*(d[1]-c[1]);
-      directionLoss+=1-clamp(dot/Math.max(.001,dist(a,b)*dist(c,d)),-1,1);
+  // Sample by distance so slow strokes do not outweigh fast ones. Ignore
+  // stray taps, and allow for differences in size, position and proportions.
+  function outline(lines) {
+    const paths=lines.map(line=>({line,...arc(line)})).filter(p=>p.length>=1.5);
+    if(!paths.length)return null;
+    const {center,size,width,height}=bounds(paths.map(p=>p.line));
+    if(size<12)return null;
+    const scale=100/size;
+    const points=[];
+    const length=paths.reduce((total,p)=>total+p.length,0);
+    for(const path of paths) {
+      const n=Math.max(1,Math.round(80*path.length/length));
+      let a=path.at(0);
+      for(let i=1;i<=n;i++) {
+        const b=path.at(i/n),d=dist(a,b)||1;
+        points.push([((a[0]+b[0])/2-center[0])*scale,((a[1]+b[1])/2-center[1])*scale,
+          (b[0]-a[0])/d,(b[1]-a[1])/d]);
+        a=b;
+      }
     }
-    directionLoss/=11;
-    const lengthLoss=Math.max(0,Math.abs(Math.log(Math.max(.01,ratio)))-.1);
-    const error=.70*avg(delta)+.15*Math.max(...delta)+.075*(delta[0]+delta[N])+6*directionLoss+7*lengthLoss;
-    return {error,ratio,directionLoss,start:delta[0],end:delta[N]};
+    return {points,length:length*scale,width:width*scale,height:height*scale};
   }
-  function fit(input,ref) {
-    const sizeRatio=input.size/Math.max(.01,ref.size);
-    const scale=clamp(1/Math.max(.01,sizeRatio),.76,1.42);
-    const shift=dist(input.center,ref.center);
-    const transformed=input.paths.map(p=>({
-      length:p.length*scale,
-      pts:p.pts.map(pt=>pt.map((v,k)=>(v-input.center[k])*scale+ref.center[k]))
-    }));
-    const matches=transformed.map((p,i)=>compareStroke(p,ref.paths[i]));
-    const weights=ref.paths.map(p=>Math.sqrt(clamp(p.length,20,170)));
-    const total=matches.reduce((s,m,i)=>s+weights[i]*m.error,0)/weights.reduce((a,b)=>a+b);
-    const worst=Math.max(...matches.map(m=>m.error));
-    const error=total*.77+worst*.23+Math.max(0,shift-9)*.42+Math.max(0,Math.abs(Math.log(Math.max(.01,sizeRatio)))-.20)*11;
-    return {error,matches,transformed,shift,sizeRatio};
+  function referenceOutline(ch) {
+    const ref=template(ch);
+    return ref.outline??=outline(ref.lines);
   }
+  // Measure missing and extra ink separately. Opposite directions along the
+  // same line are equivalent. The angle helps distinguish crossings and loops.
+  function coverageError(from,to) {
+    let sum=0;
+    for(const [x,y,u,v] of from) {
+      let best=Infinity;
+      for(const q of to) {
+        const dx=x-q[0],dy=y-q[1],cross=u*q[3]-v*q[2];
+        best=Math.min(best,dx*dx+dy*dy+144*cross*cross);
+      }
+      sum+=best;
+    }
+    return Math.sqrt(sum/from.length);
+  }
+  function outlineError(a,b) {
+    const sx=clamp((1+b.width/Math.max(1,a.width))/2,.78,1.35);
+    const sy=clamp((1+b.height/Math.max(1,a.height))/2,.78,1.35);
+    const points=a.points.map(([x,y,u,v])=>[x*sx,y*sy,u,v]);
+    const missing=coverageError(b.points,points),extra=coverageError(points,b.points);
+    return .65*Math.max(missing,extra)+.35*Math.min(missing,extra);
+  }
+  // Practice and quizzes use the same shape-only grading.
   function grade(target,lines) {
-    const fail=(reason,score=0)=>({score:clamp(score,0,59),pass:false,reason});
-    if (!lines.length) return fail('還沒落筆，請先在方格裡寫一個字。');
-    if (!isKana(target)) return fail('這個字沒有離線筆順範本，請對照教材檢查。');
-    const ref=template(target), n=ref.paths.length, prefix='「'+target+'」';
-    if(lines.length!==n) {
-      const missing=lines.length<n;
-      const hint=missing?'請留意需要提筆分開寫的地方。':'檢查有沒有在轉彎處多提筆，或不小心碰到畫布。';
-      return fail(prefix+'的示範分 '+n+' 筆，你寫了 '+lines.length+' 筆。'+hint,Math.round(45*Math.min(n,lines.length)/Math.max(n,lines.length)));
-    }
-    const input=shape(lines);
-    if (input.size<Math.min(24,ref.size*.42)) return fail('字跡太小，難以比對。請把字寫在田字格中央，留一點邊界。');
-    const {matches,transformed,error,shift,sizeRatio}=fit(input,ref);
-    const score=clamp(Math.round(100-error*2.45),0,100);
-    const firstIssue=input.paths.findIndex(p=>p.length<2.5);
-    if(firstIssue!==-1) return fail('第 '+(firstIssue+1)+' 筆只留下小點，請把這一筆寫完整。',score);
-    const startHint=i=>'第 '+(i+1)+' 筆從格子'+location(ref.paths[i].pts[0])+'起筆，先往'+direction(ref.paths[i].pts)+'寫。';
-    const ranked=matches.map((m,i)=>({...m,i})).sort((a,b)=>b.error-a.error);
-    for(const m of ranked) {
-      const i=m.i, p=transformed[i], q=ref.paths[i];
-      const reverse=compareStroke({length:p.length,pts:p.pts.slice().reverse()},q);
-      if(reverse.error+4<m.error && reverse.error<m.error*.62 && reverse.error<15) {
-        return fail('第 '+(i+1)+' 筆的方向可能寫反了。'+startHint(i),score);
-      }
-      for(let j=0;j<n;j++) {
-        if(j===i) continue;
-        const swap=compareStroke(p,ref.paths[j]).error+compareStroke(transformed[j],q).error;
-        const actual=m.error+matches[j].error;
-        if(swap+8<actual && swap<actual*.52 && swap<27) {
-          const a=Math.min(i,j), b=Math.max(i,j);
-          return fail('第 '+(a+1)+'、'+(b+1)+' 筆的順序可能相反。'+startHint(a),score);
-        }
-      }
-    }
-    if (shift>27) return fail('字跡偏離範本中心太遠，請參考十字線，從格子'+location(ref.paths[0].pts[0])+'開始。',score);
-    if (sizeRatio<.49 || sizeRatio>1.65) return fail('字跡相對於格子太'+(sizeRatio<1?'小':'大')+'，請對照範本調整大小。',score);
+    const fail=(reason,score=0)=>({pass:false,score:clamp(score,0,59),reason});
+    if(!lines.length)return fail('還沒落筆，請先在方格裡寫一個字。');
+    if(!isKana(target))return fail('這個字沒有離線筆順範本，請對照教材檢查。');
+    const input=outline(lines);
+    if(!input)return fail('字跡太小，請把字寫大一點再試試。');
+    const ref=referenceOutline(target),prefix='「'+target+'」';
+    const ratio=input.length/ref.length;
+    if(ratio<.48||ratio>2.1||input.width<ref.width*.28||input.height<ref.height*.28)return fail('請對照'+prefix+'的範字，看看有沒有漏寫或多寫的部分。');
+    const error=outlineError(input,ref);
+    const excess=Math.max(0,ratio-1.45)*10;
+    const score=clamp(Math.round(100-(error+excess)*3.25),0,100);
+    if(score<60)return fail('字形和'+prefix+'差得比較多，請對照範字再試一次。',score);
+    // Only redirect a learner when another kana is a substantially better fit.
     if(error>4) {
-      let closest=target, best=error;
-      for (const ch of chars) {
-        if(ch===target || data[ch][0].length!==n || /[ゐゑゕゖ゛゜ゝゞヰヱヵヶヷヸヹヺ・ヽヾ]/.test(ch)) continue;
-        const other=fit(input,template(ch)).error;
-        if(other<best) {closest=ch; best=other;}
+      let closest, best=Math.min(9,error*.56);
+      for(const ch of chars) {
+        if(ch===target||/[ぁぃぅぇぉっゃゅょゎゐゑゕゖ゛゜ゝゞァィゥェォッャュョヮヰヱヵヶヷヸヹヺ・ヽヾ]/.test(ch))continue;
+        const other=outlineError(input,referenceOutline(ch));
+        if(other<best){closest=ch;best=other;}
       }
-      if (best+4<error && best<error*.60 && best<9) {
-        const m=ranked[0];
-        return fail('這次的筆跡比較接近「'+closest+'」。要寫'+prefix+'，'+startHint(m.i),score);
-      }
+      if(closest)return fail('這次的字形比較接近「'+closest+'」，請再對照'+prefix+'的範字。',score);
     }
-    const m=ranked[0];
-    if (score<60 || m.error>25 || matches.some(v=>v.ratio<.30||v.ratio>2.65)) {
-      const offender=ranked.find(v=>v.ratio<.30||v.ratio>2.65)||m, i=offender.i;
-      const hint=offender.ratio<.60?'長度偏短':offender.ratio>1.60?'偏長，留意收筆位置':
-        offender.start>18?'起筆位置有偏差':offender.directionLoss>.65?'轉折方向跟範本差異較大':
-        offender.end>17?'收筆應靠近格子'+location(ref.paths[i].pts[N]):'位置或弧度與範本差異較大';
-      return fail('第 '+(i+1)+' 筆'+hint+'。'+startHint(i),score);
-    }
-    let reason=prefix+'共 '+n+' 筆，筆順和字形都與範本相近。';
-    if (score<81) reason=prefix+'的筆順與輪廓大致吻合。再留意第 '+(m.i+1)+' 筆，從格子'+location(ref.paths[m.i].pts[0])+'起筆。';
-    return {score,pass:true,reason};
+    return {score,pass:true,reason:prefix+'的字形可以辨認。'};
   }
   // One physical stroke can have both a PointerEvent ID and a WebKit Touch ID.
   // Neither a finger nor the second event stream should start a second line.
